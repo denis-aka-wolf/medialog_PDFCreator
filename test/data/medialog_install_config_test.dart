@@ -56,7 +56,7 @@ DatabaseName=CLINIC
       expect(config.password, 'system');
     });
 
-    test('does not guess credentials when the configuration is incomplete', () async {
+    test('rejects missing server and database settings', () async {
       final directory = await Directory.systemTemp.createTemp('medialog-config-empty-');
       addTearDown(() => directory.delete(recursive: true));
       await File('${directory.path}/AUTOMEDI.VER').writeAsString('''
