@@ -90,8 +90,8 @@ DatabaseName=CLINIC
       addTearDown(() => directory.delete(recursive: true));
       await File('${directory.path}/AUTOMEDI.VER').writeAsString('''
 [DBKERNEL]
-ServerName=SQLHOST
-DatabaseName=CLINIC
+ServerName=
+DatabaseName=
 ''');
       await File('${directory.path}/dbaccess.ini').writeAsString('[DBKERNEL]\n');
 
