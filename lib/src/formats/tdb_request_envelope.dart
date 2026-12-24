@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import '../binary/binary_format_exception.dart';
 import '../binary/byte_cursor.dart';
 
-/// Parsed outer wrapper observed in Automedi REQ and R<ID> resources.
+/// Parsed outer wrapper used by REQ and R<ID> resources.
 ///
 /// The 3-byte prefix and 2-byte marker are preserved as opaque values. Their
 /// complete semantics have not yet been established. The payload is a Delphi
