@@ -221,10 +221,10 @@ try {
   $command = $connection.CreateCommand()
   $command.CommandTimeout = 30
   $command.CommandText = @'
-SELECT TEMPLATE_ID, Type, FileName, Descriptor, Form, IS_GROUP,
-       TABLENAME, LOC_REQ_ID, PAGEPRM, VIRTUAL_DISKS_ID
-FROM dbo.TEMPLATE
-WHERE TEMPLATE_ID = @templateId;
+SELECT [TEMPLATE_ID], [Type], [FileName], [Descriptor], [Form], [IS_GROUP],
+       [TABLENAME], [LOC_REQ_ID], [PAGEPRM], [VIRTUAL_DISKS_ID]
+FROM [TEMPLATE]
+WHERE [TEMPLATE_ID] = @templateId;
 '@
   [void]$command.Parameters.Add('@templateId', [System.Data.SqlDbType]::Int)
   $command.Parameters['@templateId'].Value = [int]$payload.templateId
@@ -245,9 +245,9 @@ WHERE TEMPLATE_ID = @templateId;
     $diskCommand = $connection.CreateCommand()
     $diskCommand.CommandTimeout = 30
     $diskCommand.CommandText = @'
-SELECT VIRTUAL_DISKS_ID, PHYSICAL_PATH
-FROM dbo.VIRTUAL_DISKS
-WHERE VIRTUAL_DISKS_ID = @diskId;
+SELECT [VIRTUAL_DISKS_ID], [PHYSICAL_PATH]
+FROM [VIRTUAL_DISKS]
+WHERE [VIRTUAL_DISKS_ID] = @diskId;
 '@
     [void]$diskCommand.Parameters.Add('@diskId', [System.Data.SqlDbType]::Int)
     $diskCommand.Parameters['@diskId'].Value = [int]$template['VIRTUAL_DISKS_ID']
