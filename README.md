@@ -30,15 +30,16 @@
 
 ## Статус
 
-Реализованы bounds-checked binary cursor, разбор внешней оболочки TDBREQUEST и generic TPF0 reader. Команда `inspect --input <file.req>` выводит JSON-структуру запроса или ресурса. Для контрольных REQ/R1 fixtures подготовлены тесты, но они пока не запускались: Dart SDK отсутствует в текущей рабочей среде. DAT исследован на уровне структуры заголовка; его декодер не реализован. PDF renderer и визуальная совместимость пока не реализованы.
+Реализованы bounds-checked binary cursor, разбор внешней оболочки TDBREQUEST, generic TPF0 reader, typed TDBRequest mapper и консервативный DAT byte probe. Команды `inspect --input <file.req> --typed` и `inspect-dat --input <file.dat>` выводят структурированную диагностику. Полный DAT decoder, SQL runtime, адаптеры макетов и PDF renderer пока не реализованы. Тесты подготовлены, но не запускались: Dart SDK отсутствует в текущей рабочей среде.
 
 ## CLI
 
 ```bash
-dart run bin/medialog_pdf_creator.dart inspect --input path/to/query.req
+dart run bin/medialog_pdf_creator.dart inspect --input path/to/query.req --typed
+dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 ```
 
-Команда `inspect` поддерживает REQ и R<ID> с оболочкой TDBREQUEST и выводит JSON. Команды `render` и `batch` пока не создают PDF.
+Команда `inspect` поддерживает REQ и R<ID> с оболочкой TDBREQUEST. Флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` пока только показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. Команды `render` и `batch` пока не создают PDF.
 
 ## Документация
 
