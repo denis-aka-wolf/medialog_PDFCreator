@@ -5,14 +5,14 @@ import 'package:medialog_pdf_creator/src/formats/tpf0_reader.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('decodes the authentic ext_query_org.req Delphi stream', () {
-    final encoded = File('test/fixtures/ext_query_org.req.base64')
+  test('decodes the authentic sample-request.req Delphi stream', () {
+    final encoded = File('test/fixtures/sample-request.req.base64')
         .readAsStringSync()
         .replaceAll(RegExp(r'\s'), '');
     final bytes = base64.decode(encoded);
     final root = Tpf0Reader(
       bytes.sublist(20),
-      sourceName: 'ext_query_org.req#TPF0',
+      sourceName: 'sample-request.req#TPF0',
     ).readObject();
 
     expect(root.className, 'TDBRequest');
@@ -35,14 +35,14 @@ void main() {
     expect(where.items.first['IsHaving'], false);
   });
 
-  test('decodes the authentic ext_query_org.r1 resource stream', () {
-    final encoded = File('test/fixtures/ext_query_org.r1.base64')
+  test('decodes the authentic sample-resource.r1 resource stream', () {
+    final encoded = File('test/fixtures/sample-resource.r1.base64')
         .readAsStringSync()
         .replaceAll(RegExp(r'\s'), '');
     final bytes = base64.decode(encoded);
     final root = Tpf0Reader(
       bytes.sublist(20),
-      sourceName: 'ext_query_org.r1#TPF0',
+      sourceName: 'sample-resource.r1#TPF0',
     ).readObject();
 
     expect(root.className, 'TDBRequest');
