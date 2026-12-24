@@ -93,6 +93,13 @@ class TemplateSourceLoader {
     }
     final row = decoded['template'] as Map<String, dynamic>;
     final disk = decoded['disk'] as Map<String, dynamic>?;
+    final isGroup = row['IS_GROUP'] == true ||
+        row['IS_GROUP']?.toString() == '1';
+    if (isGroup) {
+      throw TemplateLoadException(
+        'TEMPLATE_ID=$templateId is a group template. Group expansion is not implemented.',
+      );
+    }
     final fileName = (row['FileName'] ?? '').toString().trim();
     if (fileName.isEmpty) {
       throw TemplateLoadException(
@@ -101,6 +108,15 @@ class TemplateSourceLoader {
     }
 
     final diskPath = disk?['PHYSICAL_PATH']?.toString();
+    final virtualDiskId = _asInt(row['VIRTUAL_DISKS_ID']);
+    if (!p.isAbsolute(fileName) &&
+        virtualDiskId != null &&
+        (diskPath == null || diskPath.isEmpty)) {
+      throw TemplateLoadException(
+        'Virtual disk $virtualDiskId referenced by TEMPLATE_ID=$templateId '
+        'could not be resolved.',
+      );
+    }
     final basePath = p.isAbsolute(fileName)
         ? fileName
         : diskPath == null || diskPath.isEmpty
@@ -115,12 +131,11 @@ class TemplateSourceLoader {
       id: templateId,
       fileName: fileName,
       descriptor: (row['Descriptor'] ?? '').toString(),
-      isGroup: row['IS_GROUP'] == true ||
-          row['IS_GROUP']?.toString() == '1',
+      isGroup: isGroup,
       tableName: (row['TABLENAME'] ?? '').toString(),
       localRequestId: _asInt(row['LOC_REQ_ID']),
       pageParameters: row['PAGEPRM']?.toString(),
-      virtualDiskId: _asInt(row['VIRTUAL_DISKS_ID']),
+      virtualDiskId: virtualDiskId,
       virtualDiskPath: diskPath,
       filePath: resolved,
     );
