@@ -3,8 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-/// Connection settings discovered from the existing installation files.
-/// Password is intentionally excluded from toString() and diagnostics.
+/// SQL connection settings resolved from AUTOMEDI.VER and its installation.
 class MedialogInstallConfig {
   const MedialogInstallConfig({
     required this.installDirectory,
@@ -14,9 +13,14 @@ class MedialogInstallConfig {
     required this.password,
     required this.integratedSecurity,
     required this.useRichLetters,
+    this.medialogDirectory,
+    this.baseFilesDirectory,
   });
 
+  /// Kept for compatibility: this is the BaseFiles directory.
   final String installDirectory;
+  final String? medialogDirectory;
+  final String? baseFilesDirectory;
   final String? dbAccessFile;
   final String server;
   final String database;
@@ -27,69 +31,124 @@ class MedialogInstallConfig {
 
   static Future<MedialogInstallConfig> discover({
     String? explicitDirectory,
+    String? explicitMedialogDirectory,
+    String? explicitBaseFilesDirectory,
     String? explicitDbAccessFile,
     Map<String, String>? environment,
     String? workingDirectory,
+    String? executableDirectory,
   }) async {
     final env = environment ?? Platform.environment;
-    final roots = <String>[];
-    void addRoot(String? value) {
+    String norm(String value) => p.normalize(p.absolute(value.trim()));
+    final medialogCandidates = <String>[];
+    final baseCandidates = <String>[];
+
+    void add(List<String> list, String? value) {
       if (value == null || value.trim().isEmpty) return;
-      final normalized = p.normalize(p.absolute(value.trim()));
-      if (!roots.contains(normalized)) roots.add(normalized);
+      final path = norm(value);
+      if (!list.contains(path)) list.add(path);
     }
 
-    addRoot(explicitDirectory);
-    final current = p.normalize(p.absolute((workingDirectory ?? Directory.current.path).trim()));
-    addRoot(current);
-    addRoot(p.dirname(current));
-    addRoot(env['MEDIALOG_HOME']);
-    addRoot(p.dirname(Platform.resolvedExecutable));
+    add(medialogCandidates, explicitMedialogDirectory);
+    add(baseCandidates, explicitBaseFilesDirectory);
+    // Legacy --config-dir / explicitDirectory means the directory containing VER.
+    add(baseCandidates, explicitDirectory);
+    add(medialogCandidates, env['MEDIALOG_HOME']);
+    add(baseCandidates, env['BASEFILES_HOME']);
 
-    final initialRoots = List<String>.of(roots);
-    for (final root in initialRoots) {
-      var parent = p.dirname(root);
-      for (var depth = 0; depth < 5 && parent != root; depth++) {
-        addRoot(parent);
-        final next = p.dirname(parent);
-        if (next == parent) break;
-        parent = next;
+    final current = norm(workingDirectory ?? Directory.current.path);
+    final executable = norm(executableDirectory ?? p.dirname(Platform.resolvedExecutable));
+    for (final root in [current, executable]) {
+      add(medialogCandidates, root);
+      add(baseCandidates, root);
+      // Supported deployment layouts:
+      // <Medialog|BaseFiles>\\modules\\medialog_PDFCreator
+      if (p.basename(root).toLowerCase() == 'medialog_pdfcreator' &&
+          p.basename(p.dirname(root)).toLowerCase() == 'modules') {
+        final installRoot = p.dirname(p.dirname(root));
+        if (await File(p.join(installRoot, 'AUTOMEDI.INI')).exists()) {
+          add(medialogCandidates, installRoot);
+        }
+        if (await File(p.join(installRoot, 'AUTOMEDI.VER')).exists()) {
+          add(baseCandidates, installRoot);
+        }
       }
+      add(medialogCandidates, p.dirname(root));
+      add(baseCandidates, p.dirname(root));
+      add(medialogCandidates, p.dirname(p.dirname(root)));
+      add(baseCandidates, p.dirname(p.dirname(root)));
     }
 
-    String? installDir;
-    for (final root in roots) {
-      if (await File(p.join(root, 'AUTOMEDI.VER')).exists()) {
-        installDir = root;
+    String? medialogDir;
+    for (final candidate in medialogCandidates) {
+      if (await File(p.join(candidate, 'AUTOMEDI.INI')).exists()) {
+        medialogDir = candidate;
         break;
       }
     }
-    if (installDir == null) {
+
+    String? baseFilesDir;
+    for (final candidate in baseCandidates) {
+      if (await File(p.join(candidate, 'AUTOMEDI.VER')).exists()) {
+        baseFilesDir = candidate;
+        break;
+      }
+    }
+
+    // AUTOMEDI.INI contains the BaseFiles location. The exact key varies by
+    // installation, so inspect path-valued entries and accept only a value
+    // that resolves to a directory containing AUTOMEDI.VER. Never interpret
+    // Database/Working or Database/Server as SQL connection settings.
+    if (baseFilesDir == null && medialogDir != null) {
+      final ini = await _readIni(p.join(medialogDir, 'AUTOMEDI.INI'));
+      for (final section in ini.values) {
+        for (final rawValue in section.values) {
+          final value = rawValue.trim().replaceAll('"', '');
+          if (value.isEmpty) continue;
+          final resolved = p.isAbsolute(value)
+              ? norm(value)
+              : norm(p.join(medialogDir, value));
+          if (await File(p.join(resolved, 'AUTOMEDI.VER')).exists()) {
+            baseFilesDir = resolved;
+            break;
+          }
+        }
+        if (baseFilesDir != null) break;
+      }
+    }
+
+    // Also check the conventional sibling directory when the INI path is
+    // absent or uses a representation not yet understood.
+    if (baseFilesDir == null && medialogDir != null) {
+      final sibling = p.join(p.dirname(medialogDir), 'BaseFiles');
+      if (await File(p.join(sibling, 'AUTOMEDI.VER')).exists()) {
+        baseFilesDir = sibling;
+      }
+    }
+
+    if (baseFilesDir == null) {
       throw const MedialogConfigurationException(
-        'AUTOMEDI.VER was not found. Start the generator with the application '
-        'directory as its working directory or set MEDIALOG_HOME.',
+        'AUTOMEDI.VER was not found. Select the BaseFiles directory with '
+        '--basefiles-dir, or configure MEDIALOG_HOME and BASEFILES_HOME.',
       );
     }
 
-    final ver = await _readIni(p.join(installDir, 'AUTOMEDI.VER'));
-    String? dbIniPath;
-    if (explicitDbAccessFile?.trim().isNotEmpty == true &&
-        await File(explicitDbAccessFile!.trim()).exists()) {
-      dbIniPath = p.normalize(p.absolute(explicitDbAccessFile.trim()));
-    } else {
-      for (final root in roots) {
-        final candidate = p.join(root, 'dbaccess.ini');
-        if (await File(candidate).exists()) {
-          dbIniPath = candidate;
-          break;
+    if (medialogDir == null) {
+      final sibling = p.join(p.dirname(baseFilesDir), 'Medialog');
+      if (await File(p.join(sibling, 'AUTOMEDI.INI')).exists()) {
+        medialogDir = sibling;
+      } else {
+        for (final candidate in [p.dirname(baseFilesDir), current, executable]) {
+          if (await File(p.join(candidate, 'AUTOMEDI.INI')).exists()) {
+            medialogDir = candidate;
+            break;
+          }
         }
       }
     }
-    final dbIni = dbIniPath == null
-        ? <String, Map<String, String>>{}
-        : await _readIni(dbIniPath);
+
+    final ver = await _readIni(p.join(baseFilesDir, 'AUTOMEDI.VER'));
     final verKernel = ver['dbkernel'] ?? const <String, String>{};
-    final dbKernel = dbIni['dbkernel'] ?? const <String, String>{};
 
     String first(Map<String, String> values, List<String> keys) {
       for (final key in keys) {
@@ -99,49 +158,39 @@ class MedialogInstallConfig {
       return '';
     }
 
-    final server = first(verKernel, ['ServerName']).isNotEmpty
-        ? first(verKernel, ['ServerName'])
-        : first(dbKernel, ['SERVER NAME', 'ServerName']);
-    final database = first(verKernel, ['DatabaseName']).isNotEmpty
-        ? first(verKernel, ['DatabaseName'])
-        : first(dbKernel, ['DATABASE NAME', 'DatabaseName']);
-    final user = first(dbKernel, ['LOGIN', 'USER NAME', 'UserName']).isNotEmpty
-        ? first(dbKernel, ['LOGIN', 'USER NAME', 'UserName'])
-        : first(verKernel, ['LOGIN', 'USER NAME', 'UserName']);
-    final password = first(dbKernel, ['PASSWORD']).isNotEmpty
-        ? first(dbKernel, ['PASSWORD'])
-        : first(verKernel, ['PASSWORD']);
+    final server = first(verKernel, ['ServerName']);
+    final database = first(verKernel, ['DatabaseName']);
+    final user = first(verKernel, ['LOGIN', 'USER NAME', 'UserName']);
+    final password = first(verKernel, ['PASSWORD']);
     final integratedValue = first(
-      dbKernel,
+      verKernel,
       ['Integrated Security', 'Trusted_Connection'],
-    ).isNotEmpty
-        ? first(dbKernel, ['Integrated Security', 'Trusted_Connection'])
-        : first(verKernel, ['Integrated Security', 'Trusted_Connection']);
-    final integrated = integratedValue.toLowerCase();
-    final integratedSecurity = integrated == 'true' ||
-        integrated == 'yes' ||
-        integrated == 'sspi' ||
-        integrated == '1';
+    ).toLowerCase();
+    final integratedSecurity = integratedValue == 'true' ||
+        integratedValue == 'yes' ||
+        integratedValue == 'sspi' ||
+        integratedValue == '1';
+
     if (server.isEmpty || database.isEmpty) {
       throw const MedialogConfigurationException(
         'SQL Server or database name is missing in AUTOMEDI.VER [DBKERNEL].',
       );
     }
-    // Access.pas contains legacy defaults when dbaccess.ini is absent or
-    // does not define these values. Keep them as a last resort only.
+
+    // Legacy defaults found in the inspected client code. These are not
+    // proof that the credentials are valid for a particular installation.
     final effectiveUser = integratedSecurity ? user : (user.isEmpty ? 'sa' : user);
     final effectivePassword = integratedSecurity ? password : (password.isEmpty ? 'system' : password);
-
-    final richValue = first(verKernel, ['UseRichLetters']).isNotEmpty
-        ? first(verKernel, ['UseRichLetters'])
-        : first(dbKernel, ['UseRichLetters']);
+    final richValue = first(verKernel, ['UseRichLetters']);
     final useRichLetters = richValue.isEmpty
         ? null
         : const {'1': true, 'true': true, 'yes': true, '0': false,
                 'false': false, 'no': false}[richValue.toLowerCase()];
 
     return MedialogInstallConfig(
-      installDirectory: installDir,
+      installDirectory: baseFilesDir,
+      medialogDirectory: medialogDir,
+      baseFilesDirectory: baseFilesDir,
       server: server,
       database: database,
       user: effectiveUser,
@@ -180,7 +229,7 @@ Future<Map<String, Map<String, String>>> _readIni(String path) async {
   source = source.replaceFirst('\uFEFF', '');
   final result = <String, Map<String, String>>{};
   var section = '';
-  for (final rawLine in source.split(RegExp(r'\r?\n'))) {
+  for (final rawLine in source.split(RegExp(r'\\r?\\n'))) {
     final line = rawLine.trim();
     if (line.isEmpty || line.startsWith(';') || line.startsWith('#')) continue;
     if (line.startsWith('[') && line.endsWith(']')) {
