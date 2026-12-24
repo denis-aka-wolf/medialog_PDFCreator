@@ -3,13 +3,51 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
 
-void main() {
+void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MedialogPdfCreatorApp());
+  runApp(MedialogPdfCreatorApp(startupOptions: StartupOptions.parse(args)));
+}
+
+class StartupOptions {
+  const StartupOptions({this.source, this.outputPath});
+
+  final DocumentSourceRef? source;
+  final String? outputPath;
+
+  factory StartupOptions.parse(List<String> args) {
+    final values = <String, String>{};
+    for (var i = 0; i < args.length; i++) {
+      final argument = args[i];
+      if (!argument.startsWith('--')) continue;
+      final separator = argument.indexOf('=');
+      if (separator > 2) {
+        values[argument.substring(2, separator)] =
+            argument.substring(separator + 1);
+      } else if (i + 1 < args.length && !args[i + 1].startsWith('--')) {
+        values[argument.substring(2)] = args[++i];
+      }
+    }
+
+    final sourceType = values['source-type'];
+    final sourceId = int.tryParse(values['source-id'] ?? '');
+    final source = sourceType == null && sourceId == null
+        ? null
+        : DocumentSourceRef.fromJson(<String, Object?>{
+            'type': sourceType,
+            'id': sourceId,
+          });
+
+    return StartupOptions(
+      source: source,
+      outputPath: values['output'],
+    );
+  }
 }
 
 class MedialogPdfCreatorApp extends StatelessWidget {
-  const MedialogPdfCreatorApp({super.key});
+  const MedialogPdfCreatorApp({super.key, required this.startupOptions});
+
+  final StartupOptions startupOptions;
 
   @override
   Widget build(BuildContext context) {
@@ -33,13 +71,15 @@ class MedialogPdfCreatorApp extends StatelessWidget {
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFDCE2EA))),
         ),
       ),
-      home: const HomePage(),
+      home: HomePage(startupOptions: startupOptions),
     );
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.startupOptions});
+
+  final StartupOptions startupOptions;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -193,6 +233,15 @@ class _HomePageState extends State<HomePage> {
     child: Padding(
       padding: const EdgeInsets.all(22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (widget.startupOptions.source != null || widget.startupOptions.outputPath != null) ...[
+          Text('Задание запуска', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text('Источник: ${widget.startupOptions.source ?? 'не задан'}'),
+          Text('Выходной PDF: ${widget.startupOptions.outputPath ?? 'не задан'}'),
+          const SizedBox(height: 12),
+          const Text('Параметры получены из конфигурации запуска. Генератор PDF пока не реализован.', style: TextStyle(color: Colors.blueGrey)),
+          const Divider(height: 28),
+        ],
         Text('Входной файл', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         const Text('Укажи путь к локальному файлу REQ или DAT. Анализ выполняется на этом компьютере.'),
