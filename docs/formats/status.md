@@ -5,7 +5,7 @@
 | Static query | REQ + DAT + R<ID> | Partial: TDBREQUEST envelope, generic TPF0 reader, typed TDBRequest mapper, DAT byte probe and CLI inspection; DAT dataset decoding is not implemented |
 | RPTGEN | RPT + related resources | Not started |
 | FastReport | FR3 | Not started |
-| Document templates | RTF/HED + fields and resources | Not started |
+| Document templates | RTF/HED + fields and resources | Partial: TEMPLATE SQL lookup, virtual-disk file resolution and static RTF → PDF through Microsoft Word; HED and dynamic workers are not implemented |
 | Batch jobs | batch description + parameters/context | Not started |
 
 ## Implemented
