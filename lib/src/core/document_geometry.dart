@@ -1,6 +1,6 @@
 /// Canonical physical units used by the document model.
 /// 1 point = 1/72 inch. Coordinates are measured from the page's top-left.
-extension type PdfPoints(double value) {
+extension type const PdfPoints(double value) {
   double get inches => value / 72.0;
   double get millimetres => value * 25.4 / 72.0;
 }
