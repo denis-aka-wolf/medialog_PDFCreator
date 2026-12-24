@@ -30,7 +30,7 @@
 
 ## Статус
 
-Реализованы bounds-checked binary cursor, разбор внешней оболочки TDBREQUEST, generic TPF0 reader, typed TDBRequest mapper и консервативный DAT byte probe. Команды `inspect --input <file.req> --typed` и `inspect-dat --input <file.dat>` выводят структурированную диагностику. Полный DAT decoder, SQL runtime, адаптеры макетов и PDF renderer пока не реализованы. Тесты подготовлены, но не запускались: Dart SDK отсутствует в текущей рабочей среде.
+Реализованы bounds-checked binary cursor, TDBREQUEST/TPF0 reader, typed TDBRequest mapper, DAT byte probe, базовый PDF backend (текст и прямоугольники), загрузка записи `TEMPLATE` из SQL Server, разрешение `VIRTUAL_DISKS.PHYSICAL_PATH` и первый путь RTF → PDF через установленный Microsoft Word. Для запуска по `TEMPLATE_ID` приложение автоматически ищет `AUTOMEDI.VER` и `dbaccess.ini` в рабочем каталоге и родительских каталогах; также поддерживается `MEDIALOG_HOME` или `--config-dir`. RTF-шаблоны с динамическими `##Field##` workers пока отклоняются, формат HED не поддерживается. Полный DAT decoder, SQL runtime статических запросов, RPTGEN и FastReport adapters ещё не реализованы. Код и тесты внесены, но в этой среде Dart/Flutter сборка не запускалась.
 
 ## Запуск приложения
 
@@ -66,7 +66,15 @@ dart run bin/medialog_pdf_creator.dart inspect --input path/to/query.req --typed
 dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 ```
 
-Команда `inspect` поддерживает REQ и R<ID> с оболочкой TDBREQUEST. Флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` пока только показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. Команды `render` и `batch` пока не создают PDF.
+Команда `inspect` поддерживает REQ и R<ID> с оболочкой TDBREQUEST. Флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. Команда `render` загружает `TEMPLATE` и виртуальный диск, затем конвертирует статический RTF в PDF через Microsoft Word. Для макетов с динамическими полями или HED она завершится диагностической ошибкой без выдачи неполного PDF.
+
+Прямой запуск собранного Windows EXE из вызывающего приложения:
+
+```powershell
+& ".\\medialog_pdf_creator.exe" --source-type TEMPLATE --source-id 7593 --output "C:\\Temp\\document.pdf"
+```
+
+Если каталог установки нельзя определить по текущему рабочему каталогу, передай `--config-dir "C:\\Path\\To\\Application"` либо задай переменную `MEDIALOG_HOME`. В указанном каталоге должны быть `AUTOMEDI.VER` и доступный `dbaccess.ini`. Пароль не передаётся в аргументах процесса. Для конвертации RTF требуется установленный Microsoft Word. Команда `batch` пока не реализована.
 
 ## Документация
 
