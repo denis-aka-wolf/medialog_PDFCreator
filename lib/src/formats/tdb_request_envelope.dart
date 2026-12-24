@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import '../binary/binary_format_exception.dart';
 import '../binary/byte_cursor.dart';
 
-/// Parsed outer wrapper used by REQ and R<ID> resources.
+/// Parsed outer wrapper used by REQ and `R<ID>` resources.
 ///
 /// The 3-byte prefix and 2-byte marker are preserved as opaque values. Their
 /// complete semantics have not yet been established. The payload is a Delphi
@@ -47,7 +47,7 @@ class TDbRequestEnvelope {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: 3,
-        message: 'Unexpected resource signature: ' + signature,
+        message: 'Unexpected resource signature: $signature',
       );
     }
 
@@ -66,9 +66,8 @@ class TDbRequestEnvelope {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: cursor.offset - 4,
-        message: 'Declared payload length ' + payloadLength.toString() +
-            ' does not match remaining byte count ' +
-            cursor.remaining.toString(),
+        message: 'Declared payload length $payloadLength does not match remaining byte count '
+            '${cursor.remaining}',
       );
     }
 
