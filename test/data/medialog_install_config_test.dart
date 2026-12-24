@@ -36,24 +36,24 @@ UseRichLetters=1
     });
 
 
-    test('uses dbaccess.ini from a separately selected directory', () async {
+    test('loads server and database without dbaccess.ini', () async {
       final install = await Directory.systemTemp.createTemp('medialog-install-');
-      final databaseConfig = await Directory.systemTemp.createTemp('medialog-dbaccess-');
       addTearDown(() => install.delete(recursive: true));
-      addTearDown(() => databaseConfig.delete(recursive: true));
-      await File('${install.path}/AUTOMEDI.VER').writeAsString('[DBKERNEL]\\nServerName=SQLHOST\\nDatabaseName=CLINIC\\n');
-      final dbFile = File('${databaseConfig.path}/dbaccess.ini');
-      await dbFile.writeAsString('[DBKERNEL]\\nLOGIN=report_user\\nPASSWORD=not-a-real-password\\n');
+      await File('${install.path}/AUTOMEDI.VER').writeAsString('''
+[DBKERNEL]
+ServerName=SQLHOST
+DatabaseName=CLINIC
+''');
       final config = await MedialogInstallConfig.discover(
         explicitDirectory: install.path,
-        explicitDbAccessFile: dbFile.path,
         environment: const {},
         workingDirectory: install.path,
       );
       expect(config.installDirectory, install.path);
-      expect(config.dbAccessFile, dbFile.path);
       expect(config.server, 'SQLHOST');
       expect(config.database, 'CLINIC');
+      expect(config.user, 'sa');
+      expect(config.password, 'system');
     });
 
     test('does not guess credentials when the configuration is incomplete', () async {
