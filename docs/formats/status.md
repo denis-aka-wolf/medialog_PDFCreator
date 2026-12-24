@@ -4,11 +4,19 @@
 
 | Формат/сценарий | Вход | Что известно по исходникам | Реализация здесь |
 |---|---|---|---|
-| Статический запрос | REQ + DAT + R<ID> | TPF0, TDBRequest/TDBCache, ClientDataSet | Частично: бинарный cursor и оболочка TDBREQUEST; TPF0/DAT ещё не декодируются |
+| Статический запрос | REQ + DAT + R<ID> | TPF0, TDBRequest/TDBCache, ClientDataSet | Частично: cursor, оболочка TDBREQUEST, generic TPF0 reader и CLI inspect; DAT не декодируется |
 | RPTGEN | RPT + связанные ресурсы | TRptGen/TRptSource, Formula One pipeline | Не начата |
 | FastReport | FR3 | В MyMed обнаружена конфигурация FastReport 4.12, контекст, ADO и PDF exporter | Не начата |
 | TEMPLATE письма | RTF/HED + запись TEMPLATE и ресурсы | TLetterFieldParser, worker registry, Expr worker | Не начата |
 | Пакетные запросы | batch definition + параметры/контексты | TBatchReportProcessor/TBatchRptGen и отдельные FR batch adapters | Не начата |
+
+## Реализация в текущем репозитории
+
+- `TDbRequestEnvelope` разбирает наблюдавшуюся 20-байтовую оболочку и проверяет длину payload.
+- `Tpf0Reader` декодирует класс/имя компонента, свойства, коллекции и Delphi value tags 0–21; ANSI-строки сохраняются без потери исходных байтов.
+- `inspect --input` выводит generic JSON dump REQ/R<ID>.
+- Настоящие fixtures: `ext_query_org.req`, `ext_query_org.r1`, `ext_query_org.dat` (Base64).
+- Подготовлены тесты REQ/R1, включая проверку UTF-16 title. Dart SDK в рабочей среде отсутствует, поэтому тесты не запускались.
 
 ## Важные границы
 
