@@ -22,7 +22,7 @@ void main() {
     final from = root.properties['From'] as Tpf0Collection;
     final where = root.properties['Where'] as Tpf0Collection;
     expect(select.items, hasLength(8));
-    expect(from.items, hasLength(2));
+    expect(from.items, hasLength(3));
     expect(where.items, hasLength(2));
     expect(root.properties['Compiled'], false);
     expect(root.properties['AutoJoin'], true);
