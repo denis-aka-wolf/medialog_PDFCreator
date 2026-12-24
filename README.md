@@ -39,6 +39,8 @@
 - [Архитектура](docs/architecture/overview.md)
 - [Строгий критерий визуальной совместимости](docs/quality/visual-fidelity.md)
 - [План этапов и контрольные точки](docs/roadmap.md)
+- [Требования к golden fixtures](fixtures/README.md)
+- [Шаблон manifest](fixtures/manifest.template.yaml)
 - [Форматы и состояние исследования](docs/formats/status.md)
 - [Решения по архитектуре](docs/adr/)
 
