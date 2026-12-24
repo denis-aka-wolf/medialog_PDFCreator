@@ -243,13 +243,22 @@ class Tpf0Reader {
     return utf16le.decode(_cursor.readBytes(codeUnits * 2));
   }
 
-  Tpf0AnsiString _readShortStringValue() {
+  Object _readShortStringValue() {
     final length = _cursor.readUint8();
-    return Tpf0AnsiString(_cursor.readBytes(length));
+    final bytes = _cursor.readBytes(length);
+    // ASCII values remain convenient strings for identifiers and aliases.
+    // Non-ASCII values retain their bytes until the caller supplies a code page.
+    if (bytes.every((value) => value < 0x80)) {
+      return String.fromCharCodes(bytes);
+    }
+    return Tpf0AnsiString(bytes);
   }
 
-  String _readShortString() =>
-      latin1.decode(_readShortStringValue().bytes);
+  String _readShortString() {
+    final value = _readShortStringValue();
+    if (value is String) return value;
+    return latin1.decode((value as Tpf0AnsiString).bytes);
+  }
 
   int _readInt64() {
     final bytes = _cursor.readBytes(8);
