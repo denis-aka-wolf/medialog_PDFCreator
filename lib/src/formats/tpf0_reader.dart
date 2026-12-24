@@ -81,7 +81,7 @@ class Tpf0Object {
 /// Generic reader for the Delphi TPF0 component/property stream.
 ///
 /// The reader intentionally returns generic values instead of constructing
-/// Automedi classes. Unknown properties are preserved without requiring application-specific classes.
+/// application-specific classes. Unknown properties are preserved.
 class Tpf0Reader {
   Tpf0Reader(
     List<int> bytes, {
