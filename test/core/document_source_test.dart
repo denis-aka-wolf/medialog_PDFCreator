@@ -25,7 +25,7 @@ void main() {
           'type': 'UNKNOWN',
           'id': 7593,
         }),
-        throwsFormatException,
+        throwsA(isA<FormatException>()),
       );
     });
 
@@ -35,7 +35,7 @@ void main() {
           'type': 'TEMPLATE',
           'id': '7593',
         }),
-        throwsFormatException,
+        throwsA(isA<FormatException>()),
       );
     });
   });
