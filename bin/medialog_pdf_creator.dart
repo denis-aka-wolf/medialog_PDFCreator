@@ -7,10 +7,12 @@ import 'package:medialog_pdf_creator/src/formats/client_dataset_dat_probe.dart';
 import 'package:medialog_pdf_creator/src/formats/tdb_request.dart';
 import 'package:medialog_pdf_creator/src/formats/tdb_request_envelope.dart';
 import 'package:medialog_pdf_creator/src/formats/tpf0_reader.dart';
+import 'package:medialog_pdf_creator/src/data/template_render_service.dart';
+import 'package:medialog_pdf_creator/src/core/document_source.dart';
 
 final _log = Logger('medialog_pdf_creator');
 
-void main(List<String> arguments) {
+Future<void> main(List<String> arguments) async {
   Logger.root.level = Level.INFO;
   Logger.root.onRecord.listen((record) {
     stderr.writeln('[${record.level.name}] ${record.message}');
@@ -32,7 +34,14 @@ void main(List<String> arguments) {
         ..addOption('min-string-length', defaultsTo: '3',
             help: 'Minimum printable ASCII run length.'),
     )
-    ..addCommand('render')
+    ..addCommand(
+      'render',
+      ArgParser()
+        ..addOption('source-type', defaultsTo: 'TEMPLATE')
+        ..addOption('source-id')
+        ..addOption('output', abbr: 'o')
+        ..addOption('config-dir', help: 'Directory containing AUTOMEDI.VER and dbaccess.ini.'),
+    )
     ..addCommand('batch');
 
   late ArgResults parsed;
@@ -46,7 +55,7 @@ void main(List<String> arguments) {
   }
 
   if (parsed['help'] as bool || parsed.command == null) {
-    stdout.writeln('Medialog PDF Creator (development scaffold)');
+    stdout.writeln('PDF document generator');
     stdout.writeln(parser.usage);
     return;
   }
@@ -59,8 +68,7 @@ void main(List<String> arguments) {
       _inspectDat(parsed.command!);
       break;
     case 'render':
-      _log.warning('Rendering is not implemented yet. No PDF was created.');
-      exitCode = 78;
+      await _render(parsed.command!);
       break;
     case 'batch':
       _log.warning('Batch execution is not implemented yet. No PDF was created.');
@@ -187,4 +195,48 @@ Object? _jsonValue(Object? value) {
   }
   if (value is Tpf0NilValue) return {'kind': 'nil'};
   return {'kind': 'unsupported', 'type': value.runtimeType.toString()};
+}
+
+
+Future<void> _render(ArgResults arguments) async {
+  final sourceType = (arguments['source-type'] as String?)?.trim();
+  final sourceId = int.tryParse(arguments['source-id'] as String? ?? '');
+  final output = (arguments['output'] as String?)?.trim();
+  final configDirectory = (arguments['config-dir'] as String?)?.trim();
+
+  if (sourceType != 'TEMPLATE') {
+    stderr.writeln('Unsupported source type. Expected TEMPLATE.');
+    exitCode = 64;
+    return;
+  }
+  if (sourceId == null || sourceId <= 0) {
+    stderr.writeln('Missing or invalid --source-id. A positive TEMPLATE_ID is required.');
+    exitCode = 64;
+    return;
+  }
+  if (output == null || output.isEmpty) {
+    stderr.writeln('Missing required option: --output <file.pdf>');
+    exitCode = 64;
+    return;
+  }
+
+  try {
+    final result = await TemplateRenderService(
+      configDirectory: configDirectory?.isEmpty == true ? null : configDirectory,
+    ).render(
+      source: DocumentSourceRef.template(sourceId),
+      outputPath: output,
+    );
+    stdout.writeln(const JsonEncoder.withIndent('  ').convert({
+      'success': true,
+      'source': 'TEMPLATE:$sourceId',
+      'output': result.outputPath,
+      'pages': result.pageCount,
+      'diagnostics': result.diagnostics.map((item) => item.toString()).toList(),
+    }));
+    exitCode = result.hasErrors ? 1 : 0;
+  } on Object catch (error) {
+    stderr.writeln('PDF generation failed: $error');
+    exitCode = 1;
+  }
 }
