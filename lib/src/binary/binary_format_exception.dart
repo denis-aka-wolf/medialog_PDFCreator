@@ -11,6 +11,5 @@ class BinaryFormatException implements Exception {
 
   @override
   String toString() =>
-      'BinaryFormatException(' + sourceName + ' @ 0x' +
-      offset.toRadixString(16) + '): ' + message;
+      'BinaryFormatException($sourceName @ 0x${offset.toRadixString(16)}): $message';
 }
