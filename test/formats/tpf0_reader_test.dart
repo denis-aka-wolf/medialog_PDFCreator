@@ -91,4 +91,34 @@ void main() {
     final root = Tpf0Reader(stream).readObject();
     expect(root.properties['X'], isA<Tpf0NilValue>());
   });
+  test('rejects unknown value tags with an offset-aware exception', () {
+    final stream = <int>[
+      ...ascii.encode('TPF0'),
+      1, 0x41,
+      0,
+      1, 0x58,
+      0xff,
+      0, 0,
+    ];
+    expect(
+      () => Tpf0Reader(stream, sourceName: 'unknown-tag.req').readObject(),
+      throwsA(isA<Exception>()),
+    );
+  });
+
+  test('rejects truncated length-prefixed values', () {
+    final stream = <int>[
+      ...ascii.encode('TPF0'),
+      1, 0x41,
+      0,
+      1, 0x58,
+      12, 4, 0, 0, 0, 0x41,
+      0, 0,
+    ];
+    expect(
+      () => Tpf0Reader(stream, sourceName: 'truncated.req').readObject(),
+      throwsA(isA<Exception>()),
+    );
+  });
+
 }
