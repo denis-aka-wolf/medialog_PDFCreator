@@ -8,7 +8,7 @@ void main() {
   test('decodes the authentic ext_query_org.req Delphi stream', () {
     final encoded = File('test/fixtures/ext_query_org.req.base64')
         .readAsStringSync()
-        .trim();
+        .replaceAll(RegExp(r'\s'), '');
     final bytes = base64.decode(encoded);
     final root = Tpf0Reader(
       bytes.sublist(20),
