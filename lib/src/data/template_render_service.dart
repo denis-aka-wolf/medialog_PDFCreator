@@ -10,12 +10,16 @@ import 'template_source_loader.dart';
 class TemplateRenderService {
   const TemplateRenderService({
     this.configDirectory,
+    this.medialogDirectory,
+    this.baseFilesDirectory,
     this.dbAccessFile,
     this.templateLoader = const TemplateSourceLoader(),
     this.rtfConverter = const RtfPdfConverter(),
   });
 
   final String? configDirectory;
+  final String? medialogDirectory;
+  final String? baseFilesDirectory;
   final String? dbAccessFile;
   final TemplateSourceLoader templateLoader;
   final RtfPdfConverter rtfConverter;
@@ -36,6 +40,8 @@ class TemplateRenderService {
     }
     final config = await MedialogInstallConfig.discover(
       explicitDirectory: configDirectory,
+      explicitMedialogDirectory: medialogDirectory,
+      explicitBaseFilesDirectory: baseFilesDirectory,
       explicitDbAccessFile: dbAccessFile,
     );
     final template = await templateLoader.load(
