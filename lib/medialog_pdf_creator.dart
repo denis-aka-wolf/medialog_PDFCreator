@@ -5,6 +5,7 @@ export 'src/core/diagnostic.dart';
 export 'src/core/document_source.dart';
 export 'src/core/document_geometry.dart';
 export 'src/core/render_contract.dart';
+export 'src/rendering/pdf_document_renderer.dart';
 export 'src/formats/client_dataset_dat_probe.dart';
 export 'src/formats/tdb_request.dart';
 export 'src/formats/tdb_request_envelope.dart';
