@@ -100,8 +100,9 @@ Remove-Item -LiteralPath $buildDir -Recurse -Force
 Write-Host ([Environment]::NewLine + "Сборка $currentVersion успешно завершена.") -ForegroundColor Green
 Write-Host "Результат: $outputDir" -ForegroundColor Green
 
+$pubspecAfterBuild = Get-Content -LiteralPath $pubspecPath -Raw
 $updatedPubspec = [regex]::Replace(
-    $pubspec,
+    $pubspecAfterBuild,
     '(?m)^version:\s*\d+\.\d+\.\d+\s*$',
     "version: $nextVersion",
     1
