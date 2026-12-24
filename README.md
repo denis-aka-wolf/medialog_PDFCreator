@@ -32,6 +32,17 @@
 
 Реализованы bounds-checked binary cursor, разбор внешней оболочки TDBREQUEST, generic TPF0 reader, typed TDBRequest mapper и консервативный DAT byte probe. Команды `inspect --input <file.req> --typed` и `inspect-dat --input <file.dat>` выводят структурированную диагностику. Полный DAT decoder, SQL runtime, адаптеры макетов и PDF renderer пока не реализованы. Тесты подготовлены, но не запускались: Dart SDK отсутствует в текущей рабочей среде.
 
+## Запуск приложения
+
+Требуется установленный Flutter SDK. Из корня проекта выполните:
+
+```powershell
+flutter pub get
+flutter run -d windows
+```
+
+Для запуска отладчика в Visual Studio Code выберите конфигурацию **Medialog PDF Creator** и нажмите F5. Точка входа приложения: `lib/main.dart`. В стартовом интерфейсе можно указать путь к REQ для разбора TDBREQUEST/TPF0 или к DAT для предварительного byte probe. DAT-инструмент пока не декодирует записи ClientDataSet. Для обычного запуска без явного выбора Windows-устройства используйте `flutter run`.
+
 ## CLI
 
 ```bash
