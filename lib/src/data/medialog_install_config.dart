@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -155,7 +156,14 @@ Future<Map<String, Map<String, String>>> _readIni(String path) async {
   if (!await file.exists()) {
     throw MedialogConfigurationException('Configuration file not found: $path');
   }
-  final source = (await file.readAsString()).replaceFirst('\uFEFF', '');
+  final bytes = await file.readAsBytes();
+  String source;
+  try {
+    source = utf8.decode(bytes);
+  } on FormatException {
+    source = latin1.decode(bytes);
+  }
+  source = source.replaceFirst('\uFEFF', '');
   final result = <String, Map<String, String>>{};
   var section = '';
   for (final rawLine in source.split(RegExp(r'\r?\n'))) {
