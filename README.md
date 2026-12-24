@@ -48,7 +48,7 @@ flutter run -d windows
 Сборка выполняется локально, без CI и GitHub Actions. В PowerShell из корня проекта запусти:
 
 ```powershell
-.\tool\build_release.ps1
+.\scripts\build_release.ps1
 ```
 
 Скрипт проверяет чистоту Git, получает зависимости, запускает `flutter analyze`, `flutter test` и собирает Windows Release. Если Windows runner ещё отсутствует, скрипт создаёт его командой `flutter create --platforms=windows .`.
