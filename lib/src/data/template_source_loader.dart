@@ -56,6 +56,8 @@ class TemplateSourceLoader {
         '-NoLogo',
         '-NoProfile',
         '-NonInteractive',
+        '-WindowStyle',
+        'Hidden',
         '-ExecutionPolicy',
         'Bypass',
         '-Command',
