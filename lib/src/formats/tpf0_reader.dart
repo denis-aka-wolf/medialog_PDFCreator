@@ -181,7 +181,7 @@ class Tpf0Reader {
         return ByteData.sublistView(bytes).getFloat64(0, Endian.little);
       case Tpf0ValueTag.wString:
       case Tpf0ValueTag.uString:
-        return _readLengthPrefixedString(utf16le);
+        return _readLengthPrefixedWideString();
       case Tpf0ValueTag.int64:
         return _readInt64();
       case Tpf0ValueTag.utf8String:
@@ -229,10 +229,21 @@ class Tpf0Reader {
 
   String _readLengthPrefixedString(Encoding encoding) {
     final bytes = _readLengthPrefixedBytes();
-    if (encoding == utf16le && bytes.length.isOdd) {
-      _fail(_cursor.offset - bytes.length, 'UTF-16 string has odd byte length');
-    }
     return encoding.decode(bytes, allowMalformed: false);
+  }
+
+  String _readLengthPrefixedWideString() {
+    // Delphi stores a WideString/UnicodeString character count here, not a
+    // byte count. Each UTF-16 code unit occupies two bytes.
+    final characterCount = _cursor.readUint32LE();
+    if (characterCount > _cursor.remaining ~/ 2) {
+      _fail(
+        _cursor.offset - 4,
+        'UTF-16 character count exceeds the remaining stream',
+      );
+    }
+    final bytes = _cursor.readBytes(characterCount * 2);
+    return utf16le.decode(bytes, allowMalformed: false);
   }
 
   String _readShortString() {
