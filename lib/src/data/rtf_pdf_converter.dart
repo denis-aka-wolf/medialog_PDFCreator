@@ -21,6 +21,8 @@ class RtfPdfConverter {
         '-NoLogo',
         '-NoProfile',
         '-NonInteractive',
+        '-WindowStyle',
+        'Hidden',
         '-ExecutionPolicy',
         'Bypass',
         '-Command',
