@@ -21,7 +21,7 @@ class RenderPage {
   final List<RenderElement> elements;
 }
 
-sealed class RenderElement {
+abstract class RenderElement {
   const RenderElement(this.bounds);
   final RectPoints bounds;
 }
