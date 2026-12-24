@@ -51,7 +51,7 @@ flutter run -d windows
 .\scripts\build_release.ps1
 ```
 
-Скрипт проверяет чистоту Git, получает зависимости, запускает `flutter analyze`, `flutter test` и собирает Windows Release. Если Windows runner ещё отсутствует, скрипт создаёт его командой `flutter create --platforms=windows .`.
+Скрипт проверяет чистоту Git, получает зависимости, запускает `flutter analyze`, `flutter test` и собирает Windows Release. Если Windows runner ещё отсутствует, скрипт генерирует его во временном Flutter-проекте и переносит каталог `windows/` в проект.
 
 Готовая папка приложения (EXE вместе с необходимыми DLL и каталогом data) копируется в `out\medialog_pdf_creator_v<версия>\`. Например, для версии `0.1.13` результат будет в `out\medialog_pdf_creator_v0.1.13\`.
 
