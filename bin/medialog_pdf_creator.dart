@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:logging/logging.dart';
+import 'package:medialog_pdf_creator/src/formats/tdb_request.dart';
 import 'package:medialog_pdf_creator/src/formats/tdb_request_envelope.dart';
 import 'package:medialog_pdf_creator/src/formats/tpf0_reader.dart';
 
@@ -12,7 +13,7 @@ void main(List<String> arguments) {
   Logger.root.level = Level.INFO;
   Logger.root.onRecord.listen((record) {
     // Never log connection strings, credentials, or patient data.
-    stderr.writeln('[${record.level.name}] ${record.message}');
+    stderr.writeln('[\${record.level.name}] \${record.message}');
   });
 
   final parser = ArgParser()
@@ -20,7 +21,9 @@ void main(List<String> arguments) {
     ..addCommand(
       'inspect',
       ArgParser()
-        ..addOption('input', abbr: 'i', help: 'REQ or R<ID> file to inspect.'),
+        ..addOption('input', abbr: 'i', help: 'REQ or R<ID> file to inspect.')
+        ..addFlag('typed', defaultsTo: false,
+            help: 'Include the typed TDBRequest view.'),
     )
     ..addCommand('render')
     ..addCommand('batch');
@@ -89,6 +92,25 @@ void _inspect(ArgResults arguments) {
         'properties': _jsonValue(root.properties),
       },
     };
+
+    if (arguments['typed'] as bool) {
+      final request = TDbRequest.fromComponent(root);
+      result['request'] = {
+        'selectCount': request.select.length,
+        'fromCount': request.from.length,
+        'whereCount': request.where.length,
+        'groupCount': request.group.length,
+        'orderCount': request.order.length,
+        'compiled': request.compiled,
+        'autoJoin': request.autoJoin,
+        'select': _jsonValue(request.select),
+        'from': _jsonValue(request.from),
+        'where': _jsonValue(request.where),
+        'group': _jsonValue(request.group),
+        'order': _jsonValue(request.order),
+      };
+    }
+
     stdout.writeln(const JsonEncoder.withIndent('  ').convert(result));
   } on Object catch (error) {
     _log.severe('Could not inspect input: $error');
@@ -116,22 +138,13 @@ Object? _jsonValue(Object? value) {
     return value.identifiers;
   }
   if (value is Tpf0AnsiString) {
-    return {
-      'kind': 'ansi',
-      'base64': base64.encode(value.bytes),
-    };
+    return {'kind': 'ansi', 'base64': base64.encode(value.bytes)};
   }
   if (value is Tpf0BinaryValue) {
-    return {
-      'kind': 'binary',
-      'base64': base64.encode(value.bytes),
-    };
+    return {'kind': 'binary', 'base64': base64.encode(value.bytes)};
   }
   if (value is Tpf0RawValue) {
-    return {
-      'kind': value.tag.name,
-      'base64': base64.encode(value.bytes),
-    };
+    return {'kind': value.tag.name, 'base64': base64.encode(value.bytes)};
   }
   if (value is Tpf0NilValue) {
     return {'kind': 'nil'};
