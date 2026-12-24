@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../core/diagnostic.dart';
 import '../core/document_source.dart';
 import '../core/render_contract.dart';
 import 'medialog_install_config.dart';
