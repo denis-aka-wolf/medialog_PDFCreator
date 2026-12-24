@@ -107,6 +107,15 @@ class Tpf0Reader {
     final className = _readShortString();
     final componentName = _readShortString();
     final properties = _readProperties(0);
+    // Both observed TDBREQUEST streams contain one final zero byte after the
+    // root property terminator. Preserve strictness while accepting this
+    // Delphi stream trailer.
+    if (_cursor.remaining == 1) {
+      final trailer = _cursor.readUint8();
+      if (trailer != Tpf0ValueTag.nullValue.code) {
+        _fail(_cursor.offset - 1, 'Unexpected TPF0 stream trailer');
+      }
+    }
     if (!_cursor.isAtEnd) {
       _fail(_cursor.offset, 'Trailing bytes after root component');
     }
