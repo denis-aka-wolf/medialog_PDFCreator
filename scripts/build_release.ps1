@@ -74,8 +74,16 @@ if (-not (Test-Path $windows)) {
 Invoke-Checked 'flutter' @('pub','get') 'Resolve dependencies'
 if (-not $SkipAnalyze) {
     Write-Host ([Environment]::NewLine + '==> Run analyzer') -ForegroundColor Cyan
-    $analyzerOutput = @(& flutter analyze 2>&1)
-    $analyzerExitCode = $LASTEXITCODE
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        # Windows PowerShell can promote native stderr to terminating errors
+        # when ErrorActionPreference is Stop. Keep analyzer output capturable.
+        $ErrorActionPreference = 'Continue'
+        $analyzerOutput = @(& flutter analyze 2>&1)
+        $analyzerExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
     $analyzerText = ($analyzerOutput | ForEach-Object { $_.ToString() }) -join [Environment]::NewLine
     $analyzerOutput | ForEach-Object { Write-Host $_ }
 
