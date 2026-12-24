@@ -51,7 +51,7 @@ class Tpf0RawValue {
   final Uint8List bytes;
 }
 
-class Tpf0BinaryValue {
+/// Raw Delphi ANSI string bytes. Decode with the source system's code page.\nclass Tpf0AnsiString {\n  const Tpf0AnsiString(this.bytes);\n  final Uint8List bytes;\n\n  String decode(Encoding encoding) => encoding.decode(bytes);\n}\n\nclass Tpf0BinaryValue {
   const Tpf0BinaryValue(this.bytes);
   final Uint8List bytes;
 }
