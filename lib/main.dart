@@ -49,7 +49,6 @@ class _HomePageState extends State<HomePage> {
   final _pathController = TextEditingController();
   bool _busy = false;
   String _status = 'Ожидание файла';
-  String? _fileName;
   String? _error;
   Map<String, String> _details = {};
   List<DatPrintableRun> _runs = [];
@@ -124,7 +123,6 @@ class _HomePageState extends State<HomePage> {
         _status = result.title;
         _details = result.details;
         _runs = result.runs;
-        _fileName = result.details['Файл'];
       });
     } catch (error) {
       if (!mounted) return;
@@ -157,7 +155,7 @@ class _HomePageState extends State<HomePage> {
                       final left = _workspace();
                       final right = _results();
                       if (compact) {
-                        return ListView(children: [left, const SizedBox(height: 18), right]);
+                        return ListView(children: [left, const SizedBox(height: 18), SizedBox(height: 650, child: right)]);
                       }
                       return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Expanded(flex: 5, child: left),
