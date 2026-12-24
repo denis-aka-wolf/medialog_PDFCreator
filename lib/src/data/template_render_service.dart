@@ -1,0 +1,92 @@
+import 'dart:convert';
+import 'dart:io';
+
+import '../core/diagnostic.dart';
+import '../core/document_source.dart';
+import '../core/render_contract.dart';
+import 'medialog_install_config.dart';
+import 'rtf_pdf_converter.dart';
+import 'template_source_loader.dart';
+
+class TemplateRenderService {
+  const TemplateRenderService({
+    this.configDirectory,
+    this.templateLoader = const TemplateSourceLoader(),
+    this.rtfConverter = const RtfPdfConverter(),
+  });
+
+  final String? configDirectory;
+  final TemplateSourceLoader templateLoader;
+  final RtfPdfConverter rtfConverter;
+
+  Future<RenderResult> render({
+    required DocumentSourceRef source,
+    required String outputPath,
+  }) async {
+    if (source.type != DocumentSourceType.template) {
+      throw const TemplateRenderException(
+        'Only TEMPLATE sources are currently supported.',
+      );
+    }
+    final config = await MedialogInstallConfig.discover(
+      explicitDirectory: configDirectory,
+    );
+    final template = await templateLoader.load(
+      templateId: source.id,
+      config: config,
+    );
+    if (template.filePath.toLowerCase().endsWith('.hed')) {
+      throw const TemplateRenderException(
+        'This template uses the legacy HED format. Its binary format has not '
+        'yet been implemented, so no incomplete PDF will be produced.',
+      );
+    }
+    if (!template.filePath.toLowerCase().endsWith('.rtf')) {
+      throw TemplateRenderException(
+        'Unsupported template extension: ${template.filePath}',
+      );
+    }
+
+    final bytes = await File(template.filePath).readAsBytes();
+    final sourceText = latin1.decode(bytes, allowInvalid: true);
+    if (sourceText.contains('##Field##::')) {
+      throw const TemplateRenderException(
+        'The RTF template contains dynamic ##Field## workers. The template '
+        'and its database record were loaded, but field evaluation is not '
+        'implemented yet. No PDF was created with unresolved placeholders.',
+      );
+    }
+
+    await rtfConverter.convert(
+      inputPath: template.filePath,
+      outputPath: outputPath,
+    );
+    final file = File(outputPath);
+    final pdfBytes = await file.readAsBytes();
+    if (pdfBytes.length < 5 ||
+        String.fromCharCodes(pdfBytes.take(5)) != '%PDF-') {
+      throw const TemplateRenderException(
+        'PDF validation failed after conversion.',
+      );
+    }
+
+    return RenderResult(
+      outputPath: file.absolute.path,
+      pageCount: _countPages(pdfBytes),
+      diagnostics: const [],
+    );
+  }
+}
+
+class TemplateRenderException implements Exception {
+  const TemplateRenderException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+int _countPages(List<int> bytes) {
+  final source = latin1.decode(bytes, allowInvalid: true);
+  return RegExp(r'/Type\s*/Page\b').allMatches(source).length;
+}
