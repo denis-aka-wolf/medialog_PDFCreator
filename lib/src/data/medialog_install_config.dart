@@ -40,6 +40,7 @@ class MedialogInstallConfig {
     addRoot(explicitDirectory);
     addRoot(env['MEDIALOG_HOME']);
     addRoot(workingDirectory ?? Directory.current.path);
+    addRoot(p.dirname(Platform.resolvedExecutable));
 
     final initialRoots = List<String>.of(roots);
     for (final root in initialRoots) {
