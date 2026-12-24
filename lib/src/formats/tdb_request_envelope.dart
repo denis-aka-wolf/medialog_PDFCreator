@@ -41,7 +41,7 @@ class TDbRequestEnvelope {
     }
 
     final signatureBytes = cursor.readBytes(prefix[1]);
-    final signature = ascii.decode(signatureBytes, allowInvalid: false);
+    final signature = String.fromCharCodes(signatureBytes);
     if (signature != expectedSignature) {
       throw BinaryFormatException(
         sourceName: sourceName,
@@ -73,8 +73,10 @@ class TDbRequestEnvelope {
 
     final payload = cursor.readBytes(payloadLength);
     if (payload.length < expectedPayloadMagic.length ||
-        ascii.decode(payload.sublist(0, expectedPayloadMagic.length)) !=
-            expectedPayloadMagic) {
+        payload[0] != 0x54 ||
+        payload[1] != 0x50 ||
+        payload[2] != 0x46 ||
+        payload[3] != 0x30) {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: cursor.offset - payload.length,
