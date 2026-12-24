@@ -37,15 +37,20 @@ Choose one document for which all input material and an original PDF are availab
 
 Required materials: REQ, DAT and related resources; parameter values; source layout and its resources; anonymized data snapshot; reference PDF; font and runtime environment details.
 
-- [ ] Implement TEMPLATE table lookup by `TEMPLATE_ID`, including virtual-disk and resource resolution; do not require a physical filename from the caller.
-- [ ] Select the first layout family based on available control fixtures.
+- [x] Implement TEMPLATE lookup by `TEMPLATE_ID` and virtual-disk path resolution from `VIRTUAL_DISKS`.
+- [x] Implement direct EXE/CLI startup parameters for `TEMPLATE` and output path.
+- [x] Implement static RTF → PDF conversion through Microsoft Word.
+- [ ] Verify connection/config discovery and template lookup against a real installation.
+- [x] Select RTF as the first supported template family.
+- [ ] Implement dynamic `##Field##` workers and expression evaluation.
+- [ ] Implement HED parsing.
 - [ ] Implement a minimal parser for that format.
 - [ ] Create a document intermediate representation preserving geometry, styles, fonts, expressions and page breaks.
 
 ## Stage 4. PDF and visual fidelity
 
-- [ ] Select the PDF backend after analyzing the first layout's requirements.
-- [ ] Implement text, fonts, images, lines, tables and transforms.
+- [x] Add an initial PDF backend for positioned text and rectangles.
+- [ ] Implement exact font loading/embedding, images, lines, tables and transforms.
 - [ ] Implement pagination and exact positioning.
 - [ ] Add raster and text comparison.
 - [ ] Achieve reproducible PASS on the first golden fixture.
@@ -57,7 +62,8 @@ After the first verified end-to-end result: RPTGEN, FastReport, RTF/HED and comp
 ## Stage 6. Operational readiness
 
 - [ ] Deterministic logs and exit codes.
-- [ ] CLI render and batch.
+- [x] CLI/headless render for static RTF TEMPLATE documents.
+- [ ] Batch rendering.
 - [ ] Isolate failures per document and support retries.
 - [ ] Packaging and distribution.
 - [ ] Regression corpus.
