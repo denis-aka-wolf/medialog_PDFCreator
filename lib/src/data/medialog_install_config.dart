@@ -8,7 +8,6 @@ import 'package:path/path.dart' as p;
 class MedialogInstallConfig {
   const MedialogInstallConfig({
     required this.installDirectory,
-    required this.dbAccessFile,
     required this.server,
     required this.database,
     required this.user,
@@ -18,7 +17,7 @@ class MedialogInstallConfig {
   });
 
   final String installDirectory;
-  final String dbAccessFile;
+  final String? dbAccessFile;
   final String server;
   final String database;
   final String user;
@@ -77,21 +76,18 @@ class MedialogInstallConfig {
     if (explicitDbAccessFile?.trim().isNotEmpty == true &&
         await File(explicitDbAccessFile!.trim()).exists()) {
       dbIniPath = p.normalize(p.absolute(explicitDbAccessFile.trim()));
-    }
-    for (final root in roots) {
-      if (dbIniPath != null) break;
-      final candidate = p.join(root, 'dbaccess.ini');
-      if (await File(candidate).exists()) {
-        dbIniPath = candidate;
-        break;
+    } else {
+      for (final root in roots) {
+        final candidate = p.join(root, 'dbaccess.ini');
+        if (await File(candidate).exists()) {
+          dbIniPath = candidate;
+          break;
+        }
       }
     }
-    if (dbIniPath == null) {
-      throw const MedialogConfigurationException(
-        'dbaccess.ini was not found in the installation directory or its parent folders.',
-      );
-    }
-    final dbIni = await _readIni(dbIniPath);
+    final dbIni = dbIniPath == null
+        ? <String, Map<String, String>>{}
+        : await _readIni(dbIniPath);
     final verKernel = ver['dbkernel'] ?? const <String, String>{};
     final dbKernel = dbIni['dbkernel'] ?? const <String, String>{};
 
@@ -128,15 +124,13 @@ class MedialogInstallConfig {
         integrated == '1';
     if (server.isEmpty || database.isEmpty) {
       throw const MedialogConfigurationException(
-        'SQL Server or database name is missing in AUTOMEDI.VER/dbaccess.ini.',
+        'SQL Server or database name is missing in AUTOMEDI.VER [DBKERNEL].',
       );
     }
-    if (!integratedSecurity && (user.isEmpty || password.isEmpty)) {
-      throw const MedialogConfigurationException(
-        'SQL login credentials are missing in dbaccess.ini. '
-        'No fallback credentials will be guessed.',
-      );
-    }
+    // Access.pas contains legacy defaults when dbaccess.ini is absent or
+    // does not define these values. Keep them as a last resort only.
+    final effectiveUser = integratedSecurity ? user : (user.isEmpty ? 'sa' : user);
+    final effectivePassword = integratedSecurity ? password : (password.isEmpty ? 'system' : password);
 
     final richValue = first(verKernel, ['UseRichLetters']).isNotEmpty
         ? first(verKernel, ['UseRichLetters'])
@@ -148,11 +142,10 @@ class MedialogInstallConfig {
 
     return MedialogInstallConfig(
       installDirectory: installDir,
-      dbAccessFile: dbIniPath,
       server: server,
       database: database,
-      user: user,
-      password: password,
+      user: effectiveUser,
+      password: effectivePassword,
       integratedSecurity: integratedSecurity,
       useRichLetters: useRichLetters,
     );
