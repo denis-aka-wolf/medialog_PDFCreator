@@ -248,9 +248,11 @@ WHERE VIRTUAL_DISKS_ID = @diskId;
     $diskCommand.Parameters['@diskId'].Value = [int]$template['VIRTUAL_DISKS_ID']
     $diskReader = $diskCommand.ExecuteReader()
     if ($diskReader.Read()) {
+      $physicalPath = $diskReader.GetValue(1)
+      if ($physicalPath -is [System.DBNull]) { $physicalPath = $null }
       $disk = @{
         VIRTUAL_DISKS_ID = $diskReader.GetValue(0)
-        PHYSICAL_PATH = $diskReader.GetValue(1)
+        PHYSICAL_PATH = $physicalPath
       }
     }
     $diskReader.Close()
