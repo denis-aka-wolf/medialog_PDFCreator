@@ -2,6 +2,7 @@
 library;
 
 export 'src/core/diagnostic.dart';
+export 'src/core/document_source.dart';
 export 'src/core/document_geometry.dart';
 export 'src/core/render_contract.dart';
 export 'src/formats/client_dataset_dat_probe.dart';
