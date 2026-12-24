@@ -53,6 +53,8 @@ Future<void> main(List<String> args) async {
       final preferences = await SharedPreferences.getInstance();
       final result = await TemplateRenderService(
         configDirectory: options.configDirectory ?? preferences.getString('install_directory'),
+        medialogDirectory: options.medialogDirectory ?? preferences.getString('medialog_directory'),
+        baseFilesDirectory: options.baseFilesDirectory ?? preferences.getString('basefiles_directory'),
         dbAccessFile: options.dbAccessFile ?? preferences.getString('dbaccess_file'),
       ).render(source: options.source!, outputPath: options.outputPath!);
       await writeLog('SUCCESS: PDF_CREATED=${result.outputPath}; pages=${result.pageCount}');
@@ -72,11 +74,13 @@ Future<void> main(List<String> args) async {
 }
 
 class StartupOptions {
-  const StartupOptions({this.source, this.outputPath, this.configDirectory, this.dbAccessFile});
+  const StartupOptions({this.source, this.outputPath, this.configDirectory, this.medialogDirectory, this.baseFilesDirectory, this.dbAccessFile});
 
   final DocumentSourceRef? source;
   final String? outputPath;
   final String? configDirectory;
+  final String? medialogDirectory;
+  final String? baseFilesDirectory;
   final String? dbAccessFile;
 
   factory StartupOptions.parse(List<String> args) {
@@ -106,6 +110,8 @@ class StartupOptions {
       source: source,
       outputPath: values['output'],
       configDirectory: values['config-dir'],
+      medialogDirectory: values['medialog-dir'],
+      baseFilesDirectory: values['basefiles-dir'],
       dbAccessFile: values['dbaccess-config'],
     );
   }
