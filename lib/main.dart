@@ -19,14 +19,14 @@ Future<void> main(List<String> args) async {
 
   if (renderRequested || hasRenderOptions) {
     final logPath = options.outputPath?.trim().isNotEmpty == true
-        ? '\${options.outputPath}.log'
-        : '\${Directory.current.path}\${Platform.pathSeparator}medialog_pdf_creator.log';
+        ? '${options.outputPath}.log'
+        : '${Directory.current.path}${Platform.pathSeparator}medialog_pdf_creator.log';
     final logFile = File(logPath);
     Future<void> writeLog(String message) async {
-      final line = '[\${DateTime.now().toIso8601String()}] $message';
+      final line = '[${DateTime.now().toIso8601String()}] $message';
       try {
         await logFile.parent.create(recursive: true);
-        await logFile.writeAsString('$line\\n', mode: FileMode.append, flush: true);
+        await logFile.writeAsString('$line\n', mode: FileMode.append, flush: true);
       } on Object {
         // Fall back to the process streams below when the log path is unavailable.
       }
@@ -39,9 +39,9 @@ Future<void> main(List<String> args) async {
     }
 
     try {
-      await writeLog('Render command started. Arguments: \${args.join(' ')}');
+      await writeLog('Render command started. Arguments: ${args.join(' ')}');
       if (options.source == null) {
-        throw const FormatException('Missing or invalid --source-type/--source-id. Example: render --source-type TEMPLATE --source-id 7593 --output C:\\\\Temp\\\\document.pdf');
+        throw const FormatException('Missing or invalid --source-type/--source-id. Example: render --source-type TEMPLATE --source-id 7593 --output C:\\Temp\\\\document.pdf');
       }
       if (options.outputPath?.trim().isNotEmpty != true) {
         throw const FormatException('Missing required --output <file.pdf>.');
@@ -49,16 +49,16 @@ Future<void> main(List<String> args) async {
       final result = await TemplateRenderService(
         configDirectory: options.configDirectory,
       ).render(source: options.source!, outputPath: options.outputPath!);
-      await writeLog('SUCCESS: PDF_CREATED=\${result.outputPath}; pages=\${result.pageCount}');
+      await writeLog('SUCCESS: PDF_CREATED=${result.outputPath}; pages=${result.pageCount}');
       try {
-        stdout.writeln('PDF_CREATED=\${result.outputPath}');
+        stdout.writeln('PDF_CREATED=${result.outputPath}');
         await stdout.flush();
       } on Object {
         // GUI-subsystem processes may not have usable standard handles.
       }
       exit(0);
     } on Object catch (error, stackTrace) {
-      await writeLog('ERROR: $error\\n$stackTrace');
+      await writeLog('ERROR: $error\n$stackTrace');
       exit(1);
     }
   }
