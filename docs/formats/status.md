@@ -4,7 +4,7 @@
 
 | Формат/сценарий | Вход | Что известно по исходникам | Реализация здесь |
 |---|---|---|---|
-| Статический запрос | REQ + DAT + R<ID> | TPF0, TDBRequest/TDBCache, ClientDataSet | Не начата |
+| Статический запрос | REQ + DAT + R<ID> | TPF0, TDBRequest/TDBCache, ClientDataSet | Частично: бинарный cursor и оболочка TDBREQUEST; TPF0/DAT ещё не декодируются |
 | RPTGEN | RPT + связанные ресурсы | TRptGen/TRptSource, Formula One pipeline | Не начата |
 | FastReport | FR3 | В MyMed обнаружена конфигурация FastReport 4.12, контекст, ADO и PDF exporter | Не начата |
 | TEMPLATE письма | RTF/HED + запись TEMPLATE и ресурсы | TLetterFieldParser, worker registry, Expr worker | Не начата |
