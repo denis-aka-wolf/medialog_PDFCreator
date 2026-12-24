@@ -291,6 +291,9 @@ const utf16le = _Utf16LeEncoding();
 
 class _Utf16LeEncoding extends Encoding {
   const _Utf16LeEncoding();
+
+  @override
+  String get name => 'utf-16le';
   @override
   Converter<List<int>, String> get decoder => const _Utf16LeDecoder();
   @override
