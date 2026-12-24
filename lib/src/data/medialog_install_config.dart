@@ -47,7 +47,6 @@ class MedialogInstallConfig {
         addRoot(parent);
         final next = p.dirname(parent);
         if (next == parent) break;
-        root; // Keep the traversal bounded even at a filesystem root.
         parent = next;
       }
     }
