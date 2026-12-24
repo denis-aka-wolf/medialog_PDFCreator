@@ -22,6 +22,11 @@ class TemplateRenderService {
     required DocumentSourceRef source,
     required String outputPath,
   }) async {
+    if (outputPath.trim().isEmpty || !outputPath.toLowerCase().endsWith('.pdf')) {
+      throw const TemplateRenderException(
+        'The output path must be a non-empty .pdf file path.',
+      );
+    }
     if (source.type != DocumentSourceType.template) {
       throw const TemplateRenderException(
         'Only TEMPLATE sources are currently supported.',
