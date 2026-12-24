@@ -30,7 +30,7 @@
 
 ## Статус
 
-Реализованы bounds-checked binary cursor, TDBREQUEST/TPF0 reader, typed TDBRequest mapper, DAT byte probe, базовый PDF backend (текст и прямоугольники), загрузка записи `TEMPLATE` из SQL Server, разрешение `VIRTUAL_DISKS.PHYSICAL_PATH` и первый путь RTF → PDF через установленный Microsoft Word. Для запуска по `TEMPLATE_ID` приложение ищет `AUTOMEDI.VER` в текущем каталоге и каталоге уровнем выше; путь можно задать через `MEDIALOG_HOME` или `--config-dir`. В графическом интерфейсе каталог выбирается и сохраняется, его можно изменить в любой момент. Внешний `dbaccess.ini` подключается отдельно через интерфейс или параметр `--dbaccess-config`, поскольку файл может находиться в другом каталоге. RTF-шаблоны с динамическими `##Field##` workers, отдельными ресурсами заголовка/подвала или зависимостью от записи пациента отклоняются до реализации соответствующего контекста; формат HED не поддерживается. Полный DAT decoder, SQL runtime статических запросов, RPTGEN и FastReport adapters ещё не реализованы. Код и тесты внесены, но в этой среде Dart/Flutter сборка не запускалась.
+Реализованы bounds-checked binary cursor, TDBREQUEST/TPF0 reader, typed TDBRequest mapper, DAT byte probe, базовый PDF backend (текст и прямоугольники), загрузка записи `TEMPLATE` из SQL Server, разрешение `VIRTUAL_DISKS.PHYSICAL_PATH` и первый путь RTF → PDF через установленный Microsoft Word. Для запуска по `TEMPLATE_ID` приложение ищет `AUTOMEDI.VER` в текущем каталоге и каталоге уровнем выше; путь можно задать через `MEDIALOG_HOME` или `--config-dir`. В графическом интерфейсе каталог выбирается и сохраняется, его можно изменить в любой момент. `dbaccess.ini` не является обязательным файлом: если он обнаружен в ожидаемом каталоге, приложение читает его дополнительные параметры; основная конфигурация сервера и базы берётся из `[DBKERNEL]` файла `AUTOMEDI.VER`. RTF-шаблоны с динамическими `##Field##` workers, отдельными ресурсами заголовка/подвала или зависимостью от записи пациента отклоняются до реализации соответствующего контекста; формат HED не поддерживается. Полный DAT decoder, SQL runtime статических запросов, RPTGEN и FastReport adapters ещё не реализованы. Код и тесты внесены, но в этой среде Dart/Flutter сборка не запускалась.
 
 ## Запуск приложения
 
@@ -74,7 +74,7 @@ dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 & ".\\medialog_pdf_creator.exe" --source-type TEMPLATE --source-id 7593 --output "C:\\Temp\\document.pdf"
 ```
 
-Если каталог установки нельзя определить автоматически, передай `--config-dir "C:\\Path\\To\\Application"` либо задай переменную `MEDIALOG_HOME`. В указанном каталоге должен находиться `AUTOMEDI.VER`. Внешний файл подключения можно указать отдельно: `--dbaccess-config "C:\\Path\\To\\dbaccess.ini"`. Пароль не передаётся в аргументах процесса. Для конвертации RTF требуется установленный Microsoft Word. Команда `batch` пока не реализована.
+Если каталог установки нельзя определить автоматически, передай `--config-dir "C:\\Path\\To\\Application"` либо задай переменную `MEDIALOG_HOME`. В указанном каталоге должен находиться `AUTOMEDI.VER`. Дополнительный `dbaccess.ini` не требуется для выбора каталога установки. Пароль не передаётся в аргументах процесса. Для конвертации RTF требуется установленный Microsoft Word. Команда `batch` пока не реализована.
 
 ## Документация
 
