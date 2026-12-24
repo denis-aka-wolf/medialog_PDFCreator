@@ -13,6 +13,9 @@ class TemplateSourceRecord {
     required this.isGroup,
     required this.tableName,
     required this.localRequestId,
+    required this.folderTypeId,
+    required this.headFootId,
+    required this.printMode,
     required this.pageParameters,
     required this.virtualDiskId,
     required this.virtualDiskPath,
@@ -25,6 +28,9 @@ class TemplateSourceRecord {
   final bool isGroup;
   final String tableName;
   final int? localRequestId;
+  final int? folderTypeId;
+  final int? headFootId;
+  final int? printMode;
   final String? pageParameters;
   final int? virtualDiskId;
   final String? virtualDiskPath;
@@ -136,6 +142,9 @@ class TemplateSourceLoader {
       isGroup: isGroup,
       tableName: (row['TABLENAME'] ?? '').toString(),
       localRequestId: _asInt(row['LOC_REQ_ID']),
+      folderTypeId: _asInt(row['MOTCONSU_FLDR_TYPES_ID']),
+      headFootId: _asInt(row['HeadFoot_ID']),
+      printMode: _asInt(row['PRT_MODE']),
       pageParameters: row['PAGEPRM']?.toString(),
       virtualDiskId: virtualDiskId,
       virtualDiskPath: diskPath,
@@ -222,7 +231,8 @@ try {
   $command.CommandTimeout = 30
   $command.CommandText = @'
 SELECT [TEMPLATE_ID], [Type], [FileName], [Descriptor], [Form], [IS_GROUP],
-       [TABLENAME], [LOC_REQ_ID], [PAGEPRM], [VIRTUAL_DISKS_ID]
+       [TABLENAME], [LOC_REQ_ID], [PAGEPRM], [VIRTUAL_DISKS_ID],
+       [MOTCONSU_FLDR_TYPES_ID], [HeadFoot_ID], [PRT_MODE]
 FROM [TEMPLATE]
 WHERE [TEMPLATE_ID] = @templateId;
 '@
