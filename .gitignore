@@ -1,0 +1,14 @@
+/.dart_tool/
+/.packages
+/build/
+/pubspec.lock
+*.log
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.bmp
+.env
+*.pfx
+*.p12
+*.key
