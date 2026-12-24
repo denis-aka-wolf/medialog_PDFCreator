@@ -9,10 +9,10 @@ void main(List<String> args) {
 }
 
 class StartupOptions {
-  const StartupOptions({this.source, this.outputPath});
+  const StartupOptions({this.source, this.outputPath, this.configDirectory});
 
   final DocumentSourceRef? source;
-  final String? outputPath;
+  final String? outputPath;\n  final String? configDirectory;
 
   factory StartupOptions.parse(List<String> args) {
     final values = <String, String>{};
@@ -39,7 +39,7 @@ class StartupOptions {
 
     return StartupOptions(
       source: source,
-      outputPath: values['output'],
+      outputPath: values['output'],\n      configDirectory: values['config-dir'],
     );
   }
 }
