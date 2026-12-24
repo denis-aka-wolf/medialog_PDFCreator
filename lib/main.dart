@@ -162,6 +162,7 @@ class _HomePageState extends State<HomePage> {
   final _pathController = TextEditingController();
   bool _busy = false;
   String? _installDirectory;
+  String? _medialogDirectory;
   String _configStatus = 'Проверка конфигурации…';
   bool _configBusy = false;
   String _status = 'Ожидание файла';
@@ -179,57 +180,51 @@ class _HomePageState extends State<HomePage> {
     setState(() => _configBusy = true);
     try {
       final preferences = await SharedPreferences.getInstance();
-      final savedInstall = preferences.getString('install_directory');
-      String? install;
-      if (widget.startupOptions.configDirectory?.isNotEmpty == true &&
-          await File(p.join(widget.startupOptions.configDirectory!, 'AUTOMEDI.VER')).exists()) {
-        install = widget.startupOptions.configDirectory;
-      } else if (savedInstall != null &&
-          await File(p.join(savedInstall, 'AUTOMEDI.VER')).exists()) {
-        install = savedInstall;
-      } else {
-        final current = Directory.current.path;
-        for (final candidate in [current, p.dirname(current)]) {
-          if (await File(p.join(candidate, 'AUTOMEDI.VER')).exists()) {
-            install = candidate;
-            break;
-          }
-        }
+      final config = await MedialogInstallConfig.discover(
+        explicitMedialogDirectory: widget.startupOptions.medialogDirectory ??
+            preferences.getString('medialog_directory'),
+        explicitBaseFilesDirectory: widget.startupOptions.baseFilesDirectory ??
+            widget.startupOptions.configDirectory ??
+            preferences.getString('basefiles_directory') ??
+            preferences.getString('install_directory'),
+      );
+      await preferences.setString('basefiles_directory', config.baseFilesDirectory!);
+      await preferences.setString('install_directory', config.baseFilesDirectory!);
+      if (config.medialogDirectory != null) {
+        await preferences.setString('medialog_directory', config.medialogDirectory!);
       }
-      if (install != null) await preferences.setString('install_directory', install);
-      if (dbAccess != null) await preferences.setString('dbaccess_file', dbAccess);
       if (!mounted) return;
-      setState(() { _installDirectory = install; _dbAccessFile = dbAccess; _configStatus = _configurationSummary(); });
-      if (install == null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _promptForInstallDirectory(); });
-      }
+      setState(() {
+        _installDirectory = config.baseFilesDirectory;
+        _medialogDirectory = config.medialogDirectory;
+        _configStatus = _configurationSummary();
+      });
     } catch (error) {
-      if (mounted) setState(() => _configStatus = 'Ошибка проверки: $error');
+      if (mounted) {
+        setState(() => _configStatus = 'Конфигурация не определена: $error');
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _promptForInstallDirectory();
+        });
+      }
     } finally {
       if (mounted) setState(() => _configBusy = false);
     }
   }
 
   String _configurationSummary() {
-    if (_installDirectory == null) return 'Каталог приложения не выбран';
-    return 'AUTOMEDI.VER найден';
+    final medialog = _medialogDirectory == null ? 'Medialog не выбран' : 'AUTOMEDI.INI найден';
+    final baseFiles = _installDirectory == null ? 'BaseFiles не выбран' : 'AUTOMEDI.VER найден';
+    return '$medialog; $baseFiles';
   }
 
   Future<void> _promptForInstallDirectory() async {
-    final choose = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Не найден AUTOMEDI.VER'),
-      content: const Text('Выберите каталог, в котором находится AUTOMEDI.VER. Этот путь можно будет изменить в настройках в любой момент.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Позже')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Выбрать каталог')),
-      ],
-    ));
-    if (choose == true) await _chooseInstallDirectory();
+    if (_installDirectory == null) await _chooseInstallDirectory();
+    if (_medialogDirectory == null) await _chooseMedialogDirectory();
   }
 
   Future<void> _chooseInstallDirectory() async {
     final selected = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: 'Выберите каталог с AUTOMEDI.VER',
+      dialogTitle: 'Выберите каталог BaseFiles с AUTOMEDI.VER',
       initialDirectory: _installDirectory ?? Directory.current.path,
     );
     if (selected == null) return;
@@ -238,16 +233,30 @@ class _HomePageState extends State<HomePage> {
       return;
     }
     final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('basefiles_directory', selected);
     await preferences.setString('install_directory', selected);
-    var dbAccess = _dbAccessFile;
-    if (dbAccess == null || !await File(dbAccess).exists()) {
-      for (final root in [selected, p.dirname(selected)]) {
-        final candidate = p.join(root, 'dbaccess.ini');
-        if (await File(candidate).exists()) { dbAccess = candidate; break; }
-      }
-      if (dbAccess != null) await preferences.setString('dbaccess_file', dbAccess);
+    if (mounted) setState(() {
+      _installDirectory = selected;
+      _configStatus = _configurationSummary();
+    });
+  }
+
+  Future<void> _chooseMedialogDirectory() async {
+    final selected = await FilePicker.platform.getDirectoryPath(
+      dialogTitle: 'Выберите каталог Medialog с AUTOMEDI.INI',
+      initialDirectory: _medialogDirectory ?? Directory.current.path,
+    );
+    if (selected == null) return;
+    if (!await File(p.join(selected, 'AUTOMEDI.INI')).exists()) {
+      if (mounted) setState(() => _configStatus = 'В выбранном каталоге нет AUTOMEDI.INI');
+      return;
     }
-    if (mounted) setState(() { _installDirectory = selected; _dbAccessFile = dbAccess; _configStatus = _configurationSummary(); });
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('medialog_directory', selected);
+    if (mounted) setState(() {
+      _medialogDirectory = selected;
+      _configStatus = _configurationSummary();
+    });
   }
 
   @override
@@ -459,8 +468,12 @@ class _HomePageState extends State<HomePage> {
       Row(children: [const Icon(Icons.folder_open, size: 20), const SizedBox(width: 8), Expanded(child: Text('Каталог конфигурации', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))), if (_configBusy) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))]),
       const SizedBox(height: 6), Text(_configStatus, style: const TextStyle(color: Colors.blueGrey, fontSize: 12)),
       const SizedBox(height: 12), const Text('Каталог с AUTOMEDI.VER', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-      const SizedBox(height: 3), SelectableText(_installDirectory ?? 'Не выбран', style: const TextStyle(fontSize: 12)),
-      Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: _configBusy ? null : _chooseInstallDirectory, icon: const Icon(Icons.folder_open, size: 18), label: Text(_installDirectory == null ? 'Выбрать каталог' : 'Изменить каталог'))),
+      const SizedBox(height: 3), const Text('Medialog / AUTOMEDI.INI', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+      SelectableText(_medialogDirectory ?? 'Не выбран', style: const TextStyle(fontSize: 12)),
+      Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: _configBusy ? null : _chooseMedialogDirectory, icon: const Icon(Icons.folder_open, size: 18), label: Text(_medialogDirectory == null ? 'Выбрать Medialog' : 'Изменить Medialog'))),
+      const SizedBox(height: 3), const Text('BaseFiles / AUTOMEDI.VER', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+      SelectableText(_installDirectory ?? 'Не выбран', style: const TextStyle(fontSize: 12)),
+      Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: _configBusy ? null : _chooseInstallDirectory, icon: const Icon(Icons.folder_open, size: 18), label: Text(_installDirectory == null ? 'Выбрать BaseFiles' : 'Изменить BaseFiles'))),
       const Text('Параметры SQL-сервера читаются из AUTOMEDI.VER. Отдельный dbaccess.ini не обязателен.', style: TextStyle(color: Colors.blueGrey, fontSize: 11)),
     ]),
   );
