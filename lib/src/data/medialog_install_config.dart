@@ -99,10 +99,19 @@ class MedialogInstallConfig {
     final database = first(verKernel, ['DatabaseName']).isNotEmpty
         ? first(verKernel, ['DatabaseName'])
         : first(dbKernel, ['DATABASE NAME', 'DatabaseName']);
-    final user = first(dbKernel, ['LOGIN', 'USER NAME', 'UserName']);
-    final password = first(dbKernel, ['PASSWORD']);
-    final integrated = first(dbKernel, ['Integrated Security', 'Trusted_Connection'])
-        .toLowerCase();
+    final user = first(dbKernel, ['LOGIN', 'USER NAME', 'UserName']).isNotEmpty
+        ? first(dbKernel, ['LOGIN', 'USER NAME', 'UserName'])
+        : first(verKernel, ['LOGIN', 'USER NAME', 'UserName']);
+    final password = first(dbKernel, ['PASSWORD']).isNotEmpty
+        ? first(dbKernel, ['PASSWORD'])
+        : first(verKernel, ['PASSWORD']);
+    final integratedValue = first(
+      dbKernel,
+      ['Integrated Security', 'Trusted_Connection'],
+    ).isNotEmpty
+        ? first(dbKernel, ['Integrated Security', 'Trusted_Connection'])
+        : first(verKernel, ['Integrated Security', 'Trusted_Connection']);
+    final integrated = integratedValue.toLowerCase();
     final integratedSecurity = integrated == 'true' ||
         integrated == 'yes' ||
         integrated == 'sspi' ||
