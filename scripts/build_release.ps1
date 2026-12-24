@@ -191,9 +191,8 @@ Write-Host ('Build ' + $current + ' complete: ' + $destination) -ForegroundColor
 
 if (-not $SkipGit) {
     if (-not (Test-Path $testFile)) {
-        $trackedTest = @(& git ls-files --error-unmatch -- 'test/widget_test.dart' 2>$null)
-        $trackedTestExitCode = $LASTEXITCODE
-        if ($trackedTestExitCode -eq 0 -and $trackedTest.Count -gt 0) {
+        $trackedTest = @(git ls-files -- 'test/widget_test.dart')
+        if ($trackedTest.Count -gt 0) {
             Invoke-Checked 'git' @('add', '-u', '--', 'test/widget_test.dart') 'Stage removal of incompatible default test'
         }
         else {
