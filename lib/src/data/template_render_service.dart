@@ -96,5 +96,9 @@ class TemplateRenderException implements Exception {
 
 int _countPages(List<int> bytes) {
   final source = latin1.decode(bytes, allowInvalid: true);
+  final pageTree = RegExp(
+    r'/Type\s*/Pages\b[\s\S]{0,1024}?/Count\s+(\d+)',
+  ).firstMatch(source);
+  if (pageTree != null) return int.parse(pageTree.group(1)!);
   return RegExp(r'/Type\s*/Page\b').allMatches(source).length;
 }
