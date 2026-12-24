@@ -1,0 +1,37 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:medialog_pdf_creator/src/formats/tpf0_reader.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('decodes the authentic ext_query_org.req Delphi stream', () {
+    final encoded = File('test/fixtures/ext_query_org.req.base64')
+        .readAsStringSync()
+        .trim();
+    final bytes = base64.decode(encoded);
+    final root = Tpf0Reader(
+      bytes.sublist(20),
+      sourceName: 'ext_query_org.req#TPF0',
+    ).readObject();
+
+    expect(root.className, 'TDBRequest');
+    expect(root.componentName, 'Request');
+
+    final select = root.properties['Select'] as Tpf0Collection;
+    final from = root.properties['From'] as Tpf0Collection;
+    final where = root.properties['Where'] as Tpf0Collection;
+    expect(select.items, hasLength(8));
+    expect(from.items, hasLength(2));
+    expect(where.items, hasLength(2));
+    expect(root.properties['Compiled'], false);
+    expect(root.properties['AutoJoin'], true);
+
+    expect(select.items.first['Origin'], 'FM_ORG');
+    expect(select.items.first['Alias'], 'FM_ORG_ID');
+    expect(select.items.first['DataType'], 'dtAutoinc');
+    expect(select.items.first['Enabled'], true);
+    expect(where.items.first['Group'], 0);
+    expect(where.items.first['IsHaving'], false);
+  });
+}
