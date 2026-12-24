@@ -26,6 +26,43 @@ abstract class RenderElement {
   final RectPoints bounds;
 }
 
+/// Text positioned in the document's top-left coordinate system.
+class RenderText extends RenderElement {
+  const RenderText({
+    required super.bounds,
+    required this.text,
+    this.fontSize = 10,
+    this.color = 0xFF000000,
+    this.bold = false,
+    this.alignment = RenderTextAlignment.left,
+  });
+
+  final String text;
+  final double fontSize;
+  /// ARGB color.
+  final int color;
+  final bool bold;
+  final RenderTextAlignment alignment;
+}
+
+enum RenderTextAlignment { left, center, right }
+
+/// Filled and/or outlined rectangle.
+class RenderRectangle extends RenderElement {
+  const RenderRectangle({
+    required super.bounds,
+    this.fillColor,
+    this.borderColor,
+    this.borderWidth = 0,
+  });
+
+  /// ARGB color. Null means transparent.
+  final int? fillColor;
+  /// ARGB color. Null means no border.
+  final int? borderColor;
+  final double borderWidth;
+}
+
 class RenderResult {
   const RenderResult({
     required this.outputPath,
