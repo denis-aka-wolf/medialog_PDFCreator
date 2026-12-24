@@ -27,10 +27,6 @@ class TemplateRenderService {
         'The output path must be a non-empty .pdf file path.',
       );
     }
-    final outputFile = File(outputPath);
-    if (await outputFile.exists()) {
-      await outputFile.delete();
-    }
     if (source.type != DocumentSourceType.template) {
       throw const TemplateRenderException(
         'Only TEMPLATE sources are currently supported.',
@@ -65,24 +61,34 @@ class TemplateRenderService {
       );
     }
 
-    await rtfConverter.convert(
-      inputPath: template.filePath,
-      outputPath: outputPath,
-    );
-    final file = File(outputPath);
-    final pdfBytes = await file.readAsBytes();
-    if (pdfBytes.length < 5 ||
-        String.fromCharCodes(pdfBytes.take(5)) != '%PDF-') {
-      throw const TemplateRenderException(
-        'PDF validation failed after conversion.',
+    final temporaryPath =
+        '$outputPath.${DateTime.now().microsecondsSinceEpoch}.tmp.pdf';
+    final temporaryFile = File(temporaryPath);
+    try {
+      await rtfConverter.convert(
+        inputPath: template.filePath,
+        outputPath: temporaryPath,
       );
-    }
+      final pdfBytes = await temporaryFile.readAsBytes();
+      if (pdfBytes.length < 5 ||
+          String.fromCharCodes(pdfBytes.take(5)) != '%PDF-') {
+        throw const TemplateRenderException(
+          'PDF validation failed after conversion.',
+        );
+      }
 
-    return RenderResult(
-      outputPath: file.absolute.path,
-      pageCount: _countPages(pdfBytes),
-      diagnostics: const [],
-    );
+      await temporaryFile.copy(outputPath);
+      final outputFile = File(outputPath);
+      return RenderResult(
+        outputPath: outputFile.absolute.path,
+        pageCount: _countPages(pdfBytes),
+        diagnostics: const [],
+      );
+    } finally {
+      if (await temporaryFile.exists()) {
+        await temporaryFile.delete();
+      }
+    }
   }
 }
 
