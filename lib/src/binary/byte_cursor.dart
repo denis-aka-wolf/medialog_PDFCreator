@@ -36,8 +36,7 @@ class ByteCursor {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: offset,
-        message: 'Unexpected end of input: need ' + count.toString() +
-            ' byte(s), only ' + remaining.toString() + ' remain',
+        message: 'Unexpected end of input: need $count byte(s), only $remaining remain',
       );
     }
   }
