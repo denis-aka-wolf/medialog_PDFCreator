@@ -45,8 +45,8 @@ DatabaseName=CLINIC
 ''');
       await File('${directory.path}/dbaccess.ini').writeAsString('[DBKERNEL]\n');
 
-      expect(
-        () => MedialogInstallConfig.discover(
+      await expectLater(
+        MedialogInstallConfig.discover(
           explicitDirectory: directory.path,
           environment: const {},
           workingDirectory: directory.path,
