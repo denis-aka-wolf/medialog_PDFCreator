@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:logging/logging.dart';
+import 'package:medialog_pdf_creator/src/formats/client_dataset_dat_probe.dart';
 import 'package:medialog_pdf_creator/src/formats/tdb_request.dart';
 import 'package:medialog_pdf_creator/src/formats/tdb_request_envelope.dart';
 import 'package:medialog_pdf_creator/src/formats/tpf0_reader.dart';
@@ -12,8 +13,7 @@ final _log = Logger('medialog_pdf_creator');
 void main(List<String> arguments) {
   Logger.root.level = Level.INFO;
   Logger.root.onRecord.listen((record) {
-    // Never log connection strings, credentials, or patient data.
-    stderr.writeln('[\${record.level.name}] \${record.message}');
+    stderr.writeln('[${record.level.name}] ${record.message}');
   });
 
   final parser = ArgParser()
@@ -24,6 +24,13 @@ void main(List<String> arguments) {
         ..addOption('input', abbr: 'i', help: 'REQ or R<ID> file to inspect.')
         ..addFlag('typed', defaultsTo: false,
             help: 'Include the typed TDBRequest view.'),
+    )
+    ..addCommand(
+      'inspect-dat',
+      ArgParser()
+        ..addOption('input', abbr: 'i', help: 'DAT file to probe.')
+        ..addOption('min-string-length', defaultsTo: '3',
+            help: 'Minimum printable ASCII run length.'),
     )
     ..addCommand('render')
     ..addCommand('batch');
@@ -48,6 +55,9 @@ void main(List<String> arguments) {
     case 'inspect':
       _inspect(parsed.command!);
       break;
+    case 'inspect-dat':
+      _inspectDat(parsed.command!);
+      break;
     case 'render':
       _log.warning('Rendering is not implemented yet. No PDF was created.');
       exitCode = 78;
@@ -69,7 +79,6 @@ void _inspect(ArgResults arguments) {
     exitCode = 64;
     return;
   }
-
   try {
     final bytes = File(input).readAsBytesSync();
     final envelope = TDbRequestEnvelope.parse(bytes, sourceName: input);
@@ -77,7 +86,6 @@ void _inspect(ArgResults arguments) {
       envelope.payload,
       sourceName: '$input#TPF0',
     ).readObject();
-
     final result = <String, Object?>{
       'source': input,
       'envelope': {
@@ -92,7 +100,6 @@ void _inspect(ArgResults arguments) {
         'properties': _jsonValue(root.properties),
       },
     };
-
     if (arguments['typed'] as bool) {
       final request = TDbRequest.fromComponent(root);
       result['request'] = {
@@ -110,10 +117,44 @@ void _inspect(ArgResults arguments) {
         'order': _jsonValue(request.order),
       };
     }
-
     stdout.writeln(const JsonEncoder.withIndent('  ').convert(result));
   } on Object catch (error) {
     _log.severe('Could not inspect input: $error');
+    exitCode = 65;
+  }
+}
+
+void _inspectDat(ArgResults arguments) {
+  final input = arguments['input'] as String?;
+  if (input == null || input.isEmpty) {
+    stderr.writeln('Missing required option: --input <DAT-file>');
+    exitCode = 64;
+    return;
+  }
+  final minLength = int.tryParse(arguments['min-string-length'] as String);
+  if (minLength == null || minLength < 1) {
+    stderr.writeln('--min-string-length must be a positive integer');
+    exitCode = 64;
+    return;
+  }
+  try {
+    final bytes = File(input).readAsBytesSync();
+    final result = const ClientDataSetDatProbe().inspect(
+      bytes,
+      sourceName: input,
+    );
+    stdout.writeln(const JsonEncoder.withIndent('  ').convert({
+      'source': input,
+      'format': 'ClientDataSet DAT probe (not a decoded dataset)',
+      'fileLength': result.fileLength,
+      'opaqueHeaderHex': result.headerHex,
+      'printableAsciiRuns': result.printableRuns
+          .where((run) => run.value.length >= minLength)
+          .map((run) => {'offset': run.offset, 'value': run.value})
+          .toList(),
+    }));
+  } on Object catch (error) {
+    _log.severe('Could not inspect DAT input: $error');
     exitCode = 65;
   }
 }
@@ -134,9 +175,7 @@ Object? _jsonValue(Object? value) {
   if (value is Tpf0Collection) {
     return value.items.map(_jsonValue).toList();
   }
-  if (value is Tpf0SetValue) {
-    return value.identifiers;
-  }
+  if (value is Tpf0SetValue) return value.identifiers;
   if (value is Tpf0AnsiString) {
     return {'kind': 'ansi', 'base64': base64.encode(value.bytes)};
   }
@@ -146,8 +185,6 @@ Object? _jsonValue(Object? value) {
   if (value is Tpf0RawValue) {
     return {'kind': value.tag.name, 'base64': base64.encode(value.bytes)};
   }
-  if (value is Tpf0NilValue) {
-    return {'kind': 'nil'};
-  }
+  if (value is Tpf0NilValue) return {'kind': 'nil'};
   return {'kind': 'unsupported', 'type': value.runtimeType.toString()};
 }

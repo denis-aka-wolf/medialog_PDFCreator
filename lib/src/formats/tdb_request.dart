@@ -2,10 +2,6 @@ import '../binary/binary_format_exception.dart';
 import 'tdb_request_envelope.dart';
 import 'tpf0_reader.dart';
 
-/// Typed view of the query sections in a TDBRequest component.
-///
-/// Original property maps are retained so fields not yet understood by the
-/// mapper are not discarded.
 class TDbRequest {
   const TDbRequest({
     required this.className,
@@ -39,10 +35,9 @@ class TDbRequest {
       throw BinaryFormatException(
         sourceName: '<TPF0 component>',
         offset: 4,
-        message: 'Expected TDBRequest component, got \${component.className}',
+        message: 'Expected TDBRequest component, got ${component.className}',
       );
     }
-
     return TDbRequest(
       className: component.className,
       componentName: component.componentName,
@@ -73,15 +68,11 @@ class TDbRequest {
   }
 }
 
-/// Complete reader for the observed TDBREQUEST envelope + TPF0 payload.
 class TDbRequestReader {
   const TDbRequestReader();
 
   TDbRequest read(List<int> bytes, {String sourceName = '<memory>'}) {
-    final envelope = TDbRequestEnvelope.parse(
-      bytes,
-      sourceName: sourceName,
-    );
+    final envelope = TDbRequestEnvelope.parse(bytes, sourceName: sourceName);
     final component = Tpf0Reader(
       envelope.payload,
       sourceName: '$sourceName#TPF0',

@@ -1,78 +1,63 @@
-# План разработки
+# Development roadmap
 
-## Этап 0. Основание и проверка кода
+## Stage 0. Foundation
 
-- [x] Создать Dart package scaffold.
-- [x] Зафиксировать требование визуальной точности.
-- [x] Реализовать bounds-checked binary cursor.
-- [x] Реализовать оболочку TDBREQUEST.
-- [x] Реализовать generic TPF0 reader для известных value tags и коллекций.
-- [x] Добавить typed TDBRequest mapper поверх TPF0.
-- [ ] Запустить Dart formatter, analyzer и test suite в окружении с Dart SDK.
-- [ ] Проверить полный список исходных файлов и все CLI сценарии.
+- [x] Create the Dart package scaffold.
+- [x] Define strict visual-fidelity acceptance criteria.
+- [x] Implement bounds-checked binary cursor.
+- [x] Implement the TDBREQUEST envelope reader.
+- [x] Implement a generic TPF0 reader for observed value tags and collections.
+- [x] Add a typed TDBRequest mapper.
+- [x] Add a conservative DAT byte probe and CLI inspection command.
+- [ ] Run Dart formatter, analyzer and the full test suite in an environment with Dart SDK.
+- [ ] Audit every source file and CLI scenario.
 
-## Этап 1. Завершение импорта статического запроса
+## Stage 1. Complete static-query import
 
-- [ ] Расширить набор REQ/R1 fixtures: разные типы полей, вложенные компоненты, неизвестные свойства и граничные значения.
-- [ ] Проверить все TPF0 value tags на независимых бинарных тестах.
-- [ ] Установить поведение для ANSI code pages и неизвестных Delphi stream конструкций.
-- [ ] Реализовать resolver связанных R<ID> ресурсов.
-- [ ] Восстановить DAT ClientDataSet grammar и реализовать reader.
-- [ ] Сформировать полную диагностическую модель запроса, включая параметры и все секции.
-- [ ] Добавить round-trip/fixture проверки там, где сериализация подтверждена.
+- [ ] Expand REQ/R1 fixtures: additional value types, nested components, unknown properties and boundary cases.
+- [ ] Verify all TPF0 value tags against independent binary fixtures.
+- [ ] Establish ANSI code-page handling and unrecognized Delphi stream structures.
+- [ ] Implement resolver for related R<ID> resources.
+- [ ] Recover the ClientDataSet DAT packet grammar and implement a full reader.
+- [ ] Build a complete query model including parameters and all sections.
+- [ ] Add round-trip/fixture checks where serialization behavior is established.
 
-## Этап 2. Получение данных
+## Stage 2. Data access
 
-- [ ] Реализовать SQL compiler для типизированной модели запроса.
-- [ ] Сопоставить generated SQL с контрольными запросами.
-- [ ] Реализовать безопасный SQL Server adapter и parameter binding.
-- [ ] Поддержать наборы данных и обработку ошибок.
-- [ ] Зафиксировать политику доступа и конфигурации без логирования секретов.
+- [ ] Implement SQL compilation from the typed query model.
+- [ ] Compare generated SQL with control queries.
+- [ ] Implement a SQL Server adapter with parameter binding.
+- [ ] Support result datasets and error handling.
+- [ ] Keep credentials out of logs and generated artifacts.
 
-## Этап 3. Первый сквозной документ
+## Stage 3. First end-to-end document
 
-До универсального рендерера выбрать один документ, для которого доступны все входные материалы и эталонный PDF.
+Choose one document for which all input material and an original PDF are available.
 
-Необходимы:
-- REQ, DAT и связанные ресурсы;
-- параметры и их фактические значения;
-- исходный макет и его ресурсы;
-- обезличенный снимок данных;
-- эталонный PDF;
-- сведения об окружении и шрифтах.
+Required materials: REQ, DAT and related resources; parameter values; source layout and its resources; anonymized data snapshot; reference PDF; font and runtime environment details.
 
-- [ ] Выбрать семейство первого макета по реальному fixture.
-- [ ] Реализовать минимальный parser выбранного формата.
-- [ ] Создать промежуточную модель документа (IR), сохраняющую геометрию, стили, шрифты, выражения и page breaks.
+- [ ] Select the first layout family based on available control fixtures.
+- [ ] Implement a minimal parser for that format.
+- [ ] Create a document intermediate representation preserving geometry, styles, fonts, expressions and page breaks.
 
-## Этап 4. PDF и визуальная точность
+## Stage 4. PDF and visual fidelity
 
-- [ ] Выбрать PDF backend после анализа требований первого макета.
-- [ ] Реализовать текст, шрифты, изображения, линии, таблицы и трансформации.
-- [ ] Реализовать pagination и точное позиционирование.
-- [ ] Добавить raster comparison и текстовое сравнение.
-- [ ] Добиться воспроизводимого PASS на первом golden fixture.
+- [ ] Select the PDF backend after analyzing the first layout's requirements.
+- [ ] Implement text, fonts, images, lines, tables and transforms.
+- [ ] Implement pagination and exact positioning.
+- [ ] Add raster and text comparison.
+- [ ] Achieve reproducible PASS on the first golden fixture.
 
-## Этап 5. Расширение форматов
+## Stage 5. Format expansion
 
-После первого подтверждённого сквозного теста:
-- [ ] RPTGEN;
-- [ ] FastReport;
-- [ ] RTF/HED и вычисляемые поля;
-- [ ] пакетные контексты и batch execution.
+After the first verified end-to-end result: RPTGEN, FastReport, RTF/HED and computed fields, batch contexts and execution.
 
-Порядок уточняется по доступности контрольных образцов и зависимостей.
+## Stage 6. Operational readiness
 
-## Этап 6. Эксплуатационная готовность
+- [ ] Deterministic logs and exit codes.
+- [ ] CLI render and batch.
+- [ ] Isolate failures per document and support retries.
+- [ ] Packaging and distribution.
+- [ ] Regression corpus.
 
-- [ ] Детерминированные логи и коды возврата.
-- [ ] CLI render и batch.
-- [ ] Повторные попытки и изоляция ошибок отдельных документов.
-- [ ] Установка и распространение.
-- [ ] Регрессионный набор документов.
-
-## Запрет на преждевременную готовность
-
-Наличие PDF-файла само по себе не означает совместимость. Этап считается завершённым только после проверки результата на эталоне.
-
-Тесты, которые не запускались, не отмечаются как пройденные.
+Tests that have not been run are never marked as passed.

@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import '../binary/binary_format_exception.dart';
 import '../binary/byte_cursor.dart';
 
-/// Delphi TPF0 value tags observed in component streams.
 enum Tpf0ValueTag {
   nullValue(0), list(1), int8(2), int16(3), int32(4), extended(5),
   string(6), ident(7), falseValue(8), trueValue(9), binary(10), set(11),
@@ -21,24 +20,20 @@ enum Tpf0ValueTag {
     throw BinaryFormatException(
       sourceName: cursor.sourceName,
       offset: tagOffset,
-      message: 'Unsupported TPF0 value tag 0x\${code.toRadixString(16)}',
+      message: 'Unsupported TPF0 value tag 0x${code.toRadixString(16)}',
     );
   }
 }
 
-/// Preserves raw bytes for values whose exact representation matters.
 class Tpf0RawValue {
   const Tpf0RawValue(this.tag, this.bytes);
   final Tpf0ValueTag tag;
   final Uint8List bytes;
 }
 
-/// ANSI string bytes are preserved because the originating code page is not
-/// known. Call [decode] only when the caller knows which encoding to use.
 class Tpf0AnsiString {
   const Tpf0AnsiString(this.bytes);
   final Uint8List bytes;
-
   String decode(Encoding encoding) => encoding.decode(bytes);
 }
 
@@ -67,18 +62,11 @@ class Tpf0Object {
     required this.componentName,
     required this.properties,
   });
-
   final String className;
   final String componentName;
   final Map<String, Object?> properties;
 }
 
-/// Generic reader for Delphi TPF0 component/property streams.
-///
-/// Unknown properties remain available in [Tpf0Object.properties]. The
-/// implementation is deliberately conservative: it does not guess an ANSI
-/// code page or convert extended-precision values to a potentially lossy
-/// numeric representation.
 class Tpf0Reader {
   Tpf0Reader(
     List<int> bytes, {
@@ -108,13 +96,11 @@ class Tpf0Reader {
     if (ascii.decode(magic, allowInvalid: true) != 'TPF0') {
       _fail(magicOffset, 'Missing TPF0 stream signature');
     }
-
     final className = _readShortString();
     final componentName = _readShortString();
     final properties = _readProperties(0);
 
-    // The two available control streams contain one additional vaNull byte
-    // after the root property terminator. Accept exactly that known trailer.
+    // The control fixtures contain one additional vaNull trailer byte.
     if (_cursor.remaining == 1) {
       final trailerOffset = _cursor.offset;
       if (_cursor.readUint8() != Tpf0ValueTag.nullValue.code) {
@@ -124,7 +110,6 @@ class Tpf0Reader {
     if (!_cursor.isAtEnd) {
       _fail(_cursor.offset, 'Trailing bytes after root component');
     }
-
     return Tpf0Object(
       className: className,
       componentName: componentName,
@@ -151,7 +136,6 @@ class Tpf0Reader {
     _countNode();
     final tagOffset = _cursor.offset;
     final tag = Tpf0ValueTag.fromCode(_cursor.readUint8(), _cursor, tagOffset);
-
     switch (tag) {
       case Tpf0ValueTag.nullValue:
         return null;
@@ -168,6 +152,7 @@ class Tpf0Reader {
       case Tpf0ValueTag.extended:
         return Tpf0RawValue(tag, _cursor.readBytes(10));
       case Tpf0ValueTag.string:
+        return _readShortStringValue();
       case Tpf0ValueTag.ident:
         return _readShortString();
       case Tpf0ValueTag.falseValue:
@@ -209,7 +194,7 @@ class Tpf0Reader {
       final markerOffset = _cursor.offset;
       final marker = _cursor.readUint8();
       if (marker == Tpf0ValueTag.nullValue.code) {
-        return Tpf0Collection(items);
+        return Tpf0Collection(List<Map<String, Object?>>.unmodifiable(items));
       }
       if (marker != Tpf0ValueTag.list.code) {
         _fail(markerOffset, 'Expected vaList or vaNull in collection');
@@ -226,11 +211,12 @@ class Tpf0Reader {
       final markerOffset = _cursor.offset;
       final marker = _cursor.readUint8();
       if (marker == Tpf0ValueTag.nullValue.code) {
-        return Tpf0SetValue(identifiers);
+        return Tpf0SetValue(List<String>.unmodifiable(identifiers));
       }
       if (marker != Tpf0ValueTag.ident.code) {
         _fail(markerOffset, 'Expected vaIdent or vaNull in set value');
       }
+      _countNode();
       identifiers.add(_readShortString());
     }
   }
@@ -248,21 +234,22 @@ class Tpf0Reader {
       encoding.decode(_readLengthPrefixedBytes(), allowMalformed: false);
 
   String _readLengthPrefixedWideString() {
-    // Delphi stores a UTF-16 code-unit count, not a byte count.
     final lengthOffset = _cursor.offset;
     final codeUnits = _cursor.readUint32LE();
     if (codeUnits > maxValueBytes ~/ 2 ||
         codeUnits > _cursor.remaining ~/ 2) {
       _fail(lengthOffset, 'UTF-16 code-unit count exceeds available data');
     }
-    final bytes = _cursor.readBytes(codeUnits * 2);
-    return utf16le.decode(bytes, allowMalformed: false);
+    return utf16le.decode(_cursor.readBytes(codeUnits * 2));
   }
 
-  String _readShortString() {
+  Tpf0AnsiString _readShortStringValue() {
     final length = _cursor.readUint8();
-    return latin1.decode(_cursor.readBytes(length));
+    return Tpf0AnsiString(_cursor.readBytes(length));
   }
+
+  String _readShortString() =>
+      latin1.decode(_readShortStringValue().bytes);
 
   int _readInt64() {
     final bytes = _cursor.readBytes(8);
@@ -295,10 +282,8 @@ const utf16le = _Utf16LeEncoding();
 
 class _Utf16LeEncoding extends Encoding {
   const _Utf16LeEncoding();
-
   @override
   Converter<List<int>, String> get decoder => const _Utf16LeDecoder();
-
   @override
   Converter<String, List<int>> get encoder =>
       throw UnsupportedError('UTF-16LE encoder is not used by Tpf0Reader');

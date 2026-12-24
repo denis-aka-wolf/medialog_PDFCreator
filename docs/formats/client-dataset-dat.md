@@ -1,37 +1,35 @@
-# ClientDataSet DAT: спецификация формата
+# ClientDataSet DAT: format investigation
 
-**Статус:** назначение и контрольный заголовок исследованы; бинарная грамматика не восстановлена, reader не реализован.
+**Status:** one sample's byte layout and its use as a ClientDataSet packet are known; the complete packet grammar is not established and a dataset reader is not implemented.
 
-## Назначение
+## Control sample
 
-DAT используется как бинарное представление набора данных ClientDataSet. Это отдельный формат, не являющийся потоком TPF0.
+Fixture: \`test/fixtures/sample-dataset.dat.base64\`.
 
-## Контрольный файл
+Decoded observations:
 
-Контрольный образец: \`test/fixtures/sample-dataset.dat.base64\`.
+- file size: 1207 bytes;
+- bytes 0–15: \`96 19 E0 BD 01 00 00 00 18 00 00 00 35 00 00 00\`;
+- printable metadata names include \`SHOW\`, \`FILTER_ID\`, \`GROUP_ID\`, \`SUB_ID\`, \`SGROUP_ID\`, \`GROUP_TITLE\`, \`FILTER_LIST\`, \`FILTER_KIND\`, \`FILTER_SOURCE\`, \`PRM_NAME\`, \`REFERENCE\`, \`TYPE\`, \`TABLE_NAME\`, \`LOOKUP_TABLE\`, \`DEF_VALUE\`, \`FTYPE\`, \`EXPR\`, \`REQUIRED\`, \`DOC_FILE\`, \`BASE_FILTER\`, \`USE_IN_JOIN\`, \`CLASS_ID\`, \`LEVEL\`, and \`DATA_SUBSET_CODE\`.
 
-Наблюдаемые параметры декодированного файла:
+The first 16 bytes are exposed as opaque bytes. The DWORD-looking values have no assigned semantics. Printable runs do not prove field descriptor boundaries or record structure.
 
-- размер: 1207 байт;
-- первые 4 байта: \`96 19 E0 BD\`;
-- следующие 4 байта: \`01 00 00 00\`;
-- следующие 4 байта: \`18 00 00 00\`;
-- следующие 4 байта: \`35 00 00 00\`.
+## Inspection utility
 
-Семантика этих DWORD не установлена. Нельзя пока называть их версией, числом полей, размером записи или количеством записей.
+\`ClientDataSetDatProbe\` preserves the first 16 bytes and indexes printable ASCII runs with byte offsets. It is not a dataset decoder.
 
-В байтовом потоке обнаружены имена полей и метаданных фильтров. Сами по себе найденные строки не доказывают границы descriptor-ов, типы столбцов или структуру записей.
+\`\`\`bash
+dart run bin/medialog_pdf_creator.dart inspect-dat --input filters.dat
+\`\`\`
 
-## План реализации DAT reader
+## Reader implementation plan
 
-1. Получить несколько DAT с различным числом полей и записей.
-2. Сопоставить бинарные различия с изменениями схемы и содержимого.
-3. Установить границы field descriptor-ов и определить типы, размеры и flags.
-4. Разобрать record block, NULL bitmap, variable-length values, memo/blob references и индексы.
-5. Сверить декодированные значения с контрольным набором данных.
-6. Добавить тесты для пустых, однозаписных и многозаписных наборов.
-7. Зафиксировать неизвестные поля без потери исходных байтов.
+1. Obtain multiple DAT packets with different field counts, record counts and value types.
+2. Correlate binary differences with known schemas and values.
+3. Establish field descriptor boundaries, types, sizes, flags and code pages.
+4. Identify record blocks, null representation, variable-length values, memo/blob references and indexes.
+5. Verify decoded values against a trusted ClientDataSet reader or known source values.
+6. Add fixtures for empty, one-row and multi-row datasets.
+7. Preserve unknown metadata and raw bytes.
 
-## Критерий готовности
-
-DAT reader считается реализованным только после декодирования схемы и всех записей контрольных файлов с проверяемым соответствием исходным значениям. До этого DAT остаётся неподдерживаемым входом.
+A DAT reader is complete only after it decodes schema and records from multiple control files and the values can be independently verified.
