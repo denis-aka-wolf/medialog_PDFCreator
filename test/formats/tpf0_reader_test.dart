@@ -38,7 +38,7 @@ void main() {
   test('decodes the authentic ext_query_org.r1 resource stream', () {
     final encoded = File('test/fixtures/ext_query_org.r1.base64')
         .readAsStringSync()
-        .trim();
+        .replaceAll(RegExp(r'\s'), '');
     final bytes = base64.decode(encoded);
     final root = Tpf0Reader(
       bytes.sublist(20),
@@ -49,7 +49,7 @@ void main() {
     expect(root.componentName, isEmpty);
     final select = root.properties['Select'] as Tpf0Collection;
     expect(select.items, hasLength(1));
+    expect(select.items.single['Title'], 'Адрес');
     expect(root.properties['Compiled'], false);
   });
-
 }
