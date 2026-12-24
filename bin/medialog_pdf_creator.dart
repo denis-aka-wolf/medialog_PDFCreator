@@ -38,12 +38,15 @@ void main(List<String> arguments) {
     case 'inspect':
       _log.warning('Format inspection is not implemented yet.');
       exitCode = 78;
+      break;
     case 'render':
       _log.warning('Rendering is not implemented yet. No PDF was created.');
       exitCode = 78;
+      break;
     case 'batch':
       _log.warning('Batch execution is not implemented yet. No PDF was created.');
       exitCode = 78;
+      break;
     default:
       stderr.writeln('Unknown command.');
       exitCode = 64;
