@@ -243,7 +243,15 @@ class _HomePageState extends State<HomePage> {
     }
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString('install_directory', selected);
-    if (mounted) setState(() { _installDirectory = selected; _configStatus = _configurationSummary(); });
+    var dbAccess = _dbAccessFile;
+    if (dbAccess == null || !await File(dbAccess).exists()) {
+      for (final root in [selected, p.dirname(selected)]) {
+        final candidate = p.join(root, 'dbaccess.ini');
+        if (await File(candidate).exists()) { dbAccess = candidate; break; }
+      }
+      if (dbAccess != null) await preferences.setString('dbaccess_file', dbAccess);
+    }
+    if (mounted) setState(() { _installDirectory = selected; _dbAccessFile = dbAccess; _configStatus = _configurationSummary(); });
   }
 
   Future<void> _chooseDbAccessFile() async {
@@ -375,7 +383,7 @@ class _HomePageState extends State<HomePage> {
                         return ListView(children: [left, const SizedBox(height: 18), SizedBox(height: 650, child: right)]);
                       }
                       return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Expanded(flex: 5, child: left),
+                        Expanded(flex: 5, child: SingleChildScrollView(child: left)),
                         const SizedBox(width: 20),
                         Expanded(flex: 6, child: right),
                       ]);
