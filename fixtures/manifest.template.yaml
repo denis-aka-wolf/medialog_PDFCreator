@@ -1,0 +1,30 @@
+fixture_id: static-query-basic
+description: "Обезличенный контрольный документ"
+scenario: static_query
+medialog:
+  version: "REQUIRED"
+  executable_build: "REQUIRED"
+input:
+  request: input/example.req
+  dataset: input/example.dat
+  resources:
+    - input/example.r1
+  layout:
+    type: "REQUIRED: rptgen | fastreport | template"
+    path: "REQUIRED"
+  parameters_file: data/parameters.yaml
+reference:
+  pdf: reference/medialog.pdf
+  page_count: null
+environment:
+  operating_system: "REQUIRED"
+  locale: "REQUIRED"
+  display_scale_or_dpi: "REQUIRED"
+  fonts:
+    - family: "REQUIRED"
+      file_name: "REQUIRED"
+      version: "REQUIRED"
+data:
+  mode: "snapshot"
+  snapshot_path: data/result-snapshot.json
+notes: notes.md
