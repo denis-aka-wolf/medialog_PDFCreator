@@ -65,6 +65,20 @@ void main() {
     expect(value.bytes, [0x80, 0xff]);
   });
 
+  test('preserves non-ASCII short-string bytes without guessing a code page', () {
+    final stream = <int>[
+      ...ascii.encode('TPF0'),
+      1, 0x41,
+      0,
+      1, 0x58,
+      6, 2, 0, 0xff,
+      0, 0,
+    ];
+    final root = Tpf0Reader(stream).readObject();
+    final value = root.properties['X'] as Tpf0AnsiString;
+    expect(value.bytes, [0, 0xff]);
+  });
+
   test('exposes Delphi nil as a public typed value', () {
     final stream = <int>[
       ...ascii.encode('TPF0'),
