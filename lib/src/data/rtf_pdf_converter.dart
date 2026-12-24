@@ -93,6 +93,7 @@ $outputPath = [System.IO.Path]::GetFullPath([string]$payload.outputPath)
 if (-not (Test-Path -LiteralPath $inputPath -PathType Leaf)) {
   throw 'The RTF template file does not exist.'
 }
+if (Test-Path -LiteralPath $outputPath) { Remove-Item -LiteralPath $outputPath -Force }
 $outDir = [System.IO.Path]::GetDirectoryName($outputPath)
 if (-not (Test-Path -LiteralPath $outDir)) {
   [void](New-Item -ItemType Directory -Force -Path $outDir)
@@ -106,12 +107,14 @@ try {
   $document = $word.Documents.Open($inputPath, $false, $true)
   $document.ExportAsFixedFormat($outputPath, 17)
   $document.Close(0)
+  [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($document)
   $document = $null
 } catch {
   throw ('Microsoft Word RTF conversion failed: ' + $_.Exception.Message)
 } finally {
   if ($null -ne $document) {
     try { $document.Close(0) } catch {}
+    try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($document) } catch {}
   }
   if ($null -ne $word) {
     try { $word.Quit() } catch {}
