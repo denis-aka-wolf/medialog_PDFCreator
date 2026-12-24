@@ -256,7 +256,7 @@ class _HomePageState extends State<HomePage> {
           Text('Источник: ${widget.startupOptions.source ?? 'не задан'}'),
           Text('Выходной PDF: ${widget.startupOptions.outputPath ?? 'не задан'}'),
           const SizedBox(height: 12),
-          const Text('Параметры получены из конфигурации запуска. Генератор PDF пока не реализован.', style: TextStyle(color: Colors.blueGrey)),
+          const Text('При передаче источника и выходного пути приложение выполняет генерацию в фоновом режиме.', style: TextStyle(color: Colors.blueGrey)),
           const Divider(height: 28),
         ],
         Text('Входной файл', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
@@ -303,8 +303,9 @@ class _HomePageState extends State<HomePage> {
         const _CapabilityRow(label: 'REQ / TDBREQUEST', state: 'Базовый разбор', good: true),
         const _CapabilityRow(label: 'TPF0 component stream', state: 'Базовый разбор', good: true),
         const _CapabilityRow(label: 'DAT / ClientDataSet', state: 'Только byte probe', good: false),
-        const _CapabilityRow(label: 'SQL execution', state: 'В разработке', good: false),
-        const _CapabilityRow(label: 'PDF rendering', state: 'В разработке', good: false),
+        const _CapabilityRow(label: 'TEMPLATE / SQL lookup', state: 'Загрузка записи и виртуального диска', good: true),
+        const _CapabilityRow(label: 'RTF to PDF', state: 'Через установленный Microsoft Word', good: true),
+        const _CapabilityRow(label: 'HED / dynamic fields', state: 'Ещё не поддерживается', good: false),
       ]),
     ),
   );
@@ -370,7 +371,7 @@ class _HomePageState extends State<HomePage> {
   Widget _footer() => Row(children: [
     const Icon(Icons.info_outline, size: 16, color: Colors.blueGrey),
     const SizedBox(width: 8),
-    const Expanded(child: Text('PDF-генерация пока не реализована. Текущие инструменты предназначены для анализа входных данных.', style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
+    const Expanded(child: Text('Генерация RTF-шаблонов доступна для документов без динамических ##Field## workers. HED и вычисляемые поля требуют отдельной реализации.', style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
     Text('v0.1.0', style: TextStyle(color: Colors.blueGrey.shade500, fontSize: 12)),
   ]);
 }
