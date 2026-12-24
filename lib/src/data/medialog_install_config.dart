@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 class MedialogInstallConfig {
   const MedialogInstallConfig({
     required this.installDirectory,
+    required this.dbAccessFile,
     required this.server,
     required this.database,
     required this.user,
@@ -17,6 +18,7 @@ class MedialogInstallConfig {
   });
 
   final String installDirectory;
+  final String dbAccessFile;
   final String server;
   final String database;
   final String user;
@@ -26,6 +28,7 @@ class MedialogInstallConfig {
 
   static Future<MedialogInstallConfig> discover({
     String? explicitDirectory,
+    String? explicitDbAccessFile,
     Map<String, String>? environment,
     String? workingDirectory,
   }) async {
@@ -38,8 +41,10 @@ class MedialogInstallConfig {
     }
 
     addRoot(explicitDirectory);
+    final current = p.normalize(p.absolute((workingDirectory ?? Directory.current.path).trim()));
+    addRoot(current);
+    addRoot(p.dirname(current));
     addRoot(env['MEDIALOG_HOME']);
-    addRoot(workingDirectory ?? Directory.current.path);
     addRoot(p.dirname(Platform.resolvedExecutable));
 
     final initialRoots = List<String>.of(roots);
@@ -69,7 +74,12 @@ class MedialogInstallConfig {
 
     final ver = await _readIni(p.join(installDir, 'AUTOMEDI.VER'));
     String? dbIniPath;
+    if (explicitDbAccessFile?.trim().isNotEmpty == true &&
+        await File(explicitDbAccessFile!.trim()).exists()) {
+      dbIniPath = p.normalize(p.absolute(explicitDbAccessFile.trim()));
+    }
     for (final root in roots) {
+      if (dbIniPath != null) break;
       final candidate = p.join(root, 'dbaccess.ini');
       if (await File(candidate).exists()) {
         dbIniPath = candidate;
@@ -138,6 +148,7 @@ class MedialogInstallConfig {
 
     return MedialogInstallConfig(
       installDirectory: installDir,
+      dbAccessFile: dbIniPath,
       server: server,
       database: database,
       user: user,
