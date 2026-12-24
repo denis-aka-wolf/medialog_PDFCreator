@@ -5,26 +5,60 @@ import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final options = StartupOptions.parse(args);
-  if (options.source != null && options.outputPath?.isNotEmpty == true) {
+  final renderRequested = args.isNotEmpty && args.first.toLowerCase() == 'render';
+  final normalizedArgs = renderRequested ? args.skip(1).toList() : args;
+  final options = StartupOptions.parse(normalizedArgs);
+  final hasRenderOptions = normalizedArgs.any(
+    (argument) => argument == '--source-type' ||
+        argument.startsWith('--source-type=') ||
+        argument == '--source-id' ||
+        argument.startsWith('--source-id=') ||
+        argument == '--output' ||
+        argument.startsWith('--output='),
+  );
+
+  if (renderRequested || hasRenderOptions) {
+    final logPath = options.outputPath?.trim().isNotEmpty == true
+        ? '\${options.outputPath}.log'
+        : '\${Directory.current.path}\${Platform.pathSeparator}medialog_pdf_creator.log';
+    final logFile = File(logPath);
+    Future<void> writeLog(String message) async {
+      final line = '[\${DateTime.now().toIso8601String()}] $message';
+      try {
+        await logFile.parent.create(recursive: true);
+        await logFile.writeAsString('$line\\n', mode: FileMode.append, flush: true);
+      } on Object {
+        // Fall back to the process streams below when the log path is unavailable.
+      }
+      try {
+        stderr.writeln(line);
+        await stderr.flush();
+      } on Object {
+        // GUI-subsystem processes may not have usable standard handles.
+      }
+    }
+
     try {
+      await writeLog('Render command started. Arguments: \${args.join(' ')}');
+      if (options.source == null) {
+        throw const FormatException('Missing or invalid --source-type/--source-id. Example: render --source-type TEMPLATE --source-id 7593 --output C:\\\\Temp\\\\document.pdf');
+      }
+      if (options.outputPath?.trim().isNotEmpty != true) {
+        throw const FormatException('Missing required --output <file.pdf>.');
+      }
       final result = await TemplateRenderService(
         configDirectory: options.configDirectory,
       ).render(source: options.source!, outputPath: options.outputPath!);
+      await writeLog('SUCCESS: PDF_CREATED=\${result.outputPath}; pages=\${result.pageCount}');
       try {
-        stdout.writeln('PDF_CREATED=${result.outputPath}');
+        stdout.writeln('PDF_CREATED=\${result.outputPath}');
         await stdout.flush();
       } on Object {
-        // GUI-subsystem launches may not have inherited standard handles.
+        // GUI-subsystem processes may not have usable standard handles.
       }
       exit(0);
-    } on Object catch (error) {
-      try {
-        stderr.writeln('PDF generation failed: $error');
-        await stderr.flush();
-      } on Object {
-        // The caller can still detect failure from the process exit code.
-      }
+    } on Object catch (error, stackTrace) {
+      await writeLog('ERROR: $error\\n$stackTrace');
       exit(1);
     }
   }
