@@ -94,6 +94,9 @@ class ByteCursor {
   ///
   /// The terminator is consumed. The caller chooses how to decode the result.
   Uint8List readNullTerminatedBytes({int? maxBytes}) {
+    if (maxBytes != null && maxBytes < 0) {
+      throw ArgumentError.value(maxBytes, 'maxBytes', 'Must not be negative');
+    }
     final start = _offset;
     final limit = maxBytes == null
         ? length
