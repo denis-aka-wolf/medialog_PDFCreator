@@ -184,7 +184,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $payloadText = [Console]::In.ReadToEnd()
 $payload = ConvertFrom-Json -InputObject $payloadText
-$builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
+$builder = New-Object -TypeName System.Data.SqlClient.SqlConnectionStringBuilder
 $builder.DataSource = [string]$payload.server
 $builder.InitialCatalog = [string]$payload.database
 $builder.ApplicationName = 'PDF document renderer'
@@ -195,7 +195,7 @@ if ([bool]$payload.integratedSecurity) {
   $builder.UserID = [string]$payload.user
   $builder.Password = [string]$payload.password
 }
-$connection = New-Object System.Data.SqlClient.SqlConnection($builder.ConnectionString)
+$connection = New-Object -TypeName System.Data.SqlClient.SqlConnection -ArgumentList $builder.ConnectionString
 try {
   $connection.Open()
   $command = $connection.CreateCommand()
