@@ -66,4 +66,4 @@ Golden fixture должен быть воспроизводим. Сетевые/
 
 ## Текущая реализация
 
-На начальном этапе в коде присутствуют базовые типы геометрии, диагностик, контракт renderer-а, оболочка TDBREQUEST и generic TPF0 reader. Typed mapper, импорт DAT, SQL runtime, адаптеры макетов и PDF backend ещё не реализованы.
+В коде присутствуют базовые типы геометрии, диагностик и контракт renderer-а, оболочка TDBREQUEST, generic TPF0 reader, typed TDBRequest mapper и DAT byte probe. Полный импорт DAT, resolver R<ID>, SQL runtime, адаптеры макетов и PDF backend ещё не реализованы.
