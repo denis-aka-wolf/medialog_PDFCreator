@@ -40,7 +40,8 @@ Future<void> main(List<String> arguments) async {
         ..addOption('source-type', defaultsTo: 'TEMPLATE')
         ..addOption('source-id')
         ..addOption('output', abbr: 'o')
-        ..addOption('config-dir', help: 'Directory containing AUTOMEDI.VER and dbaccess.ini.'),
+        ..addOption('config-dir', help: 'Directory containing AUTOMEDI.VER.')
+        ..addOption('dbaccess-config', help: 'Path to the external dbaccess.ini file.'),
     )
     ..addCommand('batch');
 
@@ -203,6 +204,7 @@ Future<void> _render(ArgResults arguments) async {
   final sourceId = int.tryParse(arguments['source-id'] as String? ?? '');
   final output = (arguments['output'] as String?)?.trim();
   final configDirectory = (arguments['config-dir'] as String?)?.trim();
+  final dbAccessFile = (arguments['dbaccess-config'] as String?)?.trim();
 
   if (sourceType != 'TEMPLATE') {
     stderr.writeln('Unsupported source type. Expected TEMPLATE.');
@@ -223,6 +225,7 @@ Future<void> _render(ArgResults arguments) async {
   try {
     final result = await TemplateRenderService(
       configDirectory: configDirectory?.isEmpty == true ? null : configDirectory,
+      dbAccessFile: dbAccessFile?.isEmpty == true ? null : dbAccessFile,
     ).render(
       source: DocumentSourceRef.template(sourceId),
       outputPath: output,
