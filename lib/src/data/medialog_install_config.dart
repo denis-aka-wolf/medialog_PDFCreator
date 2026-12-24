@@ -66,10 +66,17 @@ class MedialogInstallConfig {
     }
 
     final ver = await _readIni(p.join(installDir, 'AUTOMEDI.VER'));
-    final dbIniPath = p.join(installDir, 'dbaccess.ini');
-    if (!await File(dbIniPath).exists()) {
-      throw MedialogConfigurationException(
-        'dbaccess.ini was not found in "$installDir".',
+    String? dbIniPath;
+    for (final root in roots) {
+      final candidate = p.join(root, 'dbaccess.ini');
+      if (await File(candidate).exists()) {
+        dbIniPath = candidate;
+        break;
+      }
+    }
+    if (dbIniPath == null) {
+      throw const MedialogConfigurationException(
+        'dbaccess.ini was not found in the installation directory or its parent folders.',
       );
     }
     final dbIni = await _readIni(dbIniPath);
