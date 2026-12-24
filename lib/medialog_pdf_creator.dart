@@ -4,3 +4,4 @@ library;
 export 'src/core/diagnostic.dart';
 export 'src/core/document_geometry.dart';
 export 'src/core/render_contract.dart';
+export 'src/formats/tdb_request_envelope.dart';
