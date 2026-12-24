@@ -39,6 +39,20 @@ class TemplateRenderService {
       templateId: source.id,
       config: config,
     );
+    if (template.tableName.isNotEmpty ||
+        (template.localRequestId ?? 0) > 0 ||
+        (template.folderTypeId ?? 0) > 0) {
+      throw const TemplateRenderException(
+        'This template requires a record/data context (TABLENAME, LOC_REQ_ID '
+        'or MOTCONSU_FLDR_TYPES_ID). TEMPLATE_ID alone is insufficient.',
+      );
+    }
+    if ((template.headFootId ?? 0) > 0) {
+      throw const TemplateRenderException(
+        'This template references a separate header/footer resource '
+        '(HeadFoot_ID), which is not yet rendered.',
+      );
+    }
     if (template.filePath.toLowerCase().endsWith('.hed')) {
       throw const TemplateRenderException(
         'This template uses the legacy HED format. Its binary format has not '
