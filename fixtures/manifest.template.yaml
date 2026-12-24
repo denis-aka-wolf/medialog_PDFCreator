@@ -1,9 +1,9 @@
 fixture_id: static-query-basic
 description: "Обезличенный контрольный документ"
 scenario: static_query
-medialog:
+application:
   version: "REQUIRED"
-  executable_build: "REQUIRED"
+  build: "REQUIRED"
 input:
   request: input/example.req
   dataset: input/example.dat
@@ -14,7 +14,7 @@ input:
     path: "REQUIRED"
   parameters_file: data/parameters.yaml
 reference:
-  pdf: reference/medialog.pdf
+  pdf: reference/reference.pdf
   page_count: null
 environment:
   operating_system: "REQUIRED"
