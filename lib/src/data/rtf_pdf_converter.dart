@@ -87,7 +87,7 @@ class RtfConversionException implements Exception {
 const String _script = r'''
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$utf8 = New-Object System.Text.UTF8Encoding($false)
+$utf8 = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false
 [Console]::InputEncoding = $utf8
 [Console]::OutputEncoding = $utf8
 $payload = ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
