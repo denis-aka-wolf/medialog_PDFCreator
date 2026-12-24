@@ -74,7 +74,7 @@ dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 & ".\\medialog_pdf_creator.exe" --source-type TEMPLATE --source-id 7593 --output "C:\\Temp\\document.pdf"
 ```
 
-Если каталог установки нельзя определить автоматически, передай `--config-dir "C:\\Path\\To\\Application"` либо задай переменную `MEDIALOG_HOME`. В указанном каталоге должен находиться `AUTOMEDI.VER`. Дополнительный `dbaccess.ini` не требуется для выбора каталога установки. Пароль не передаётся в аргументах процесса. Для конвертации RTF требуется установленный Microsoft Word. Команда `batch` пока не реализована.
+Если каталоги нельзя определить автоматически, передай `--medialog-dir "C:\\Medialog"` и `--basefiles-dir "C:\\BaseFiles"`. В первом каталоге ожидается `AUTOMEDI.INI`, во втором `AUTOMEDI.VER`. Для обратной совместимости `--config-dir` задаёт каталог BaseFiles. Дополнительно поддерживаются `MEDIALOG_HOME` и `BASEFILES_HOME`. Пароль не передаётся в аргументах процесса. Для конвертации RTF требуется установленный Microsoft Word. Команда `batch` пока не реализована.
 
 ## Документация
 
