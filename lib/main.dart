@@ -41,7 +41,7 @@ Future<void> main(List<String> args) async {
     try {
       await writeLog('Render command started. Arguments: ${args.join(' ')}');
       if (options.source == null) {
-        throw const FormatException('Missing or invalid --source-type/--source-id. Example: render --source-type TEMPLATE --source-id 7593 --output C:\\Temp\\\\document.pdf');
+        throw const FormatException('Missing or invalid --source-type/--source-id. Example: render --source-type TEMPLATE --source-id 7593 --output C:\\Temp\\document.pdf');
       }
       if (options.outputPath?.trim().isNotEmpty != true) {
         throw const FormatException('Missing required --output <file.pdf>.');
