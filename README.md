@@ -30,7 +30,7 @@
 
 ## Статус
 
-Реализованы bounds-checked binary cursor, TDBREQUEST/TPF0 reader, typed TDBRequest mapper, DAT byte probe, базовый PDF backend (текст и прямоугольники), загрузка записи `TEMPLATE` из SQL Server, разрешение `VIRTUAL_DISKS.PHYSICAL_PATH` и первый путь RTF → PDF через установленный Microsoft Word. Для запуска по `TEMPLATE_ID` приложение автоматически ищет `AUTOMEDI.VER` и `dbaccess.ini` в рабочем каталоге и родительских каталогах; также поддерживается `MEDIALOG_HOME` или `--config-dir`. RTF-шаблоны с динамическими `##Field##` workers пока отклоняются, формат HED не поддерживается. Полный DAT decoder, SQL runtime статических запросов, RPTGEN и FastReport adapters ещё не реализованы. Код и тесты внесены, но в этой среде Dart/Flutter сборка не запускалась.
+Реализованы bounds-checked binary cursor, TDBREQUEST/TPF0 reader, typed TDBRequest mapper, DAT byte probe, базовый PDF backend (текст и прямоугольники), загрузка записи `TEMPLATE` из SQL Server, разрешение `VIRTUAL_DISKS.PHYSICAL_PATH` и первый путь RTF → PDF через установленный Microsoft Word. Для запуска по `TEMPLATE_ID` приложение автоматически ищет `AUTOMEDI.VER` и `dbaccess.ini` в рабочем каталоге и родительских каталогах; также поддерживается `MEDIALOG_HOME` или `--config-dir`. RTF-шаблоны с динамическими `##Field##` workers, отдельными ресурсами заголовка/подвала или зависимостью от записи пациента отклоняются до реализации соответствующего контекста; формат HED не поддерживается. Полный DAT decoder, SQL runtime статических запросов, RPTGEN и FastReport adapters ещё не реализованы. Код и тесты внесены, но в этой среде Dart/Flutter сборка не запускалась.
 
 ## Запуск приложения
 
@@ -66,7 +66,7 @@ dart run bin/medialog_pdf_creator.dart inspect --input path/to/query.req --typed
 dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 ```
 
-Команда `inspect` поддерживает REQ и R<ID> с оболочкой TDBREQUEST. Флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. Команда `render` загружает `TEMPLATE` и виртуальный диск, затем конвертирует статический RTF в PDF через Microsoft Word. Для макетов с динамическими полями или HED она завершится диагностической ошибкой без выдачи неполного PDF.
+Команда `inspect` поддерживает REQ и R<ID> с оболочкой TDBREQUEST. Флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. Команда `render` загружает `TEMPLATE` и виртуальный диск, затем конвертирует статический RTF в PDF через Microsoft Word. Для макетов с динамическими полями, HED, отдельным заголовком/подвалом или привязкой к записи пациента команда завершится диагностической ошибкой без выдачи неполного PDF.
 
 Прямой запуск собранного Windows EXE из вызывающего приложения:
 
