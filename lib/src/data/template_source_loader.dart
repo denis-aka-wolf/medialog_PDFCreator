@@ -176,7 +176,7 @@ Future<String> _resolveTemplateFile(
 String _safePowerShellError(String stderr) {
   final text = stderr.trim();
   if (text.isEmpty) return 'PowerShell returned a non-zero exit code.';
-  return text.replaceAll(RegExp(r'(?i)(password\s*=\s*)[^;\s]+'), r'$1[redacted]');
+  return text.replaceAll(RegExp(r'(password\s*=\s*)[^;\s]+', caseSensitive: false), r'$1[redacted]');
 }
 
 const String _queryScript = r'''
