@@ -7,7 +7,7 @@ export 'src/core/document_geometry.dart';
 export 'src/core/render_contract.dart';
 export 'src/rendering/pdf_document_renderer.dart';
 export 'src/data/medialog_install_config.dart';
-export 'src/data/template_source_loader.dart';
+export 'src/data/template_source_loader.dart';\nexport 'src/data/template_render_service.dart';\nexport 'src/data/rtf_pdf_converter.dart';
 export 'src/formats/client_dataset_dat_probe.dart';
 export 'src/formats/tdb_request.dart';
 export 'src/formats/tdb_request_envelope.dart';
