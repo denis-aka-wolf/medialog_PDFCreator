@@ -1,0 +1,342 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MedialogPdfCreatorApp());
+}
+
+class MedialogPdfCreatorApp extends StatelessWidget {
+  const MedialogPdfCreatorApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const seed = Color(0xFF3767A5);
+    return MaterialApp(
+      title: 'Medialog PDF Creator',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.light),
+        scaffoldBackgroundColor: const Color(0xFFF4F6F9),
+        cardTheme: CardThemeData(
+          elevation: 0,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFDCE2EA))),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFDCE2EA))),
+        ),
+      ),
+      home: const HomePage(),
+    );
+  }
+}
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final _pathController = TextEditingController();
+  bool _busy = false;
+  String _status = 'Ожидание файла';
+  String? _fileName;
+  String? _error;
+  Map<String, String> _details = {};
+  List<DatPrintableRun> _runs = [];
+
+  @override
+  void dispose() {
+    _pathController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _inspectRequest() async {
+    await _runInspection(() async {
+      final file = File(_pathController.text.trim());
+      final bytes = await file.readAsBytes();
+      final request = const TDbRequestReader().read(bytes, sourceName: file.path);
+      return (
+        title: 'Статический запрос разобран',
+        details: <String, String>{
+          'Файл': file.path,
+          'Размер': '${bytes.length} байт',
+          'Класс': request.className,
+          'Компонент': request.componentName.isEmpty ? '(без имени)' : request.componentName,
+          'Select': '${request.select.length} элементов',
+          'From': '${request.from.length} элементов',
+          'Where': '${request.where.length} элементов',
+          'Group': '${request.group.length} элементов',
+          'Order': '${request.order.length} элементов',
+          'Compiled': request.compiled?.toString() ?? 'не задано',
+          'SQL': request.sql?.isNotEmpty == true ? request.sql! : 'не задан',
+          'CompiledSQL': request.compiledSql?.isNotEmpty == true ? request.compiledSql! : 'не задан',
+        },
+        runs: <DatPrintableRun>[],
+      );
+    });
+  }
+
+  Future<void> _inspectDat() async {
+    await _runInspection(() async {
+      final file = File(_pathController.text.trim());
+      final bytes = await file.readAsBytes();
+      final result = const ClientDataSetDatProbe().inspect(bytes, sourceName: file.path);
+      return (
+        title: 'Предварительное исследование DAT завершено',
+        details: <String, String>{
+          'Файл': file.path,
+          'Размер': '${result.fileLength} байт',
+          'Заголовок (16 байт)': result.headerHex,
+          'Найдено строк': '${result.printableRuns.length}',
+          'Статус': 'Пробный анализ. Записи ClientDataSet пока не декодируются.',
+        },
+        runs: result.printableRuns,
+      );
+    });
+  }
+
+  Future<void> _runInspection(Future<({String title, Map<String, String> details, List<DatPrintableRun> runs})> Function() action) async {
+    if (_pathController.text.trim().isEmpty) {
+      setState(() => _error = 'Укажи полный путь к файлу.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _runs = [];
+      _details = {};
+      _status = 'Чтение и анализ файла…';
+    });
+    try {
+      final result = await action();
+      if (!mounted) return;
+      setState(() {
+        _status = result.title;
+        _details = result.details;
+        _runs = result.runs;
+        _fileName = result.details['Файл'];
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _status = 'Не удалось обработать файл';
+        _error = error.toString();
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1180),
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _header(),
+                  const SizedBox(height: 28),
+                  Expanded(
+                    child: LayoutBuilder(builder: (context, constraints) {
+                      final compact = constraints.maxWidth < 760;
+                      final left = _workspace();
+                      final right = _results();
+                      if (compact) {
+                        return ListView(children: [left, const SizedBox(height: 18), right]);
+                      }
+                      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(flex: 5, child: left),
+                        const SizedBox(width: 20),
+                        Expanded(flex: 6, child: right),
+                      ]);
+                    }),
+                  ),
+                  const SizedBox(height: 16),
+                  _footer(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header() => Row(children: [
+    Container(
+      width: 48, height: 48,
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(14)),
+      child: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white, size: 26),
+    ),
+    const SizedBox(width: 14),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Medialog PDF Creator', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      Text('Подготовка данных и диагностика документов', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.blueGrey)),
+    ])),
+    const _StatusPill(label: 'Developer Preview'),
+  ]);
+
+  Widget _workspace() => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Входной файл', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        const Text('Укажи путь к локальному файлу REQ или DAT. Анализ выполняется на этом компьютере.'),
+        const SizedBox(height: 20),
+        TextField(
+          controller: _pathController,
+          enabled: !_busy,
+          decoration: const InputDecoration(
+            labelText: 'Путь к файлу',
+            hintText: r'C:\Data\query.req',
+            prefixIcon: Icon(Icons.folder_open_outlined),
+          ),
+          onSubmitted: (_) => _inspectRequest(),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _busy ? null : _inspectRequest,
+            icon: const Icon(Icons.account_tree_outlined),
+            label: const Text('Исследовать REQ'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _busy ? null : _inspectDat,
+            icon: const Icon(Icons.dataset_outlined),
+            label: const Text('Исследовать DAT'),
+          ),
+        ),
+        if (_busy) ...[
+          const SizedBox(height: 18),
+          const LinearProgressIndicator(),
+        ],
+        const SizedBox(height: 22),
+        const Divider(),
+        const SizedBox(height: 12),
+        Text('Возможности текущей сборки', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        const _CapabilityRow(label: 'REQ / TDBREQUEST', state: 'Базовый разбор', good: true),
+        const _CapabilityRow(label: 'TPF0 component stream', state: 'Базовый разбор', good: true),
+        const _CapabilityRow(label: 'DAT / ClientDataSet', state: 'Только byte probe', good: false),
+        const _CapabilityRow(label: 'SQL execution', state: 'В разработке', good: false),
+        const _CapabilityRow(label: 'PDF rendering', state: 'В разработке', good: false),
+      ]),
+    ),
+  );
+
+  Widget _results() => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('Результат анализа', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (_details.isNotEmpty) IconButton(
+            tooltip: 'Очистить результат',
+            onPressed: () => setState(() { _details = {}; _runs = []; _error = null; _status = 'Ожидание файла'; }),
+            icon: const Icon(Icons.close),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text(_status, style: TextStyle(color: _error == null ? Colors.blueGrey : Theme.of(context).colorScheme.error)),
+        const SizedBox(height: 18),
+        if (_error != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.errorContainer, borderRadius: BorderRadius.circular(12)),
+            child: SelectableText(_error!, style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer)),
+          )
+        else if (_details.isEmpty)
+          Expanded(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.description_outlined, size: 54, color: Colors.blueGrey.shade200),
+            const SizedBox(height: 12),
+            const Text('Здесь появится структура выбранного файла'),
+            const SizedBox(height: 4),
+            const Text('Результаты можно выделять и копировать.', style: TextStyle(color: Colors.blueGrey)),
+          ])))
+        else
+          Expanded(child: ListView(children: [
+            ..._details.entries.map((entry) => _detailRow(entry.key, entry.value)),
+            if (_runs.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Text('Найденные текстовые фрагменты', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              ..._runs.map((run) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 76, child: Text('0x${run.offset.toRadixString(16)}', style: const TextStyle(fontFamily: 'monospace', color: Colors.blueGrey))),
+                  Expanded(child: SelectableText(run.value, style: const TextStyle(fontFamily: 'monospace'))),
+                ]),
+              )),
+            ],
+          ])),
+      ]),
+    ),
+  );
+
+  Widget _detailRow(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 9),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(width: 142, child: Text(label, style: const TextStyle(color: Colors.blueGrey))),
+      Expanded(child: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w500))),
+    ]),
+  );
+
+  Widget _footer() => Row(children: [
+    const Icon(Icons.info_outline, size: 16, color: Colors.blueGrey),
+    const SizedBox(width: 8),
+    const Expanded(child: Text('PDF-генерация пока не реализована. Текущие инструменты предназначены для анализа входных данных.', style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
+    Text('v0.1.0', style: TextStyle(color: Colors.blueGrey.shade500, fontSize: 12)),
+  ]);
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    decoration: BoxDecoration(color: const Color(0xFFE8EFF8), borderRadius: BorderRadius.circular(30)),
+    child: Text(label, style: const TextStyle(color: Color(0xFF315D91), fontSize: 12, fontWeight: FontWeight.w600)),
+  );
+}
+
+class _CapabilityRow extends StatelessWidget {
+  const _CapabilityRow({required this.label, required this.state, required this.good});
+  final String label;
+  final String state;
+  final bool good;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(children: [
+      Icon(good ? Icons.check_circle_outline : Icons.pending_outlined, size: 18, color: good ? Colors.green.shade700 : Colors.orange.shade700),
+      const SizedBox(width: 9),
+      Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+      Text(state, style: TextStyle(fontSize: 12, color: Colors.blueGrey.shade600)),
+    ]),
+  );
+}
