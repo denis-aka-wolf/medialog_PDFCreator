@@ -11,12 +11,20 @@ Future<void> main(List<String> args) async {
       final result = await TemplateRenderService(
         configDirectory: options.configDirectory,
       ).render(source: options.source!, outputPath: options.outputPath!);
-      stdout.writeln('PDF_CREATED=${result.outputPath}');
-      await stdout.flush();
+      try {
+        stdout.writeln('PDF_CREATED=${result.outputPath}');
+        await stdout.flush();
+      } on Object {
+        // GUI-subsystem launches may not have inherited standard handles.
+      }
       exit(0);
     } on Object catch (error) {
-      stderr.writeln('PDF generation failed: $error');
-      await stderr.flush();
+      try {
+        stderr.writeln('PDF generation failed: $error');
+        await stderr.flush();
+      } on Object {
+        // The caller can still detect failure from the process exit code.
+      }
       exit(1);
     }
   }
