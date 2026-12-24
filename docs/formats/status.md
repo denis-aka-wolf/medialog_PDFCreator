@@ -10,6 +10,7 @@
 
 ## Implemented
 
+- \`DocumentSourceRef\` represents a document source by type and database ID; the current discriminator is \`TEMPLATE\`.
 - \`ByteCursor\` provides bounds-checked little-endian reads.
 - \`TDbRequestEnvelope\` parses the observed 20-byte wrapper and checks payload length.
 - \`Tpf0Reader\` reads a root component, properties, collections, sets and known typed values.
@@ -29,4 +30,5 @@ Tests are prepared but are not marked as passed: Dart SDK execution and analyzer
 - The typed mapper does not implement SQL semantics.
 - DAT field descriptors, record blocks, null maps and value encodings are not decoded.
 - SQL is neither generated nor executed.
+- The \`TEMPLATE\` database record and virtual-disk/resource resolver are not implemented; the source reference contract does not yet load a physical template.
 - Layouts are not interpreted and PDF output is not generated.
