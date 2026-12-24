@@ -9,6 +9,7 @@
 - [x] Implement a generic TPF0 reader for observed value tags and collections.
 - [x] Add a typed TDBRequest mapper.
 - [x] Add a conservative DAT byte probe and CLI inspection command.
+- [x] Define a typed document source reference (`type=TEMPLATE`, `id=TEMPLATE_ID`).
 - [ ] Run Dart formatter, analyzer and the full test suite in an environment with Dart SDK.
 - [ ] Audit every source file and CLI scenario.
 
@@ -36,6 +37,7 @@ Choose one document for which all input material and an original PDF are availab
 
 Required materials: REQ, DAT and related resources; parameter values; source layout and its resources; anonymized data snapshot; reference PDF; font and runtime environment details.
 
+- [ ] Implement TEMPLATE table lookup by `TEMPLATE_ID`, including virtual-disk and resource resolution; do not require a physical filename from the caller.
 - [ ] Select the first layout family based on available control fixtures.
 - [ ] Implement a minimal parser for that format.
 - [ ] Create a document intermediate representation preserving geometry, styles, fonts, expressions and page breaks.
