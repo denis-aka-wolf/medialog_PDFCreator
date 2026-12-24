@@ -52,6 +52,7 @@ Future<void> main(List<String> args) async {
       }
       final result = await TemplateRenderService(
         configDirectory: options.configDirectory,
+        dbAccessFile: options.dbAccessFile,
       ).render(source: options.source!, outputPath: options.outputPath!);
       await writeLog('SUCCESS: PDF_CREATED=${result.outputPath}; pages=${result.pageCount}');
       try {
@@ -70,11 +71,12 @@ Future<void> main(List<String> args) async {
 }
 
 class StartupOptions {
-  const StartupOptions({this.source, this.outputPath, this.configDirectory});
+  const StartupOptions({this.source, this.outputPath, this.configDirectory, this.dbAccessFile});
 
   final DocumentSourceRef? source;
   final String? outputPath;
   final String? configDirectory;
+  final String? dbAccessFile;
 
   factory StartupOptions.parse(List<String> args) {
     final values = <String, String>{};
@@ -103,6 +105,7 @@ class StartupOptions {
       source: source,
       outputPath: values['output'],
       configDirectory: values['config-dir'],
+      dbAccessFile: values['dbaccess-config'],
     );
   }
 }
@@ -212,7 +215,7 @@ class _HomePageState extends State<HomePage> {
   String _configurationSummary() {
     if (_installDirectory == null) return 'Каталог приложения не выбран';
     if (_dbAccessFile == null) return 'AUTOMEDI.VER найден, dbaccess.ini не подключён';
-    return 'Оба файла подключены';
+    return 'Оба файла выбраны';
   }
 
   Future<void> _promptForInstallDirectory() async {
