@@ -34,4 +34,22 @@ void main() {
     expect(where.items.first['Group'], 0);
     expect(where.items.first['IsHaving'], false);
   });
+
+  test('decodes the authentic ext_query_org.r1 resource stream', () {
+    final encoded = File('test/fixtures/ext_query_org.r1.base64')
+        .readAsStringSync()
+        .trim();
+    final bytes = base64.decode(encoded);
+    final root = Tpf0Reader(
+      bytes.sublist(20),
+      sourceName: 'ext_query_org.r1#TPF0',
+    ).readObject();
+
+    expect(root.className, 'TDBRequest');
+    expect(root.componentName, isEmpty);
+    final select = root.properties['Select'] as Tpf0Collection;
+    expect(select.items, hasLength(1));
+    expect(root.properties['Compiled'], false);
+  });
+
 }
