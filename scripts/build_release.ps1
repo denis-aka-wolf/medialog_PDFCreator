@@ -10,9 +10,17 @@ Set-StrictMode -Version Latest
 function Invoke-Checked {
     param([string]$File, [string[]]$Arguments, [string]$Step)
     Write-Host ([Environment]::NewLine + '==> ' + $Step) -ForegroundColor Cyan
-    & $File @Arguments
-    if ($LASTEXITCODE -ne 0) {
-        throw ($Step + " failed with exit code " + $LASTEXITCODE + ". No version bump or Git publish was performed.")
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $commandOutput = @(& $File @Arguments 2>&1)
+        $commandExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPreference
+    }
+    $commandOutput | ForEach-Object { Write-Host $_ }
+    if ($commandExitCode -ne 0) {
+        throw ($Step + " failed with exit code " + $commandExitCode + ". No version bump or Git publish was performed.")
     }
 }
 
@@ -56,9 +64,9 @@ if (-not $SkipGit) {
 $out = Join-Path $root 'out'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $destination = Join-Path $out ("medialog_pdf_creator_v" + $current)
-$build = Join-Path $out (".build_" + $current)
+$staging = Join-Path $out (".staging_" + $current + "_" + [guid]::NewGuid().ToString('N'))
+$build = Join-Path $root 'build'
 if (Test-Path $destination) { throw ("Output already exists: " + $destination) }
-if (Test-Path $build) { Remove-Item -LiteralPath $build -Recurse -Force }
 
 $windows = Join-Path $root 'windows'
 if (-not (Test-Path $windows)) {
@@ -71,6 +79,7 @@ if (-not (Test-Path $windows)) {
     }
 }
 
+Invoke-Checked 'flutter' @('clean') 'Clean previous build artifacts'
 Invoke-Checked 'flutter' @('pub','get') 'Resolve dependencies'
 if (-not $SkipAnalyze) {
     Write-Host ([Environment]::NewLine + '==> Run analyzer') -ForegroundColor Cyan
@@ -97,18 +106,29 @@ if (-not $SkipAnalyze) {
     }
 }
 if (-not $SkipTests) { Invoke-Checked 'flutter' @('test') 'Run tests' }
-Invoke-Checked 'flutter' @('build','windows','--release','--build-dir',$build,'--no-pub') 'Build Windows Release'
+
+# Flutter's Windows build command uses the standard project build directory.
+Invoke-Checked 'flutter' @('build','windows','--release','--no-pub') 'Build Windows Release'
 
 $release = Join-Path $build 'windows\x64\runner\Release'
 if (-not (Test-Path $release)) { $release = Join-Path $build 'windows\runner\Release' }
-if (-not (Test-Path $release)) { throw ("Release output directory not found under " + $build) }
-$exe = Get-ChildItem -LiteralPath $release -Filter '*.exe' -File -Recurse | Select-Object -First 1
-if (-not $exe) { throw 'Release output does not contain an EXE.' }
+if (-not (Test-Path $release)) { throw ("Release output directory not found. Expected build\windows\x64\runner\Release under " + $root) }
 
-New-Item -ItemType Directory -Force -Path $destination | Out-Null
-Copy-Item -Path (Join-Path $release '*') -Destination $destination -Recurse -Force
-if (-not (Test-Path (Join-Path $destination $exe.Name))) { throw 'Executable copy verification failed.' }
-Remove-Item -LiteralPath $build -Recurse -Force
+$expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
+if (-not (Test-Path $expectedExe -PathType Leaf)) { throw ("Expected executable was not produced: " + $expectedExe) }
+if (-not (Test-Path (Join-Path $release 'flutter_windows.dll') -PathType Leaf)) { throw 'Release output is missing flutter_windows.dll.' }
+if (-not (Test-Path (Join-Path $release 'data\flutter_assets') -PathType Container)) { throw 'Release output is missing data\flutter_assets.' }
+
+New-Item -ItemType Directory -Force -Path $staging | Out-Null
+try {
+    Get-ChildItem -LiteralPath $release -Force | Copy-Item -Destination $staging -Recurse -Force
+    if (-not (Test-Path (Join-Path $staging 'medialog_pdf_creator.exe') -PathType Leaf)) { throw 'Executable copy verification failed.' }
+    if (-not (Test-Path (Join-Path $staging 'flutter_windows.dll') -PathType Leaf)) { throw 'Runtime DLL copy verification failed.' }
+    if (-not (Test-Path (Join-Path $staging 'data\flutter_assets') -PathType Container)) { throw 'Flutter assets copy verification failed.' }
+    Move-Item -LiteralPath $staging -Destination $destination
+} finally {
+    if (Test-Path $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
+}
 
 $afterBuild = Get-Content -LiteralPath $pubspecPath -Raw
 $updated = [regex]::Replace($afterBuild, '(?m)^version:\s*\d+\.\d+\.\d+\s*$', "version: $next", 1)
