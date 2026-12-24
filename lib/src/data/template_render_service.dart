@@ -27,6 +27,10 @@ class TemplateRenderService {
         'The output path must be a non-empty .pdf file path.',
       );
     }
+    final outputFile = File(outputPath);
+    if (await outputFile.exists()) {
+      await outputFile.delete();
+    }
     if (source.type != DocumentSourceType.template) {
       throw const TemplateRenderException(
         'Only TEMPLATE sources are currently supported.',
