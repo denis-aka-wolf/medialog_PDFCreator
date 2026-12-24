@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:path/path.dart' as p;
 
 import '../core/diagnostic.dart';
 import '../core/render_contract.dart';
