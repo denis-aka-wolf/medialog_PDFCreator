@@ -80,8 +80,8 @@ class MedialogInstallConfig {
       );
     }
     final dbIni = await _readIni(dbIniPath);
-    final verKernel = ver['DBKERNEL'] ?? const <String, String>{};
-    final dbKernel = dbIni['DBKERNEL'] ?? const <String, String>{};
+    final verKernel = ver['dbkernel'] ?? const <String, String>{};
+    final dbKernel = dbIni['dbkernel'] ?? const <String, String>{};
 
     String first(Map<String, String> values, List<String> keys) {
       for (final key in keys) {
