@@ -231,7 +231,7 @@ class Tpf0Reader {
   }
 
   String _readLengthPrefixedString(Encoding encoding) =>
-      encoding.decode(_readLengthPrefixedBytes(), allowMalformed: false);
+      encoding.decoder.convert(_readLengthPrefixedBytes());
 
   String _readLengthPrefixedWideString() {
     final lengthOffset = _cursor.offset;
