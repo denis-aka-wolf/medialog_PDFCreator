@@ -98,17 +98,19 @@ class PdfDocumentRenderer implements DocumentRenderer {
       return pw.Positioned(
         left: left,
         top: top,
-        width: width,
-        height: height,
-        child: pw.Container(
-          alignment: pw.Alignment.topLeft,
-          child: pw.Text(
-            element.text,
-            textAlign: alignment,
-            style: pw.TextStyle(
-              font: font,
-              fontSize: element.fontSize,
-              color: pdfColorFromArgb(element.color),
+        child: pw.SizedBox(
+          width: width,
+          height: height,
+          child: pw.Container(
+            alignment: pw.Alignment.topLeft,
+            child: pw.Text(
+              element.text,
+              textAlign: alignment,
+              style: pw.TextStyle(
+                font: font,
+                fontSize: element.fontSize,
+                color: pdfColorFromArgb(element.color),
+              ),
             ),
           ),
         ),
@@ -125,14 +127,16 @@ class PdfDocumentRenderer implements DocumentRenderer {
       return pw.Positioned(
         left: left,
         top: top,
-        width: width,
-        height: height,
-        child: pw.Container(
-          decoration: pw.BoxDecoration(
-            color: element.fillColor == null
-                ? null
-                : pdfColorFromArgb(element.fillColor!),
-            border: border,
+        child: pw.SizedBox(
+          width: width,
+          height: height,
+          child: pw.Container(
+            decoration: pw.BoxDecoration(
+              color: element.fillColor == null
+                  ? null
+                  : pdfColorFromArgb(element.fillColor!),
+              border: border,
+            ),
           ),
         ),
       );
