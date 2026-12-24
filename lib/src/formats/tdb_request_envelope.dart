@@ -31,7 +31,9 @@ class TDbRequestEnvelope {
     final cursor = ByteCursor(bytes, sourceName: sourceName);
 
     final prefix = cursor.readBytes(3);
-    if (prefix[1] != expectedSignature.length || prefix[2] != 0) {
+    if (prefix[0] != 0xff ||
+        prefix[1] != expectedSignature.length ||
+        prefix[2] != 0) {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: 0,
