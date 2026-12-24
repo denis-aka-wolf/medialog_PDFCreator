@@ -10,3 +10,4 @@ analyzer:
     invalid_use_of_protected_member: error
   exclude:
     - build/**
+    - windows/**

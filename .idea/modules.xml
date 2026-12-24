@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/medialog_pdf_creator.iml" filepath="$PROJECT_DIR$/medialog_pdf_creator.iml" />
+      <module fileurl="file://$PROJECT_DIR$/android/medialog_pdf_creator_android.iml" filepath="$PROJECT_DIR$/android/medialog_pdf_creator_android.iml" />
+    </modules>
+  </component>
+</project>
