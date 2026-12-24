@@ -81,10 +81,10 @@ if (-not $SkipAnalyze) {
 
     # Flutter analyzer may return a non-zero exit code for informational lints.
     # Errors and warnings are blocking; info-level notices are not.
-    if ($analyzerText -match '(?m)\\s-\\s(error|warning)\\s-') {
+    if ($analyzerText -match '(?m)\s-\s(error|warning)\s-') {
         throw 'Run analyzer reported errors or warnings. No version bump or Git publish was performed.'
     }
-    if ($analyzerExitCode -ne 0 -and $analyzerText -notmatch '(?m)\\s-\\sinfo\\s-') {
+    if ($analyzerExitCode -ne 0 -and $analyzerText -notmatch '(?m)\s-\sinfo\s-') {
         throw ("Run analyzer failed with exit code " + $analyzerExitCode + ". No version bump or Git publish was performed.")
     }
 }
