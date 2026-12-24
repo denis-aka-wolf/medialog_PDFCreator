@@ -24,6 +24,23 @@
 
 В декомпиляции загрузки дополнительных ресурсов прослеживается разрешение связанного ID и загрузка R<ID>. Для DAT обнаружена загрузка через TCustomClientDataSet.LoadFromFile. При переносе необходимо проверить точные вызовы и структуру конкретного fixture, а не обобщать поведение по одному адресу.
 
+## Модель компонентов из request.pas
+
+По декларациям Automedi в request.pas подтверждены следующие типы:
+
+- TDBRequest: Select, From, Where, Group, Order, Params, SQL, CompiledSQL, Compiled, AutoJoin, SelectMode, UpdateMode, PacketRecords, ParentPacketRecords, Cached, CacheAlias, Distinct, JoinOptimization, ViewName, ViewTitle, DBVersion, SplitWhereToUnion, AutoCreateLinks, EmptyOnVoidFilter, IgnoreDataSubSets, NoLock, GroupHint, UnionHint, JoinHint и другие поля, часть которых пока обозначена только смещениями.
+- TRequestSection: коллекционная база секций.
+- TSelectSection, TFromSection, TWhereSection, TGroupSection, TOrderSection: специализированные коллекции.
+- TRequestItem: базовый элемент коллекции с Enabled и Union; поля fC/f10/f1C пока не интерпретированы.
+- TPrmRequestItem: наследник с TParams и переопределённым SetText.
+- TSelectItem: Origin, Alias, Size, Title, ExprOrg, IsExpr, DataType, DisplayMode, ConvertCurrency, UseInTempTableResult.
+- TFromItem: Updates, Alias, MasterTable, MasterFields, JoinExpr, JoinOperator, IgnoreMask, JoinHint, DataSubSetCode, TableHint.
+- TWhereItem: Group, Origin, IsHaving.
+- TOrderItem: Desc.
+- TGroupItem: Origin.
+
+Это инвентарь полей классов по декомпилированным объявлениям, а не утверждение, что каждое поле сериализуется в каждом REQ. Для точного mapper-а нужно отдельно сопоставить опубликованные свойства с реальными потоками TPF0.
+
 ## SQL-компиляция
 
 В MyMed имеется отдельное исследование TDBRequest compiler: docs/reverse-engineering/41-request-sql-compiler.md. В нём зафиксировано:
