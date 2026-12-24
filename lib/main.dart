@@ -3,16 +3,32 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
 
-void main(List<String> args) {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(MedialogPdfCreatorApp(startupOptions: StartupOptions.parse(args)));
+  final options = StartupOptions.parse(args);
+  if (options.source != null && options.outputPath?.isNotEmpty == true) {
+    try {
+      final result = await TemplateRenderService(
+        configDirectory: options.configDirectory,
+      ).render(source: options.source!, outputPath: options.outputPath!);
+      stdout.writeln('PDF_CREATED=${result.outputPath}');
+      await stdout.flush();
+      exit(0);
+    } on Object catch (error) {
+      stderr.writeln('PDF generation failed: $error');
+      await stderr.flush();
+      exit(1);
+    }
+  }
+  runApp(MedialogPdfCreatorApp(startupOptions: options));
 }
 
 class StartupOptions {
   const StartupOptions({this.source, this.outputPath, this.configDirectory});
 
   final DocumentSourceRef? source;
-  final String? outputPath;\n  final String? configDirectory;
+  final String? outputPath;
+  final String? configDirectory;
 
   factory StartupOptions.parse(List<String> args) {
     final values = <String, String>{};
@@ -39,7 +55,8 @@ class StartupOptions {
 
     return StartupOptions(
       source: source,
-      outputPath: values['output'],\n      configDirectory: values['config-dir'],
+      outputPath: values['output'],
+      configDirectory: values['config-dir'],
     );
   }
 }
