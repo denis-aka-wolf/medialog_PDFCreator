@@ -32,7 +32,15 @@
 
 ## Статус
 
-Проект только создан. Ни один формат пока не заявлен как реализованный, а визуальная эквивалентность не подтверждена. Первые этапы: зафиксировать архитектуру, восстановить формат статического запроса на реальном примере и построить end-to-end эталонный тест.
+Реализованы bounds-checked binary cursor, разбор внешней оболочки TDBREQUEST и generic Delphi TPF0 reader. Команда `inspect --input <file.req>` выводит JSON-структуру запроса/ресурса. Для настоящих REQ/R1 fixtures подготовлены тесты, но они пока не запускались: Dart SDK отсутствует в текущей рабочей среде. DAT исследован на уровне вызовов LoadFromFile/SaveToFile и первичного заголовка; его декодер не реализован. PDF renderer и визуальная эквивалентность не реализованы.
+
+## CLI (текущий статус)
+
+```bash
+dart run bin/medialog_pdf_creator.dart inspect --input path/to/query.req
+```
+
+Команда `inspect` поддерживает REQ и R<ID> с оболочкой TDBREQUEST и выводит JSON. Команды `render` и `batch` пока не создают PDF.
 
 ## План документации
 
@@ -42,6 +50,8 @@
 - [Требования к golden fixtures](fixtures/README.md)
 - [Шаблон manifest](fixtures/manifest.template.yaml)
 - [Форматы и состояние исследования](docs/formats/status.md)
+- [Спецификация статических запросов](docs/formats/static-request.md)
+- [Исследование ClientDataSet DAT](docs/formats/client-dataset-dat.md)
 - [Решения по архитектуре](docs/adr/)
 
 ## Требования к контрольному образцу
