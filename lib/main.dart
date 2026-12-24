@@ -156,7 +156,6 @@ class _HomePageState extends State<HomePage> {
   final _pathController = TextEditingController();
   bool _busy = false;
   String? _installDirectory;
-  String? _dbAccessFile;
   String _configStatus = 'Проверка конфигурации…';
   bool _configBusy = false;
   String _status = 'Ожидание файла';
@@ -175,7 +174,6 @@ class _HomePageState extends State<HomePage> {
     try {
       final preferences = await SharedPreferences.getInstance();
       final savedInstall = preferences.getString('install_directory');
-      final savedDbAccess = preferences.getString('dbaccess_file');
       String? install;
       if (widget.startupOptions.configDirectory?.isNotEmpty == true &&
           await File(p.join(widget.startupOptions.configDirectory!, 'AUTOMEDI.VER')).exists()) {
@@ -190,13 +188,6 @@ class _HomePageState extends State<HomePage> {
             install = candidate;
             break;
           }
-        }
-      }
-      String? dbAccess = savedDbAccess;
-      if (dbAccess == null || !await File(dbAccess).exists()) {
-        for (final root in [if (install != null) install, Directory.current.path, p.dirname(Directory.current.path)]) {
-          final candidate = p.join(root, 'dbaccess.ini');
-          if (await File(candidate).exists()) { dbAccess = candidate; break; }
         }
       }
       if (install != null) await preferences.setString('install_directory', install);
@@ -215,8 +206,7 @@ class _HomePageState extends State<HomePage> {
 
   String _configurationSummary() {
     if (_installDirectory == null) return 'Каталог приложения не выбран';
-    if (_dbAccessFile == null) return 'AUTOMEDI.VER найден, dbaccess.ini не подключён';
-    return 'Оба файла выбраны';
+    return 'AUTOMEDI.VER найден';
   }
 
   Future<void> _promptForInstallDirectory() async {
@@ -252,30 +242,6 @@ class _HomePageState extends State<HomePage> {
       if (dbAccess != null) await preferences.setString('dbaccess_file', dbAccess);
     }
     if (mounted) setState(() { _installDirectory = selected; _dbAccessFile = dbAccess; _configStatus = _configurationSummary(); });
-  }
-
-  Future<void> _chooseDbAccessFile() async {
-    final result = await FilePicker.platform.pickFiles(
-      dialogTitle: 'Подключить внешний dbaccess.ini', type: FileType.custom,
-      allowedExtensions: ['ini'],
-      initialDirectory: _dbAccessFile == null ? _installDirectory : p.dirname(_dbAccessFile!),
-      withData: false,
-    );
-    final selected = result?.files.single.path;
-    if (selected == null) return;
-    if (p.basename(selected).toLowerCase() != 'dbaccess.ini') {
-      if (mounted) setState(() => _configStatus = 'Выберите именно файл dbaccess.ini');
-      return;
-    }
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString('dbaccess_file', selected);
-    if (mounted) setState(() { _dbAccessFile = selected; _configStatus = _configurationSummary(); });
-  }
-
-  Future<void> _disconnectDbAccessFile() async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.remove('dbaccess_file');
-    if (mounted) setState(() { _dbAccessFile = null; _configStatus = _configurationSummary(); });
   }
 
   @override
@@ -484,18 +450,12 @@ class _HomePageState extends State<HomePage> {
     width: double.infinity, padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(color: const Color(0xFFF5F7FA), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE0E6EE))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [const Icon(Icons.settings_ethernet, size: 20), const SizedBox(width: 8), Expanded(child: Text('Подключение к базе', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))), if (_configBusy) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))]),
+      Row(children: [const Icon(Icons.folder_open, size: 20), const SizedBox(width: 8), Expanded(child: Text('Каталог конфигурации', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))), if (_configBusy) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))]),
       const SizedBox(height: 6), Text(_configStatus, style: const TextStyle(color: Colors.blueGrey, fontSize: 12)),
       const SizedBox(height: 12), const Text('Каталог с AUTOMEDI.VER', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
       const SizedBox(height: 3), SelectableText(_installDirectory ?? 'Не выбран', style: const TextStyle(fontSize: 12)),
       Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: _configBusy ? null : _chooseInstallDirectory, icon: const Icon(Icons.folder_open, size: 18), label: Text(_installDirectory == null ? 'Выбрать каталог' : 'Изменить каталог'))),
-      const Divider(height: 16), const Text('Файл подключения dbaccess.ini', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-      const SizedBox(height: 3), SelectableText(_dbAccessFile ?? 'Не подключён', style: const TextStyle(fontSize: 12)),
-      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-        if (_dbAccessFile != null) TextButton(onPressed: _disconnectDbAccessFile, child: const Text('Отключить')),
-        TextButton.icon(onPressed: _configBusy ? null : _chooseDbAccessFile, icon: const Icon(Icons.attach_file, size: 18), label: Text(_dbAccessFile == null ? 'Подключить файл' : 'Заменить файл')),
-      ]),
-      const Text('Оба пути сохраняются на этом компьютере. Пароль не отображается в интерфейсе.', style: TextStyle(color: Colors.blueGrey, fontSize: 11)),
+      const Text('Параметры SQL-сервера читаются из AUTOMEDI.VER. Отдельный dbaccess.ini не обязателен.', style: TextStyle(color: Colors.blueGrey, fontSize: 11)),
     ]),
   );
 
