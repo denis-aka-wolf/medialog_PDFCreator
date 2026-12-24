@@ -5,27 +5,6 @@ import 'package:medialog_pdf_creator/src/formats/tdb_request_envelope.dart';
 import 'package:test/test.dart';
 
 void main() {
-  List<int> makeEnvelope(List<int> payload, {int? declaredLength}) {
-    return <int>[
-      0xff, 0x0a, 0x00,
-      ...ascii.encode('TDBREQUEST'),
-      0x00,
-      0x30, 0x10,
-      ...(declaredLength ?? payload.length)
-          .toUnsigned(32)
-          .toRadixString(16)
-          .padLeft(8, '0')
-          .replaceAllMapped(
-            RegExp(r'..'),
-            (match) => match.group(0)!,
-          )
-          .isEmpty
-          ? <int>[]
-          : <int>[],
-      ...payload,
-    ];
-  }
-
   List<int> envelope(List<int> payload, {int? declaredLength}) {
     final length = declaredLength ?? payload.length;
     return <int>[
