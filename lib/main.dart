@@ -50,9 +50,10 @@ Future<void> main(List<String> args) async {
       if (options.outputPath?.trim().isNotEmpty != true) {
         throw const FormatException('Missing required --output <file.pdf>.');
       }
+      final preferences = await SharedPreferences.getInstance();
       final result = await TemplateRenderService(
-        configDirectory: options.configDirectory,
-        dbAccessFile: options.dbAccessFile,
+        configDirectory: options.configDirectory ?? preferences.getString('install_directory'),
+        dbAccessFile: options.dbAccessFile ?? preferences.getString('dbaccess_file'),
       ).render(source: options.source!, outputPath: options.outputPath!);
       await writeLog('SUCCESS: PDF_CREATED=${result.outputPath}; pages=${result.pageCount}');
       try {
