@@ -56,6 +56,35 @@ DatabaseName=CLINIC
       expect(config.password, 'system');
     });
 
+
+    test('resolves Medialog AUTOMEDI.INI to a sibling BaseFiles directory', () async {
+      final root = await Directory.systemTemp.createTemp('medialog-layout-');
+      addTearDown(() => root.delete(recursive: true));
+      final medialog = Directory('${root.path}/Medialog');
+      final baseFiles = Directory('${root.path}/BaseFiles');
+      await medialog.create();
+      await baseFiles.create();
+      await File('${medialog.path}/AUTOMEDI.INI').writeAsString('''
+[Database]
+Working=${baseFiles.path}
+''');
+      await File('${baseFiles.path}/AUTOMEDI.VER').writeAsString('''
+[DBKERNEL]
+ServerName=SQLHOST
+DatabaseName=CLINIC
+''');
+      final appDir = Directory('${medialog.path}/modules/medialog_PDFCreator');
+      await appDir.create(recursive: true);
+      final config = await MedialogInstallConfig.discover(
+        workingDirectory: appDir.path,
+        executableDirectory: appDir.path,
+        environment: const {},
+      );
+      expect(config.medialogDirectory, medialog.path);
+      expect(config.baseFilesDirectory, baseFiles.path);
+      expect(config.installDirectory, baseFiles.path);
+    });
+
     test('rejects missing server and database settings', () async {
       final directory = await Directory.systemTemp.createTemp('medialog-config-empty-');
       addTearDown(() => directory.delete(recursive: true));
