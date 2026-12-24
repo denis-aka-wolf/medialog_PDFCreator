@@ -29,13 +29,13 @@ abstract class RenderElement {
 /// Text positioned in the document's top-left coordinate system.
 class RenderText extends RenderElement {
   const RenderText({
-    required super.bounds,
+    required RectPoints bounds,
     required this.text,
     this.fontSize = 10,
     this.color = 0xFF000000,
     this.bold = false,
     this.alignment = RenderTextAlignment.left,
-  });
+  }) : super(bounds);
 
   final String text;
   final double fontSize;
@@ -50,11 +50,11 @@ enum RenderTextAlignment { left, center, right }
 /// Filled and/or outlined rectangle.
 class RenderRectangle extends RenderElement {
   const RenderRectangle({
-    required super.bounds,
+    required RectPoints bounds,
     this.fillColor,
     this.borderColor,
     this.borderWidth = 0,
-  });
+  }) : super(bounds);
 
   /// ARGB color. Null means transparent.
   final int? fillColor;
