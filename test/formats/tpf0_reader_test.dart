@@ -5,7 +5,7 @@ import 'package:medialog_pdf_creator/src/formats/tpf0_reader.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('decodes the authentic sample-request.req Delphi stream', () {
+  test('decodes the sample request stream', () {
     final encoded = File('test/fixtures/sample-request.req.base64')
         .readAsStringSync()
         .replaceAll(RegExp(r'\s'), '');
@@ -35,7 +35,7 @@ void main() {
     expect(where.items.first['IsHaving'], false);
   });
 
-  test('decodes the authentic sample-resource.r1 resource stream', () {
+  test('decodes the sample resource stream', () {
     final encoded = File('test/fixtures/sample-resource.r1.base64')
         .readAsStringSync()
         .replaceAll(RegExp(r'\s'), '');
