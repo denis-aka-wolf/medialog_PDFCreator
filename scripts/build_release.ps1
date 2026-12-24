@@ -79,6 +79,7 @@ if (Test-Path $destination) {
     throw ('Output already exists: ' + $destination)
 }
 
+$windows = Join-Path $root 'windows'
 $reuseExistingBuild = Test-Path $destination
 if ($reuseExistingBuild) {
     Write-Host ('==> Verify existing release output: ' + $destination) -ForegroundColor Cyan
@@ -91,7 +92,6 @@ if ($reuseExistingBuild) {
     Write-Host 'Existing release output is valid. Continuing with version bump and Git publication.' -ForegroundColor Green
 }
 else {
-    $windows = Join-Path $root 'windows'
     if (-not (Test-Path $windows)) {
         $temp = Join-Path ([IO.Path]::GetTempPath()) ('medialog_runner_' + [guid]::NewGuid().ToString('N'))
         try {
