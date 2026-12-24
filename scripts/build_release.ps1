@@ -72,7 +72,22 @@ if (-not (Test-Path $windows)) {
 }
 
 Invoke-Checked 'flutter' @('pub','get') 'Resolve dependencies'
-if (-not $SkipAnalyze) { Invoke-Checked 'flutter' @('analyze') 'Run analyzer' }
+if (-not $SkipAnalyze) {
+    Write-Host ([Environment]::NewLine + '==> Run analyzer') -ForegroundColor Cyan
+    $analyzerOutput = @(& flutter analyze 2>&1)
+    $analyzerExitCode = $LASTEXITCODE
+    $analyzerText = ($analyzerOutput | ForEach-Object { $_.ToString() }) -join [Environment]::NewLine
+    $analyzerOutput | ForEach-Object { Write-Host $_ }
+
+    # Flutter analyzer may return a non-zero exit code for informational lints.
+    # Errors and warnings are blocking; info-level notices are not.
+    if ($analyzerText -match '(?m)\\s-\\s(error|warning)\\s-') {
+        throw 'Run analyzer reported errors or warnings. No version bump or Git publish was performed.'
+    }
+    if ($analyzerExitCode -ne 0 -and $analyzerText -notmatch '(?m)\\s-\\sinfo\\s-') {
+        throw ("Run analyzer failed with exit code " + $analyzerExitCode + ". No version bump or Git publish was performed.")
+    }
+}
 if (-not $SkipTests) { Invoke-Checked 'flutter' @('test') 'Run tests' }
 Invoke-Checked 'flutter' @('build','windows','--release','--build-dir',$build,'--no-pub') 'Build Windows Release'
 
