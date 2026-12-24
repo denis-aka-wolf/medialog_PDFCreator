@@ -229,7 +229,7 @@ Future<Map<String, Map<String, String>>> _readIni(String path) async {
   source = source.replaceFirst('\uFEFF', '');
   final result = <String, Map<String, String>>{};
   var section = '';
-  for (final rawLine in source.split(RegExp(r'\\r?\\n'))) {
+  for (final rawLine in source.split(RegExp(r'\r?\n'))) {
     final line = rawLine.trim();
     if (line.isEmpty || line.startsWith(';') || line.startsWith('#')) continue;
     if (line.startsWith('[') && line.endsWith(']')) {
