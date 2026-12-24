@@ -197,6 +197,9 @@ String _safePowerShellError(String stderr) {
 const String _queryScript = r'''
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[Console]::InputEncoding = $utf8
+[Console]::OutputEncoding = $utf8
 $payloadText = [Console]::In.ReadToEnd()
 $payload = ConvertFrom-Json -InputObject $payloadText
 $builder = New-Object -TypeName System.Data.SqlClient.SqlConnectionStringBuilder
