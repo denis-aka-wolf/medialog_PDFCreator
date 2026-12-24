@@ -5,16 +5,13 @@ import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
 
 void main() {
   group('MedialogInstallConfig', () {
-    test('reads server, database and SQL credentials from installation INI', () async {
+    test('reads server, database and SQL credentials from AUTOMEDI.VER', () async {
       final directory = await Directory.systemTemp.createTemp('medialog-config-');
       addTearDown(() => directory.delete(recursive: true));
       await File('${directory.path}/AUTOMEDI.VER').writeAsString('''
 [DBKERNEL]
 ServerName=SQLHOST\\MED
 DatabaseName=CLINIC
-''');
-      await File('${directory.path}/dbaccess.ini').writeAsString('''
-[DBKERNEL]
 LOGIN=report_user
 PASSWORD=not-a-real-password
 UseRichLetters=1
