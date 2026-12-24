@@ -42,7 +42,9 @@ Required materials: REQ, DAT and related resources; parameter values; source lay
 - [x] Implement static RTF → PDF conversion through Microsoft Word.
 - [ ] Verify connection/config discovery and template lookup against a real installation.
 - [x] Select RTF as the first supported template family.
+- [ ] Determine and implement the record-context contract for `TABLENAME`, `LOC_REQ_ID` and `MOTCONSU_FLDR_TYPES_ID`.
 - [ ] Implement dynamic `##Field##` workers and expression evaluation.
+- [ ] Implement separate header/footer resource resolution.
 - [ ] Implement HED parsing.
 - [ ] Implement a minimal parser for that format.
 - [ ] Create a document intermediate representation preserving geometry, styles, fonts, expressions and page breaks.
