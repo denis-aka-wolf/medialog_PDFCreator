@@ -79,92 +79,105 @@ if (Test-Path $destination) {
     throw ('Output already exists: ' + $destination)
 }
 
-$windows = Join-Path $root 'windows'
-if (-not (Test-Path $windows)) {
-    $temp = Join-Path ([IO.Path]::GetTempPath()) ('medialog_runner_' + [guid]::NewGuid().ToString('N'))
-    try {
-        Invoke-Checked 'flutter' @('create', '--platforms=windows', '--project-name', 'medialog_pdf_creator', $temp) 'Generate temporary Windows runner'
-        Copy-Item -LiteralPath (Join-Path $temp 'windows') -Destination $windows -Recurse
-    }
-    finally {
-        if (Test-Path $temp) {
-            Remove-Item -LiteralPath $temp -Recurse -Force
+$reuseExistingBuild = Test-Path $destination
+if ($reuseExistingBuild) {
+    Write-Host ('==> Verify existing release output: ' + $destination) -ForegroundColor Cyan
+    $existingExe = Join-Path $destination 'medialog_pdf_creator.exe'
+    $existingDll = Join-Path $destination 'flutter_windows.dll'
+    $existingAssets = Join-Path $destination 'data\flutter_assets'
+    if (-not (Test-Path $existingExe -PathType Leaf)) { throw 'Existing output is missing medialog_pdf_creator.exe.' }
+    if (-not (Test-Path $existingDll -PathType Leaf)) { throw 'Existing output is missing flutter_windows.dll.' }
+    if (-not (Test-Path $existingAssets -PathType Container)) { throw 'Existing output is missing data\flutter_assets.' }
+    Write-Host 'Existing release output is valid. Continuing with version bump and Git publication.' -ForegroundColor Green
+}
+else {
+    $windows = Join-Path $root 'windows'
+    if (-not (Test-Path $windows)) {
+        $temp = Join-Path ([IO.Path]::GetTempPath()) ('medialog_runner_' + [guid]::NewGuid().ToString('N'))
+        try {
+            Invoke-Checked 'flutter' @('create', '--platforms=windows', '--project-name', 'medialog_pdf_creator', $temp) 'Generate temporary Windows runner'
+            Copy-Item -LiteralPath (Join-Path $temp 'windows') -Destination $windows -Recurse
+        }
+        finally {
+            if (Test-Path $temp) {
+                Remove-Item -LiteralPath $temp -Recurse -Force
+            }
         }
     }
-}
-
-Invoke-Checked 'flutter' @('clean') 'Clean previous build artifacts'
-Invoke-Checked 'flutter' @('pub', 'get') 'Resolve dependencies'
-
-if (-not $SkipAnalyze) {
-    Write-Host ([Environment]::NewLine + '==> Run analyzer') -ForegroundColor Cyan
-    $previousPreference = $ErrorActionPreference
+    
+    Invoke-Checked 'flutter' @('clean') 'Clean previous build artifacts'
+    Invoke-Checked 'flutter' @('pub', 'get') 'Resolve dependencies'
+    
+    if (-not $SkipAnalyze) {
+        Write-Host ([Environment]::NewLine + '==> Run analyzer') -ForegroundColor Cyan
+        $previousPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $analyzerOutput = @(& flutter analyze 2>&1)
+            $analyzerExitCode = $LASTEXITCODE
+        }
+        finally {
+            $ErrorActionPreference = $previousPreference
+        }
+        $analyzerText = ($analyzerOutput | ForEach-Object { $_.ToString() }) -join [Environment]::NewLine
+        $analyzerOutput | ForEach-Object { Write-Host $_ }
+    
+        if ($analyzerText -match '(?m)^\s*(error|warning)\s-') {
+            throw 'Run analyzer reported errors or warnings. No version bump or Git publish was performed.'
+        }
+        if ($analyzerExitCode -ne 0 -and $analyzerText -notmatch '(?m)^\s*info\s-') {
+            throw ('Run analyzer failed with exit code ' + $analyzerExitCode + '. No version bump or Git publish was performed.')
+        }
+    }
+    
+    if (-not $SkipTests) {
+        Invoke-Checked 'flutter' @('test') 'Run tests'
+    }
+    
+    # Flutter build windows does not accept --build-dir.
+    Invoke-Checked 'flutter' @('build', 'windows', '--release', '--no-pub') 'Build Windows Release'
+    
+    $release = Join-Path $build 'windows\x64\runner\Release'
+    if (-not (Test-Path $release)) {
+        $release = Join-Path $build 'windows\runner\Release'
+    }
+    if (-not (Test-Path $release)) {
+        throw ('Release output directory was not found under ' + $build)
+    }
+    
+    $expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
+    $runtimeDll = Join-Path $release 'flutter_windows.dll'
+    $flutterAssets = Join-Path $release 'data\flutter_assets'
+    if (-not (Test-Path $expectedExe -PathType Leaf)) {
+        throw ('Expected executable was not produced: ' + $expectedExe)
+    }
+    if (-not (Test-Path $runtimeDll -PathType Leaf)) {
+        throw 'Release output is missing flutter_windows.dll.'
+    }
+    if (-not (Test-Path $flutterAssets -PathType Container)) {
+        throw 'Release output is missing data\flutter_assets.'
+    }
+    
+    New-Item -ItemType Directory -Force -Path $staging | Out-Null
     try {
-        $ErrorActionPreference = 'Continue'
-        $analyzerOutput = @(& flutter analyze 2>&1)
-        $analyzerExitCode = $LASTEXITCODE
+        Get-ChildItem -LiteralPath $release -Force | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination $staging -Recurse -Force
+        }
+        if (-not (Test-Path (Join-Path $staging 'medialog_pdf_creator.exe') -PathType Leaf)) {
+            throw 'Executable copy verification failed.'
+        }
+        if (-not (Test-Path (Join-Path $staging 'flutter_windows.dll') -PathType Leaf)) {
+            throw 'Runtime DLL copy verification failed.'
+        }
+        if (-not (Test-Path (Join-Path $staging 'data\flutter_assets') -PathType Container)) {
+            throw 'Flutter assets copy verification failed.'
+        }
+        Move-Item -LiteralPath $staging -Destination $destination
     }
     finally {
-        $ErrorActionPreference = $previousPreference
-    }
-    $analyzerText = ($analyzerOutput | ForEach-Object { $_.ToString() }) -join [Environment]::NewLine
-    $analyzerOutput | ForEach-Object { Write-Host $_ }
-
-    if ($analyzerText -match '(?m)^\s*(error|warning)\s-') {
-        throw 'Run analyzer reported errors or warnings. No version bump or Git publish was performed.'
-    }
-    if ($analyzerExitCode -ne 0 -and $analyzerText -notmatch '(?m)^\s*info\s-') {
-        throw ('Run analyzer failed with exit code ' + $analyzerExitCode + '. No version bump or Git publish was performed.')
-    }
-}
-
-if (-not $SkipTests) {
-    Invoke-Checked 'flutter' @('test') 'Run tests'
-}
-
-# Flutter build windows does not accept --build-dir.
-Invoke-Checked 'flutter' @('build', 'windows', '--release', '--no-pub') 'Build Windows Release'
-
-$release = Join-Path $build 'windows\x64\runner\Release'
-if (-not (Test-Path $release)) {
-    $release = Join-Path $build 'windows\runner\Release'
-}
-if (-not (Test-Path $release)) {
-    throw ('Release output directory was not found under ' + $build)
-}
-
-$expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
-$runtimeDll = Join-Path $release 'flutter_windows.dll'
-$flutterAssets = Join-Path $release 'data\flutter_assets'
-if (-not (Test-Path $expectedExe -PathType Leaf)) {
-    throw ('Expected executable was not produced: ' + $expectedExe)
-}
-if (-not (Test-Path $runtimeDll -PathType Leaf)) {
-    throw 'Release output is missing flutter_windows.dll.'
-}
-if (-not (Test-Path $flutterAssets -PathType Container)) {
-    throw 'Release output is missing data\flutter_assets.'
-}
-
-New-Item -ItemType Directory -Force -Path $staging | Out-Null
-try {
-    Get-ChildItem -LiteralPath $release -Force | ForEach-Object {
-        Copy-Item -LiteralPath $_.FullName -Destination $staging -Recurse -Force
-    }
-    if (-not (Test-Path (Join-Path $staging 'medialog_pdf_creator.exe') -PathType Leaf)) {
-        throw 'Executable copy verification failed.'
-    }
-    if (-not (Test-Path (Join-Path $staging 'flutter_windows.dll') -PathType Leaf)) {
-        throw 'Runtime DLL copy verification failed.'
-    }
-    if (-not (Test-Path (Join-Path $staging 'data\flutter_assets') -PathType Container)) {
-        throw 'Flutter assets copy verification failed.'
-    }
-    Move-Item -LiteralPath $staging -Destination $destination
-}
-finally {
-    if (Test-Path $staging) {
-        Remove-Item -LiteralPath $staging -Recurse -Force
+        if (Test-Path $staging) {
+            Remove-Item -LiteralPath $staging -Recurse -Force
+        }
     }
 }
 
@@ -178,7 +191,14 @@ Write-Host ('Build ' + $current + ' complete: ' + $destination) -ForegroundColor
 
 if (-not $SkipGit) {
     if (-not (Test-Path $testFile)) {
-        Invoke-Checked 'git' @('add', '-u', '--', 'test/widget_test.dart') 'Stage removal of incompatible default test'
+        $trackedTest = @(& git ls-files --error-unmatch -- 'test/widget_test.dart' 2>$null)
+        $trackedTestExitCode = $LASTEXITCODE
+        if ($trackedTestExitCode -eq 0 -and $trackedTest.Count -gt 0) {
+            Invoke-Checked 'git' @('add', '-u', '--', 'test/widget_test.dart') 'Stage removal of incompatible default test'
+        }
+        else {
+            Write-Host 'The incompatible default test is not tracked by Git; no removal needs staging.' -ForegroundColor DarkGray
+        }
     }
     Invoke-Checked 'git' @('add', 'pubspec.yaml') 'Stage version change'
 
