@@ -71,7 +71,7 @@ class SqlServerBridge {
     final stderr = await stderrFuture;
     if (exitCode != 0) {
       final safeError = stderr.replaceAll(
-        RegExp(r'(password\\s*[:=]\\s*)[^\\s;]+', caseSensitive: false),
+        RegExp(r'(password\s*[:=]\s*)[^\s;]+', caseSensitive: false),
         r'$1[redacted]',
       );
       throw StateError(safeError.trim().isEmpty
