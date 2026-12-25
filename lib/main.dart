@@ -227,7 +227,7 @@ class _HomePageState extends State<HomePage> {
         _medialogDirectory = config.medialogDirectory;
         _configStatus = _configurationSummary();
         if (config.server.isEmpty || config.database.isEmpty) {
-          _connectionStatus = 'Не удалось прочитать ServerName/DatabaseName из AUTOMEDI.VER. Укажи их вручную.';
+          _connectionStatus = 'Не удалось прочитать ServerName/DatabaseName из AUTOMEDI.VER [DBKERNEL]. Проверь файл и каталог BaseFiles.';
         }
       });
     } catch (error) {
@@ -315,7 +315,7 @@ class _HomePageState extends State<HomePage> {
     try {
       final protected = _integratedSecurity
           ? ''
-          : await const DatabaseConnectionService().protectPassword(_passwordController.text);
+          : await (const DatabaseConnectionService()).protectPassword(_passwordController.text);
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString('db_user', user);
       await preferences.setString('db_password_protected', protected);
