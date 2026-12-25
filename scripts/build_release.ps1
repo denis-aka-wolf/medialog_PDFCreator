@@ -110,6 +110,7 @@ else {
     
     Invoke-Checked 'flutter' @('clean') 'Clean previous build artifacts'
     Invoke-Checked 'flutter' @('pub', 'get') 'Resolve dependencies'
+    Invoke-Checked 'dotnet' @('publish', (Join-Path $root 'tools\\sql_server_bridge\\PdfCreator.SqlBridge.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true') 'Build bundled SQL Server bridge'
     
     if (-not $SkipAnalyze) {
         Write-Host ([Environment]::NewLine + '==> Run analyzer') -ForegroundColor Cyan
@@ -148,13 +149,13 @@ else {
         throw ('Release output directory was not found under ' + $build)
     }
 
-    # windows/runner/CMakeLists.txt publishes the bridge beside the app for every
-    # configuration, including Debug (flutter run) and Release.
-    $bridgeExe = Join-Path $release 'PdfCreator.SqlBridge.exe'
+    # Place the self-contained bridge beside the Flutter executable in the same release bundle.
+    $bridgeExe = Join-Path $root 'tools\\sql_server_bridge\\bin\\Release\\net10.0-windows\\win-x64\\publish\\PdfCreator.SqlBridge.exe'
     if (-not (Test-Path $bridgeExe -PathType Leaf)) {
-        throw 'SQL Server bridge executable is missing from the Windows Release output. Check the .NET SDK and the CMake post-build step.'
+        throw ('SQL Server bridge publish output is missing: ' + $bridgeExe)
     }
-    
+    Copy-Item -LiteralPath $bridgeExe -Destination (Join-Path $release 'PdfCreator.SqlBridge.exe') -Force
+
     $expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
     $runtimeDll = Join-Path $release 'flutter_windows.dll'
     $flutterAssets = Join-Path $release 'data\flutter_assets'
