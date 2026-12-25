@@ -101,7 +101,7 @@ try {
     }
     final process = await Process.start(
       'powershell.exe',
-      const [
+      [
         '-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
         '-ExecutionPolicy', 'Bypass', '-Command', script,
       ],
@@ -109,8 +109,6 @@ try {
     );
     final stdoutFuture = process.stdout.transform(utf8.decoder).join();
     final stderrFuture = process.stderr.transform(utf8.decoder).join();
-    process.stdin.write(script);
-    process.stdin.write('\n');
     process.stdin.write(input);
     await process.stdin.close();
     final exitCode = await process.exitCode.timeout(
