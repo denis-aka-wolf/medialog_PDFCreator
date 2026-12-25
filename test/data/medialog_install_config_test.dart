@@ -6,7 +6,7 @@ import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
 
 void main() {
   group('MedialogInstallConfig', () {
-    test('reads server, database and SQL credentials from AUTOMEDI.VER', () async {
+    test('reads server and database from AUTOMEDI.VER without importing credentials', () async {
       final directory = await Directory.systemTemp.createTemp('medialog-config-');
       addTearDown(() => directory.delete(recursive: true));
       await File('${directory.path}/AUTOMEDI.VER').writeAsString('''
@@ -26,8 +26,8 @@ UseRichLetters=1
 
       expect(config.server, r'SQLHOST\MED');
       expect(config.database, 'CLINIC');
-      expect(config.user, 'report_user');
-      expect(config.password, 'not-a-real-password');
+      expect(config.user, isEmpty);
+      expect(config.password, isEmpty);
       expect(config.integratedSecurity, isFalse);
       expect(config.useRichLetters, isTrue);
       expect(config.toString(), isNot(contains('not-a-real-password')));
@@ -50,8 +50,8 @@ DatabaseName=CLINIC
       expect(config.installDirectory, install.path);
       expect(config.server, 'SQLHOST');
       expect(config.database, 'CLINIC');
-      expect(config.user, 'sa');
-      expect(config.password, 'system');
+      expect(config.user, isEmpty);
+      expect(config.password, isEmpty);
     });
 
 
