@@ -170,13 +170,8 @@ class MedialogInstallConfig {
         ? overrideDatabase!.trim() : first(verKernel, ['DatabaseName']);
     final user = '';
     final password = '';
-    final integratedValue = first(
-      verKernel,
-      ['Integrated Security', 'Trusted_Connection'],
-    ).toLowerCase();
-    final integratedSecurity = overrideIntegratedSecurity ??
-        (integratedValue == 'true' || integratedValue == 'yes' ||
-            integratedValue == 'sspi' || integratedValue == '1');
+    // Authentication mode and credentials belong to this application's settings.
+    final integratedSecurity = overrideIntegratedSecurity ?? false;
 
     if (server.isEmpty || database.isEmpty) {
       throw const MedialogConfigurationException(
@@ -186,9 +181,6 @@ class MedialogInstallConfig {
 
     final effectiveUser = overrideUser ?? user;
     final effectivePassword = overridePassword ?? password;
-    if (!integratedSecurity && effectiveUser.trim().isEmpty) {
-      // Credentials are supplied by the application's connection settings.
-    }
     final richValue = first(verKernel, ['UseRichLetters']);
     final useRichLetters = richValue.isEmpty
         ? null
