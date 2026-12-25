@@ -13,6 +13,11 @@ class TemplateRenderService {
     this.medialogDirectory,
     this.baseFilesDirectory,
     this.dbAccessFile,
+    this.connectionServer,
+    this.connectionDatabase,
+    this.connectionUser,
+    this.connectionPassword,
+    this.integratedSecurity,
     this.templateLoader = const TemplateSourceLoader(),
     this.rtfConverter = const RtfPdfConverter(),
   });
@@ -21,6 +26,11 @@ class TemplateRenderService {
   final String? medialogDirectory;
   final String? baseFilesDirectory;
   final String? dbAccessFile;
+  final String? connectionServer;
+  final String? connectionDatabase;
+  final String? connectionUser;
+  final String? connectionPassword;
+  final bool? integratedSecurity;
   final TemplateSourceLoader templateLoader;
   final RtfPdfConverter rtfConverter;
 
@@ -43,6 +53,11 @@ class TemplateRenderService {
       explicitMedialogDirectory: medialogDirectory,
       explicitBaseFilesDirectory: baseFilesDirectory,
       explicitDbAccessFile: dbAccessFile,
+      overrideServer: connectionServer,
+      overrideDatabase: connectionDatabase,
+      overrideUser: connectionUser,
+      overridePassword: connectionPassword,
+      overrideIntegratedSecurity: integratedSecurity,
     );
     final template = await templateLoader.load(
       templateId: source.id,
