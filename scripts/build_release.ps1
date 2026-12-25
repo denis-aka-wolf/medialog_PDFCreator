@@ -149,7 +149,10 @@ else {
     }
 
     $bridgeProject = Join-Path $root 'tools\sql_server_bridge\PdfCreator.SqlBridge.csproj'
-    Invoke-Checked 'dotnet' @('publish', $bridgeProject, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-o', $release) 'Build Microsoft.Data.SqlClient bridge'
+    Invoke-Checked 'dotnet' @('publish', $bridgeProject, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true') 'Build Microsoft.Data.SqlClient bridge'
+    $bridgeExe = Join-Path $root 'tools\sql_server_bridge\bin\Release\net10.0-windows\win-x64\publish\PdfCreator.SqlBridge.exe'
+    if (-not (Test-Path $bridgeExe -PathType Leaf)) { throw 'SQL Server bridge executable was not produced.' }
+    Copy-Item -LiteralPath $bridgeExe -Destination (Join-Path $release 'PdfCreator.SqlBridge.exe') -Force
     
     $expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
     $runtimeDll = Join-Path $release 'flutter_windows.dll'
