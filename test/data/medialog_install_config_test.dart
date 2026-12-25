@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
 
@@ -77,9 +78,9 @@ DatabaseName=CLINIC
         executableDirectory: appDir.path,
         environment: const {},
       );
-      expect(config.medialogDirectory, medialog.path);
-      expect(config.baseFilesDirectory, baseFiles.path);
-      expect(config.installDirectory, baseFiles.path);
+      expect(p.equals(config.medialogDirectory!, medialog.path), isTrue);
+      expect(p.equals(config.baseFilesDirectory!, baseFiles.path), isTrue);
+      expect(p.equals(config.installDirectory, baseFiles.path), isTrue);
     });
 
     test('rejects missing server and database settings', () async {
