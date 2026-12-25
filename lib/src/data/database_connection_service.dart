@@ -140,7 +140,7 @@ try {
   }
 
   String _sanitize(String value) => value
-      .replaceAll(RegExp(r'(?i)(password\s*=\s*)[^;\s]+'), r'$1[скрыто]')
+      .replaceAll(RegExp(r'(password\s*=\s*)[^;\s]+', caseSensitive: false), r'$1[скрыто]')
       .trim();
 }
 
