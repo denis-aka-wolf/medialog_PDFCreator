@@ -60,8 +60,6 @@ Future<void> main(List<String> args) async {
         medialogDirectory: options.medialogDirectory ?? preferences.getString('medialog_directory'),
         baseFilesDirectory: options.baseFilesDirectory ?? preferences.getString('basefiles_directory'),
         dbAccessFile: options.dbAccessFile ?? preferences.getString('dbaccess_file'),
-        connectionServer: preferences.getString('db_server'),
-        connectionDatabase: preferences.getString('db_database'),
         connectionUser: preferences.getString('db_user'),
         connectionPassword: savedPassword,
         integratedSecurity: preferences.getBool('db_integrated_security') ?? false,
@@ -206,8 +204,8 @@ class _HomePageState extends State<HomePage> {
             preferences.getString('install_directory'),
         allowMissingConnectionSettings: true,
       );
-      _serverController.text = preferences.getString('db_server') ?? config.server;
-      _databaseController.text = preferences.getString('db_database') ?? config.database;
+      _serverController.text = config.server;
+      _databaseController.text = config.database;
       _userController.text = preferences.getString('db_user') ?? '';
       _integratedSecurity = preferences.getBool('db_integrated_security') ?? false;
       try {
@@ -315,8 +313,6 @@ class _HomePageState extends State<HomePage> {
     try {
       final protected = await const DatabaseConnectionService().protectPassword(_passwordController.text);
       final preferences = await SharedPreferences.getInstance();
-      await preferences.setString('db_server', server);
-      await preferences.setString('db_database', database);
       await preferences.setString('db_user', user);
       await preferences.setString('db_password_protected', protected);
       await preferences.setBool('db_integrated_security', _integratedSecurity);
@@ -572,7 +568,7 @@ class _HomePageState extends State<HomePage> {
       const SizedBox(height: 12),
       TextField(controller: _serverController, decoration: const InputDecoration(labelText: 'SQL Server', hintText: r'SERVER\\INSTANCE')),
       const SizedBox(height: 10),
-      TextField(controller: _databaseController, decoration: const InputDecoration(labelText: 'Имя базы данных')),
+      TextField(controller: _databaseController, readOnly: true, decoration: const InputDecoration(labelText: 'Имя базы данных из AUTOMEDI.VER')),
       const SizedBox(height: 8),
       SwitchListTile.adaptive(contentPadding: EdgeInsets.zero, title: const Text('Windows-аутентификация'), value: _integratedSecurity, onChanged: (value) => setState(() => _integratedSecurity = value)),
       if (!_integratedSecurity) ...[
