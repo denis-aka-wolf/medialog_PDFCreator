@@ -210,9 +210,14 @@ class _HomePageState extends State<HomePage> {
       _databaseController.text = preferences.getString('db_database') ?? config.database;
       _userController.text = preferences.getString('db_user') ?? '';
       _integratedSecurity = preferences.getBool('db_integrated_security') ?? false;
-      _passwordController.text = await const DatabaseConnectionService().unprotectPassword(
-        preferences.getString('db_password_protected') ?? '',
-      );
+      try {
+        _passwordController.text = await const DatabaseConnectionService().unprotectPassword(
+          preferences.getString('db_password_protected') ?? '',
+        );
+      } catch (_) {
+        _passwordController.clear();
+        _connectionStatus = 'Сохранённый пароль нельзя расшифровать под этой учётной записью Windows. Введи пароль заново.';
+      }
       await preferences.setString('basefiles_directory', config.baseFilesDirectory!);
       await preferences.setString('install_directory', config.baseFilesDirectory!);
       if (config.medialogDirectory != null) {
