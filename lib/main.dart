@@ -311,7 +311,9 @@ class _HomePageState extends State<HomePage> {
       return;
     }
     try {
-      final protected = await const DatabaseConnectionService().protectPassword(_passwordController.text);
+      final protected = _integratedSecurity
+          ? ''
+          : await const DatabaseConnectionService().protectPassword(_passwordController.text);
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString('db_user', user);
       await preferences.setString('db_password_protected', protected);
