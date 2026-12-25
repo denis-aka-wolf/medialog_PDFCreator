@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -582,7 +584,35 @@ class _HomePageState extends State<HomePage> {
         TextField(controller: _passwordController, obscureText: !_showPassword, decoration: InputDecoration(labelText: 'Пароль SQL Server', prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(tooltip: _showPassword ? 'Скрыть пароль' : 'Показать пароль', onPressed: () => setState(() => _showPassword = !_showPassword), icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility)))),
       ],
       const SizedBox(height: 8),
-      Text(_connectionStatus, style: TextStyle(fontSize: 12, color: _connectionStatus.startsWith('Ошибка') ? Theme.of(context).colorScheme.error : Colors.blueGrey)),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: SelectableText(
+              _connectionStatus,
+              style: TextStyle(
+                fontSize: 12,
+                color: _connectionStatus.startsWith('Ошибка')
+                    ? Theme.of(context).colorScheme.error
+                    : Colors.blueGrey,
+              ),
+            ),
+          ),
+          if (_connectionStatus.startsWith('Ошибка'))
+            IconButton(
+              tooltip: 'Копировать текст ошибки',
+              visualDensity: VisualDensity.compact,
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: _connectionStatus));
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Текст ошибки скопирован')),
+                );
+              },
+              icon: const Icon(Icons.copy_outlined, size: 18),
+            ),
+        ],
+      ),
       const SizedBox(height: 10),
       Row(children: [
         Expanded(child: OutlinedButton.icon(onPressed: _connectionBusy ? null : _saveConnectionSettings, icon: const Icon(Icons.save_outlined), label: const Text('Сохранить'))),
