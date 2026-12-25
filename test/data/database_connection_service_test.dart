@@ -18,6 +18,19 @@ void main() {
       );
     });
 
+    test('requires a password for SQL authentication', () async {
+      await expectLater(
+        service.testConnection(
+          server: 'SQLHOST',
+          database: 'CLINIC',
+          integratedSecurity: false,
+          user: 'user',
+          password: '',
+        ),
+        throwsA(isA<DatabaseConnectionException>()),
+      );
+    });
+
     test('requires a login for SQL authentication', () async {
       await expectLater(
         service.testConnection(
