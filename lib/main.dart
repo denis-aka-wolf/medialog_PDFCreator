@@ -209,7 +209,7 @@ class _HomePageState extends State<HomePage> {
       _userController.text = preferences.getString('db_user') ?? '';
       _integratedSecurity = preferences.getBool('db_integrated_security') ?? false;
       try {
-        _passwordController.text = await const DatabaseConnectionService().unprotectPassword(
+        _passwordController.text = await (const DatabaseConnectionService()).unprotectPassword(
           preferences.getString('db_password_protected') ?? '',
         );
       } catch (_) {
