@@ -48,6 +48,12 @@ class TemplateSourceLoader {
       throw ArgumentError.value(templateId, 'templateId', 'Must be positive.');
     }
 
+    if (!config.integratedSecurity && config.user.trim().isEmpty) {
+      throw const TemplateLoadException(
+        'SQL login is not configured. Open Database connection settings, enter the SQL Server login and password, and save the settings.',
+      );
+    }
+
     final payload = <String, Object?>{
       'server': config.server,
       'database': config.database,
