@@ -55,6 +55,21 @@ DatabaseName=CLINIC
     });
 
 
+    test('can discover installation paths while server and database are entered in the app', () async {
+      final directory = await Directory.systemTemp.createTemp('medialog-config-no-sql-');
+      addTearDown(() => directory.delete(recursive: true));
+      await File('${directory.path}/AUTOMEDI.VER').writeAsString('[DBKERNEL]\\n');
+      final config = await MedialogInstallConfig.discover(
+        explicitDirectory: directory.path,
+        environment: const {},
+        workingDirectory: directory.path,
+        allowMissingConnectionSettings: true,
+      );
+      expect(config.installDirectory, directory.path);
+      expect(config.server, isEmpty);
+      expect(config.database, isEmpty);
+    });
+
     test('uses application-supplied SQL credentials without reading them from AUTOMEDI.VER', () async {
       final directory = await Directory.systemTemp.createTemp('medialog-config-override-');
       addTearDown(() => directory.delete(recursive: true));
