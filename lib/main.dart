@@ -223,6 +223,9 @@ class _HomePageState extends State<HomePage> {
         _installDirectory = config.baseFilesDirectory;
         _medialogDirectory = config.medialogDirectory;
         _configStatus = _configurationSummary();
+        if (config.server.isEmpty || config.database.isEmpty) {
+          _connectionStatus = 'Не удалось прочитать ServerName/DatabaseName из AUTOMEDI.VER. Укажи их вручную.';
+        }
       });
     } catch (error) {
       if (mounted) {
