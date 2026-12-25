@@ -79,15 +79,15 @@ $utf8 = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false
 [Console]::OutputEncoding = $utf8
 $payload = ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
 $builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-$builder.DataSource = [string]$payload.server
-$builder.InitialCatalog = [string]$payload.database
-$builder.ApplicationName = 'PDF document renderer'
-$builder.ConnectTimeout = 10
+$builder['Data Source'] = [string]$payload.server
+$builder['Initial Catalog'] = [string]$payload.database
+$builder['Application Name'] = 'PDF document renderer'
+$builder['Connect Timeout'] = 10
 if ([bool]$payload.integratedSecurity) {
-  $builder.IntegratedSecurity = $true
+  $builder['Integrated Security'] = $true
 } else {
-  $builder.UserID = [string]$payload.user
-  $builder.Password = [string]$payload.password
+  $builder['User ID'] = [string]$payload.user
+  $builder['Password'] = [string]$payload.password
 }
 $connection = New-Object System.Data.SqlClient.SqlConnection -ArgumentList $builder.ConnectionString
 try {
