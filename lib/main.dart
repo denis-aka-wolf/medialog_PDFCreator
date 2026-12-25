@@ -51,11 +51,20 @@ Future<void> main(List<String> args) async {
         throw const FormatException('Missing required --output <file.pdf>.');
       }
       final preferences = await SharedPreferences.getInstance();
+      const connectionService = DatabaseConnectionService();
+      final savedPassword = await connectionService.unprotectPassword(
+        preferences.getString('db_password_protected') ?? '',
+      );
       final result = await TemplateRenderService(
         configDirectory: options.configDirectory ?? preferences.getString('install_directory'),
         medialogDirectory: options.medialogDirectory ?? preferences.getString('medialog_directory'),
         baseFilesDirectory: options.baseFilesDirectory ?? preferences.getString('basefiles_directory'),
         dbAccessFile: options.dbAccessFile ?? preferences.getString('dbaccess_file'),
+        connectionServer: preferences.getString('db_server'),
+        connectionDatabase: preferences.getString('db_database'),
+        connectionUser: preferences.getString('db_user'),
+        connectionPassword: savedPassword,
+        integratedSecurity: preferences.getBool('db_integrated_security') ?? false,
       ).render(source: options.source!, outputPath: options.outputPath!);
       await writeLog('SUCCESS: PDF_CREATED=${result.outputPath}; pages=${result.pageCount}');
       try {
@@ -160,6 +169,14 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final _pathController = TextEditingController();
+  final _serverController = TextEditingController();
+  final _databaseController = TextEditingController();
+  final _userController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _showPassword = false;
+  bool _integratedSecurity = false;
+  bool _connectionBusy = false;
+  String _connectionStatus = 'Параметры подключения не проверены';
   bool _busy = false;
   String? _installDirectory;
   String? _medialogDirectory;
@@ -187,6 +204,13 @@ class _HomePageState extends State<HomePage> {
             widget.startupOptions.configDirectory ??
             preferences.getString('basefiles_directory') ??
             preferences.getString('install_directory'),
+      );
+      _serverController.text = preferences.getString('db_server') ?? config.server;
+      _databaseController.text = preferences.getString('db_database') ?? config.database;
+      _userController.text = preferences.getString('db_user') ?? '';
+      _integratedSecurity = preferences.getBool('db_integrated_security') ?? false;
+      _passwordController.text = await const DatabaseConnectionService().unprotectPassword(
+        preferences.getString('db_password_protected') ?? '',
       );
       await preferences.setString('basefiles_directory', config.baseFilesDirectory!);
       await preferences.setString('install_directory', config.baseFilesDirectory!);
@@ -263,9 +287,58 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _saveConnectionSettings() async {
+    final server = _serverController.text.trim();
+    final database = _databaseController.text.trim();
+    final user = _userController.text.trim();
+    if (server.isEmpty || database.isEmpty) {
+      setState(() => _connectionStatus = 'Укажи сервер и имя базы данных.');
+      return;
+    }
+    if (!_integratedSecurity && user.isEmpty) {
+      setState(() => _connectionStatus = 'Укажи логин SQL Server.');
+      return;
+    }
+    try {
+      final protected = await const DatabaseConnectionService().protectPassword(_passwordController.text);
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('db_server', server);
+      await preferences.setString('db_database', database);
+      await preferences.setString('db_user', user);
+      await preferences.setString('db_password_protected', protected);
+      await preferences.setBool('db_integrated_security', _integratedSecurity);
+      if (mounted) setState(() => _connectionStatus = 'Настройки сохранены. Пароль защищён средствами Windows DPAPI.');
+    } catch (error) {
+      if (mounted) setState(() => _connectionStatus = 'Не удалось сохранить настройки: $error');
+    }
+  }
+
+  Future<void> _testDatabaseConnection() async {
+    setState(() { _connectionBusy = true; _connectionStatus = 'Проверка подключения к SQL Server…'; });
+    try {
+      await const DatabaseConnectionService().testConnection(
+        server: _serverController.text,
+        database: _databaseController.text,
+        integratedSecurity: _integratedSecurity,
+        user: _userController.text,
+        password: _passwordController.text,
+      );
+      await _saveConnectionSettings();
+      if (mounted) setState(() => _connectionStatus = 'Подключение успешно. Сервер: ${_serverController.text.trim()}, база: ${_databaseController.text.trim()}.');
+    } catch (error) {
+      if (mounted) setState(() => _connectionStatus = 'Ошибка подключения: $error');
+    } finally {
+      if (mounted) setState(() => _connectionBusy = false);
+    }
+  }
+
   @override
   void dispose() {
     _pathController.dispose();
+    _serverController.dispose();
+    _databaseController.dispose();
+    _userController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -478,7 +551,32 @@ class _HomePageState extends State<HomePage> {
       const SizedBox(height: 3), const Text('BaseFiles / AUTOMEDI.VER', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
       SelectableText(_installDirectory ?? 'Не выбран', style: const TextStyle(fontSize: 12)),
       Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: _configBusy ? null : _chooseInstallDirectory, icon: const Icon(Icons.folder_open, size: 18), label: Text(_installDirectory == null ? 'Выбрать BaseFiles' : 'Изменить BaseFiles'))),
-      const Text('Параметры SQL-сервера читаются из AUTOMEDI.VER. Отдельный dbaccess.ini не обязателен.', style: TextStyle(color: Colors.blueGrey, fontSize: 11)),
+      const Divider(height: 28),
+      Text('Подключение к базе данных', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 6),
+      const Text('Сервер и база загружаются из AUTOMEDI.VER. Логин и пароль задаются здесь.', style: TextStyle(color: Colors.blueGrey, fontSize: 11)),
+      const SizedBox(height: 12),
+      TextField(controller: _serverController, decoration: const InputDecoration(labelText: 'SQL Server', hintText: r'SERVER\\INSTANCE')),
+      const SizedBox(height: 10),
+      TextField(controller: _databaseController, decoration: const InputDecoration(labelText: 'Имя базы данных')),
+      const SizedBox(height: 8),
+      SwitchListTile.adaptive(contentPadding: EdgeInsets.zero, title: const Text('Windows-аутентификация'), value: _integratedSecurity, onChanged: (value) => setState(() => _integratedSecurity = value)),
+      if (!_integratedSecurity) ...[
+        const SizedBox(height: 6),
+        TextField(controller: _userController, decoration: const InputDecoration(labelText: 'Логин SQL Server', prefixIcon: Icon(Icons.person_outline))),
+        const SizedBox(height: 10),
+        TextField(controller: _passwordController, obscureText: !_showPassword, decoration: InputDecoration(labelText: 'Пароль SQL Server', prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(tooltip: _showPassword ? 'Скрыть пароль' : 'Показать пароль', onPressed: () => setState(() => _showPassword = !_showPassword), icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility)))),
+      ],
+      const SizedBox(height: 8),
+      Text(_connectionStatus, style: TextStyle(fontSize: 12, color: _connectionStatus.startsWith('Ошибка') ? Theme.of(context).colorScheme.error : Colors.blueGrey)),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: OutlinedButton.icon(onPressed: _connectionBusy ? null : _saveConnectionSettings, icon: const Icon(Icons.save_outlined), label: const Text('Сохранить'))),
+        const SizedBox(width: 8),
+        Expanded(child: FilledButton.icon(onPressed: _connectionBusy ? null : _testDatabaseConnection, icon: _connectionBusy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.wifi_tethering), label: const Text('Проверить'))),
+      ]),
+      const SizedBox(height: 6),
+      const Text('Пароль хранится в зашифрованном виде средствами Windows DPAPI и доступен только текущей учётной записи Windows.', style: TextStyle(color: Colors.blueGrey, fontSize: 10)),
     ]),
   );
 
