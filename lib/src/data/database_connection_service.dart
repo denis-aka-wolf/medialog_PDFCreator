@@ -59,6 +59,11 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
         'Для SQL-аутентификации необходимо указать логин.',
       );
     }
+    if (!integratedSecurity && password.isEmpty) {
+      throw const DatabaseConnectionException(
+        'Для SQL-аутентификации необходимо указать пароль.',
+      );
+    }
     final payload = jsonEncode({
       'server': server.trim(),
       'database': database.trim(),
