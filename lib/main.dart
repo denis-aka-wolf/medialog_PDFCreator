@@ -303,6 +303,10 @@ class _HomePageState extends State<HomePage> {
       setState(() => _connectionStatus = 'Укажи логин SQL Server.');
       return;
     }
+    if (!_integratedSecurity && _passwordController.text.isEmpty) {
+      setState(() => _connectionStatus = 'Укажи пароль SQL Server.');
+      return;
+    }
     try {
       final protected = await const DatabaseConnectionService().protectPassword(_passwordController.text);
       final preferences = await SharedPreferences.getInstance();
