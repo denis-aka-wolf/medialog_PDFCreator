@@ -15,6 +15,7 @@ class MedialogInstallConfig {
     required this.useRichLetters,
     this.medialogDirectory,
     this.baseFilesDirectory,
+    this.dbAccessFile,
   });
 
   /// Kept for compatibility: this is the BaseFiles directory.
