@@ -13,6 +13,9 @@ class DatabaseConnectionService {
     }
     final result = await _powershell(r'''
 $ErrorActionPreference = 'Stop'
+$utf8 = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false
+[Console]::InputEncoding = $utf8
+[Console]::OutputEncoding = $utf8
 $plain = [Console]::In.ReadToEnd()
 $secure = ConvertTo-SecureString -String $plain -AsPlainText -Force
 $secure | ConvertFrom-SecureString
@@ -29,6 +32,9 @@ $secure | ConvertFrom-SecureString
     }
     return _powershell(r'''
 $ErrorActionPreference = 'Stop'
+$utf8 = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false
+[Console]::InputEncoding = $utf8
+[Console]::OutputEncoding = $utf8
 $encrypted = [Console]::In.ReadToEnd().Trim()
 $secure = ConvertTo-SecureString -String $encrypted
 $plain = [System.Net.NetworkCredential]::new('', $secure).Password
@@ -63,6 +69,9 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
     final result = await _powershell(r'''
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+$utf8 = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false
+[Console]::InputEncoding = $utf8
+[Console]::OutputEncoding = $utf8
 $payload = ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
 $builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
 $builder.DataSource = [string]$payload.server
