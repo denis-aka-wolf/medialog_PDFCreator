@@ -55,6 +55,31 @@ DatabaseName=CLINIC
     });
 
 
+    test('uses application-supplied SQL credentials without reading them from AUTOMEDI.VER', () async {
+      final directory = await Directory.systemTemp.createTemp('medialog-config-override-');
+      addTearDown(() => directory.delete(recursive: true));
+      await File('${directory.path}/AUTOMEDI.VER').writeAsString('''
+[DBKERNEL]
+ServerName=FILESERVER
+DatabaseName=FILEDB
+LOGIN=ignored_user
+PASSWORD=ignored_password
+''');
+      final config = await MedialogInstallConfig.discover(
+        explicitDirectory: directory.path,
+        environment: const {},
+        workingDirectory: directory.path,
+        overrideUser: 'app_user',
+        overridePassword: 'app_password',
+        overrideIntegratedSecurity: false,
+      );
+      expect(config.server, 'FILESERVER');
+      expect(config.database, 'FILEDB');
+      expect(config.user, 'app_user');
+      expect(config.password, 'app_password');
+      expect(config.integratedSecurity, isFalse);
+    });
+
     test('resolves Medialog AUTOMEDI.INI to a sibling BaseFiles directory', () async {
       final root = await Directory.systemTemp.createTemp('medialog-layout-');
       addTearDown(() => root.delete(recursive: true));
