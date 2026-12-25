@@ -10,6 +10,11 @@ internal static class Program
 
     private static async Task<int> Main()
     {
+        // SQL Server errors may contain localized Windows text. Keep both redirected
+        // output streams deterministic so the Dart UTF-8 decoders never receive OEM bytes.
+        Console.InputEncoding = new System.Text.UTF8Encoding(false);
+        Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+
         try
         {
             var input = await Console.In.ReadToEndAsync();
