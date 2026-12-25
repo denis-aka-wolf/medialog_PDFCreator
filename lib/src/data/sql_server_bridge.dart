@@ -91,21 +91,46 @@ class SqlServerBridge {
       final file = File(override.trim());
       if (await file.exists()) return file;
     }
-    final appDir = File(Platform.resolvedExecutable).parent;
-    final bundled = File(p.join(appDir.path, 'PdfCreator.SqlBridge.exe'));
+
+    // Release layout: the bridge is copied beside the Flutter executable.
+    final appDirectory = File(Platform.resolvedExecutable).parent;
+    final bundled = File(p.join(appDirectory.path, 'PdfCreator.SqlBridge.exe'));
     if (await bundled.exists()) return bundled;
-    final dev = File(p.join(
-      Directory.current.path,
-      'tools',
-      'sql_server_bridge',
-      'bin',
-      'Release',
-      'net10.0-windows',
-      'win-x64',
-      'publish',
-      'PdfCreator.SqlBridge.exe',
-    ));
-    if (await dev.exists()) return dev;
+
+    // Development layout: flutter run keeps the bridge in the project's
+    // deterministic dotnet publish directory. Search the working directory
+    // and executable ancestors so IDE launch working-directory choices do not
+    // affect bridge loading.
+    final roots = <String>{};
+    var directory = Directory.current.absolute;
+    for (var depth = 0; depth < 8; depth++) {
+      roots.add(directory.path);
+      final parent = directory.parent;
+      if (parent.path == directory.path) break;
+      directory = parent;
+    }
+    directory = appDirectory.absolute;
+    for (var depth = 0; depth < 8; depth++) {
+      roots.add(directory.path);
+      final parent = directory.parent;
+      if (parent.path == directory.path) break;
+      directory = parent;
+    }
+
+    for (final root in roots) {
+      final candidate = File(p.join(
+        root,
+        'tools',
+        'sql_server_bridge',
+        'bin',
+        'Release',
+        'net10.0-windows',
+        'win-x64',
+        'publish',
+        'PdfCreator.SqlBridge.exe',
+      ));
+      if (await candidate.exists()) return candidate;
+    }
     return null;
   }
 }
