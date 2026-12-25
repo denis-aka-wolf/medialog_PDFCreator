@@ -38,3 +38,24 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+
+# Build the SQL Server bridge as part of every Windows application build.
+# This keeps both Flutter Debug runs and Release packages self-contained.
+find_program(DOTNET_EXECUTABLE dotnet)
+if(NOT DOTNET_EXECUTABLE)
+  message(FATAL_ERROR ".NET SDK is required to build PdfCreator.SqlBridge.")
+endif()
+
+set(SQL_BRIDGE_PROJECT "${CMAKE_SOURCE_DIR}/../tools/sql_server_bridge/PdfCreator.SqlBridge.csproj")
+set(SQL_BRIDGE_OUTPUT "$<TARGET_FILE_DIR:${BINARY_NAME}>")
+
+add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
+  COMMAND "${DOTNET_EXECUTABLE}" publish "${SQL_BRIDGE_PROJECT}"
+    --configuration "$<CONFIG>"
+    --runtime win-x64
+    --self-contained true
+    --output "${SQL_BRIDGE_OUTPUT}"
+  COMMENT "Publishing SQL Server bridge beside the application"
+  VERBATIM
+)
