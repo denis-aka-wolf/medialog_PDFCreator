@@ -38,6 +38,11 @@ class MedialogInstallConfig {
     Map<String, String>? environment,
     String? workingDirectory,
     String? executableDirectory,
+    String? overrideServer,
+    String? overrideDatabase,
+    String? overrideUser,
+    String? overridePassword,
+    bool? overrideIntegratedSecurity,
   }) async {
     final env = environment ?? Platform.environment;
     String norm(String value) => p.normalize(p.absolute(value.trim()));
@@ -159,18 +164,19 @@ class MedialogInstallConfig {
       return '';
     }
 
-    final server = first(verKernel, ['ServerName']);
-    final database = first(verKernel, ['DatabaseName']);
-    final user = first(verKernel, ['LOGIN', 'USER NAME', 'UserName']);
-    final password = first(verKernel, ['PASSWORD']);
+    final server = (overrideServer?.trim().isNotEmpty == true)
+        ? overrideServer!.trim() : first(verKernel, ['ServerName']);
+    final database = (overrideDatabase?.trim().isNotEmpty == true)
+        ? overrideDatabase!.trim() : first(verKernel, ['DatabaseName']);
+    final user = '';
+    final password = '';
     final integratedValue = first(
       verKernel,
       ['Integrated Security', 'Trusted_Connection'],
     ).toLowerCase();
-    final integratedSecurity = integratedValue == 'true' ||
-        integratedValue == 'yes' ||
-        integratedValue == 'sspi' ||
-        integratedValue == '1';
+    final integratedSecurity = overrideIntegratedSecurity ??
+        (integratedValue == 'true' || integratedValue == 'yes' ||
+            integratedValue == 'sspi' || integratedValue == '1');
 
     if (server.isEmpty || database.isEmpty) {
       throw const MedialogConfigurationException(
@@ -178,10 +184,11 @@ class MedialogInstallConfig {
       );
     }
 
-    // Legacy defaults found in the inspected client code. These are not
-    // proof that the credentials are valid for a particular installation.
-    final effectiveUser = integratedSecurity ? user : (user.isEmpty ? 'sa' : user);
-    final effectivePassword = integratedSecurity ? password : (password.isEmpty ? 'system' : password);
+    final effectiveUser = overrideUser ?? user;
+    final effectivePassword = overridePassword ?? password;
+    if (!integratedSecurity && effectiveUser.trim().isEmpty) {
+      // Credentials are supplied by the application's connection settings.
+    }
     final richValue = first(verKernel, ['UseRichLetters']);
     final useRichLetters = richValue.isEmpty
         ? null
