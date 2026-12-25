@@ -204,6 +204,7 @@ class _HomePageState extends State<HomePage> {
             widget.startupOptions.configDirectory ??
             preferences.getString('basefiles_directory') ??
             preferences.getString('install_directory'),
+        allowMissingConnectionSettings: true,
       );
       _serverController.text = preferences.getString('db_server') ?? config.server;
       _databaseController.text = preferences.getString('db_database') ?? config.database;
