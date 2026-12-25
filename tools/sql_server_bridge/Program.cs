@@ -1,0 +1,123 @@
+using System.Text.Json;
+using Microsoft.Data.SqlClient;
+
+internal static class Program
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    private static async Task<int> Main()
+    {
+        try
+        {
+            var input = await Console.In.ReadToEndAsync();
+            var request = JsonSerializer.Deserialize<Request>(input, JsonOptions)
+                ?? throw new InvalidOperationException("Request payload is empty.");
+            var builder = new SqlConnectionStringBuilder
+            {
+                DataSource = Required(request.Server, "server"),
+                InitialCatalog = Required(request.Database, "database"),
+                ApplicationName = "PDF document renderer",
+                ConnectTimeout = 15,
+                PersistSecurityInfo = false,
+                Encrypt = false,
+                TrustServerCertificate = true
+            };
+
+            if (request.IntegratedSecurity)
+            {
+                builder.IntegratedSecurity = true;
+            }
+            else
+            {
+                builder.IntegratedSecurity = false;
+                builder.UserID = Required(request.User, "user");
+                builder.Password = Required(request.Password, "password");
+            }
+
+            await using var connection = new SqlConnection(builder.ConnectionString);
+            await connection.OpenAsync();
+
+            if (request.Operation == "test")
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandText = "SELECT DB_NAME()";
+                var database = Convert.ToString(await command.ExecuteScalarAsync());
+                Console.Out.Write(JsonSerializer.Serialize(new { ok = true, database }, JsonOptions));
+                return 0;
+            }
+
+            if (request.Operation != "loadTemplate")
+                throw new InvalidOperationException("Unsupported SQL bridge operation.");
+
+            await using var templateCommand = connection.CreateCommand();
+            templateCommand.CommandTimeout = 30;
+            templateCommand.CommandText = @"
+SELECT [TEMPLATE_ID], [Type], [FileName], [Descriptor], [Form], [IS_GROUP],
+       [TABLENAME], [LOC_REQ_ID], [PAGEPRM], [VIRTUAL_DISKS_ID],
+       [MOTCONSU_FLDR_TYPES_ID], [HeadFoot_ID], [PRT_MODE]
+FROM [TEMPLATE]
+WHERE [TEMPLATE_ID] = @templateId;";
+            templateCommand.Parameters.Add("@templateId", System.Data.SqlDbType.Int).Value = request.TemplateId;
+            await using var reader = await templateCommand.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+                throw new InvalidOperationException($"TEMPLATE_ID={request.TemplateId} was not found.");
+
+            var template = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < reader.FieldCount; i++)
+            {
+                var value = reader.GetValue(i);
+                template[reader.GetName(i)] = value is DBNull ? null : value;
+            }
+            await reader.DisposeAsync();
+
+            Dictionary<string, object?>? disk = null;
+            if (template.TryGetValue("VIRTUAL_DISKS_ID", out var diskId) && diskId is not null)
+            {
+                await using var diskCommand = connection.CreateCommand();
+                diskCommand.CommandTimeout = 30;
+                diskCommand.CommandText = @"
+SELECT [VIRTUAL_DISKS_ID], [PHYSICAL_PATH]
+FROM [VIRTUAL_DISKS]
+WHERE [VIRTUAL_DISKS_ID] = @diskId;";
+                diskCommand.Parameters.Add("@diskId", System.Data.SqlDbType.Int).Value = Convert.ToInt32(diskId);
+                await using var diskReader = await diskCommand.ExecuteReaderAsync();
+                if (await diskReader.ReadAsync())
+                {
+                    var path = diskReader.GetValue(1);
+                    disk = new Dictionary<string, object?>
+                    {
+                        ["VIRTUAL_DISKS_ID"] = diskReader.GetValue(0),
+                        ["PHYSICAL_PATH"] = path is DBNull ? null : path
+                    };
+                }
+            }
+
+            Console.Out.Write(JsonSerializer.Serialize(new { ok = true, template, disk }, JsonOptions));
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.Write(error.ToString());
+            return 1;
+        }
+    }
+
+    private static string Required(string? value, string name) =>
+        !string.IsNullOrWhiteSpace(value)
+            ? value.Trim()
+            : throw new InvalidOperationException($"Required field '{name}' is missing.");
+
+    private sealed class Request
+    {
+        public string Operation { get; set; } = "";
+        public string? Server { get; set; }
+        public string? Database { get; set; }
+        public string? User { get; set; }
+        public string? Password { get; set; }
+        public bool IntegratedSecurity { get; set; }
+        public int TemplateId { get; set; }
+    }
+}
