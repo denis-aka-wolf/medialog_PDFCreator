@@ -180,6 +180,9 @@ else {
         if (-not (Test-Path (Join-Path $staging 'flutter_windows.dll') -PathType Leaf)) {
             throw 'Runtime DLL copy verification failed.'
         }
+        if (-not (Test-Path (Join-Path $staging 'PdfCreator.SqlBridge.exe') -PathType Leaf)) {
+            throw 'SQL Server bridge copy verification failed. The release must contain both executables.'
+        }
         if (-not (Test-Path (Join-Path $staging 'data\flutter_assets') -PathType Container)) {
             throw 'Flutter assets copy verification failed.'
         }
