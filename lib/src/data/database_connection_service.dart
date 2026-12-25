@@ -103,7 +103,7 @@ try {
       'powershell.exe',
       const [
         '-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
-        '-ExecutionPolicy', 'Bypass', '-Command', '-',
+        '-ExecutionPolicy', 'Bypass', '-Command', script,
       ],
       runInShell: false,
     );
