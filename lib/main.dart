@@ -287,7 +287,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _saveConnectionSettings() async {
+  Future<void> _saveConnectionSettings({bool propagateError = false}) async {
     final server = _serverController.text.trim();
     final database = _databaseController.text.trim();
     final user = _userController.text.trim();
@@ -310,6 +310,7 @@ class _HomePageState extends State<HomePage> {
       if (mounted) setState(() => _connectionStatus = 'Настройки сохранены. Пароль защищён средствами Windows DPAPI.');
     } catch (error) {
       if (mounted) setState(() => _connectionStatus = 'Не удалось сохранить настройки: $error');
+      if (propagateError) rethrow;
     }
   }
 
@@ -323,7 +324,7 @@ class _HomePageState extends State<HomePage> {
         user: _userController.text,
         password: _passwordController.text,
       );
-      await _saveConnectionSettings();
+      await _saveConnectionSettings(propagateError: true);
       if (mounted) setState(() => _connectionStatus = 'Подключение успешно. Сервер: ${_serverController.text.trim()}, база: ${_databaseController.text.trim()}.');
     } catch (error) {
       if (mounted) setState(() => _connectionStatus = 'Ошибка подключения: $error');
