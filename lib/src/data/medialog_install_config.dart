@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-/// SQL connection settings resolved from AUTOMEDI.VER and its installation.
+/// Installation paths and SQL server/database defaults resolved from AUTOMEDI.VER.
+/// Authentication credentials are supplied by the application.
 class MedialogInstallConfig {
   const MedialogInstallConfig({
     required this.installDirectory,
@@ -43,6 +44,7 @@ class MedialogInstallConfig {
     String? overrideUser,
     String? overridePassword,
     bool? overrideIntegratedSecurity,
+    bool allowMissingConnectionSettings = false,
   }) async {
     final env = environment ?? Platform.environment;
     String norm(String value) => p.normalize(p.absolute(value.trim()));
@@ -173,7 +175,7 @@ class MedialogInstallConfig {
     // Authentication mode and credentials belong to this application's settings.
     final integratedSecurity = overrideIntegratedSecurity ?? false;
 
-    if (server.isEmpty || database.isEmpty) {
+    if (!allowMissingConnectionSettings && (server.isEmpty || database.isEmpty)) {
       throw const MedialogConfigurationException(
         'SQL Server or database name is missing in AUTOMEDI.VER [DBKERNEL].',
       );
