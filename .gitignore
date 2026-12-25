@@ -22,3 +22,7 @@
 # .NET SQL Server bridge build artifacts
 tools/sql_server_bridge/bin/
 tools/sql_server_bridge/obj/
+
+# Flutter-generated plugin metadata (machine-local)
+/.flutter-plugins
+/.flutter-plugins-dependencies
