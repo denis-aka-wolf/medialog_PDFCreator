@@ -110,7 +110,7 @@ else {
     
     Invoke-Checked 'flutter' @('clean') 'Clean previous build artifacts'
     Invoke-Checked 'flutter' @('pub', 'get') 'Resolve dependencies'
-    Invoke-Checked 'dotnet' @('publish', (Join-Path $root 'tools\\sql_server_bridge\\PdfCreator.SqlBridge.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true') 'Build bundled SQL Server bridge'
+    Invoke-Checked 'dotnet' @('publish', (Join-Path $root 'tools\sql_server_bridge\PdfCreator.SqlBridge.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true') 'Build bundled SQL Server bridge'
     
     if (-not $SkipAnalyze) {
         Write-Host ([Environment]::NewLine + '==> Run analyzer') -ForegroundColor Cyan
@@ -150,7 +150,7 @@ else {
     }
 
     # Place the self-contained bridge beside the Flutter executable in the same release bundle.
-    $bridgeExe = Join-Path $root 'tools\\sql_server_bridge\\bin\\Release\\net10.0-windows\\win-x64\\publish\\PdfCreator.SqlBridge.exe'
+    $bridgeExe = Join-Path $root 'tools\sql_server_bridge\bin\Release\net10.0-windows\win-x64\publish\PdfCreator.SqlBridge.exe'
     if (-not (Test-Path $bridgeExe -PathType Leaf)) {
         throw ('SQL Server bridge publish output is missing: ' + $bridgeExe)
     }
