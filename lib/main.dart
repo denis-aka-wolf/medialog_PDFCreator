@@ -272,6 +272,7 @@ class _HomePageState extends State<HomePage> {
         _configStatus = _configurationSummary();
       });
     }
+    if (_medialogDirectory != null) await _initializeConfiguration();
   }
 
   Future<void> _chooseMedialogDirectory() async {
@@ -292,6 +293,7 @@ class _HomePageState extends State<HomePage> {
         _configStatus = _configurationSummary();
       });
     }
+    if (_installDirectory != null) await _initializeConfiguration();
   }
 
   Future<void> _saveConnectionSettings({bool propagateError = false}) async {
