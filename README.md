@@ -34,7 +34,7 @@
 
 ## Запуск приложения
 
-Требуются Flutter SDK и .NET 10 SDK. При запуске через `flutter run -d windows` CMake автоматически публикует `PdfCreator.SqlBridge.exe` рядом с приложением, в том числе для Debug. Из корня проекта выполните:
+Требуются Flutter SDK и .NET 10 SDK. Единая Release-сборка публикует SQL bridge и Flutter-приложение, затем включает оба EXE в один каталог выпуска. Из корня проекта выполните:
 
 ```powershell
 flutter pub get
@@ -51,7 +51,7 @@ flutter run -d windows
 .\scripts\build_release.ps1
 ```
 
-Скрипт проверяет чистоту Git, получает зависимости, запускает `flutter analyze`, `flutter test` и собирает Windows Release. На этапе сборки CMake автоматически публикует рядом с приложением автономный `PdfCreator.SqlBridge.exe` на базе `Microsoft.Data.SqlClient`; тот же механизм работает для Debug при `flutter run -d windows`. Если Windows runner ещё отсутствует, скрипт генерирует его во временном Flutter-проекте и переносит каталог `windows/` в проект.
+Скрипт проверяет чистоту Git, получает зависимости, публикует автономный `PdfCreator.SqlBridge.exe` на базе `Microsoft.Data.SqlClient` командой `dotnet publish`, запускает `flutter analyze` и `flutter test`, собирает Windows Release и копирует bridge непосредственно рядом с EXE приложения. В результате оба компонента входят в один каталог выпуска. Если Windows runner ещё отсутствует, скрипт генерирует его во временном Flutter-проекте и переносит каталог `windows/` в проект. Для отладочного запуска `flutter run -d windows` использует тот же опубликованный bridge из `tools/sql_server_bridge/bin/Release/.../publish`, созданный Release-сборкой.
 
 Готовая папка приложения (EXE вместе с необходимыми DLL и каталогом data) копируется в `out\medialog_pdf_creator_v<версия>\`. Например, для версии `0.1.13` результат будет в `out\medialog_pdf_creator_v0.1.13\`.
 
