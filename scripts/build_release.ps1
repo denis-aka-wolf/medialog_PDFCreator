@@ -44,6 +44,9 @@ if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw 'Git was not found in PATH.'
 }
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+    throw '.NET SDK 10 is required to build the SQL Server bridge.'
+}
 
 $testFile = Join-Path $root 'test\widget_test.dart'
 if (Test-Path $testFile) {
@@ -144,6 +147,9 @@ else {
     if (-not (Test-Path $release)) {
         throw ('Release output directory was not found under ' + $build)
     }
+
+    $bridgeProject = Join-Path $root 'tools\sql_server_bridge\PdfCreator.SqlBridge.csproj'
+    Invoke-Checked 'dotnet' @('publish', $bridgeProject, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-o', $release) 'Build Microsoft.Data.SqlClient bridge'
     
     $expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
     $runtimeDll = Join-Path $release 'flutter_windows.dll'
