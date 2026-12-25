@@ -330,7 +330,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _testDatabaseConnection() async {
     setState(() { _connectionBusy = true; _connectionStatus = 'Проверка подключения к SQL Server…'; });
     try {
-      await const DatabaseConnectionService().testConnection(
+      await (const DatabaseConnectionService()).testConnection(
         server: _serverController.text,
         database: _databaseController.text,
         integratedSecurity: _integratedSecurity,
