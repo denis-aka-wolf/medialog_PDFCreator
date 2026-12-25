@@ -235,10 +235,12 @@ class _HomePageState extends State<HomePage> {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString('basefiles_directory', selected);
     await preferences.setString('install_directory', selected);
-    if (mounted) setState(() {
-      _installDirectory = selected;
-      _configStatus = _configurationSummary();
-    });
+    if (mounted) {
+      setState(() {
+        _installDirectory = selected;
+        _configStatus = _configurationSummary();
+      });
+    }
   }
 
   Future<void> _chooseMedialogDirectory() async {
@@ -253,10 +255,12 @@ class _HomePageState extends State<HomePage> {
     }
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString('medialog_directory', selected);
-    if (mounted) setState(() {
-      _medialogDirectory = selected;
-      _configStatus = _configurationSummary();
-    });
+    if (mounted) {
+      setState(() {
+        _medialogDirectory = selected;
+        _configStatus = _configurationSummary();
+      });
+    }
   }
 
   @override
