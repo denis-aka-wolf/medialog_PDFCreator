@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -41,13 +42,11 @@ class SqlServerBridge {
 
   Future<Map<String, dynamic>> _invoke(Map<String, Object?> request) async {
     if (!Platform.isWindows) {
-      throw const ProcessException('PdfCreator.SqlBridge.exe', [], 'Windows only');
+      throw UnsupportedError('SQL Server bridge is available on Windows only.');
     }
     final executable = await _findExecutable();
     if (executable == null) {
-      throw const ProcessException(
-        'PdfCreator.SqlBridge.exe',
-        [],
+      throw StateError(
         'SQL bridge not found. Build tools/sql_server_bridge/PdfCreator.SqlBridge.csproj.',
       );
     }
