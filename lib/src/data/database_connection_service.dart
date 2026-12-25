@@ -1,5 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'sql_server_bridge.dart';
 
 /// Windows DPAPI-backed credential protection and SQL Server connectivity.
 class DatabaseConnectionService {
@@ -64,45 +65,17 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
         'Для SQL-аутентификации необходимо указать пароль.',
       );
     }
-    final payload = jsonEncode({
-      'server': server.trim(),
-      'database': database.trim(),
-      'integratedSecurity': integratedSecurity,
-      'user': user,
-      'password': password,
-    });
-    final result = await _powershell(r'''
-$ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'
-$utf8 = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false
-[Console]::InputEncoding = $utf8
-[Console]::OutputEncoding = $utf8
-$payload = ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
-$builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-$builder['Data Source'] = [string]$payload.server
-$builder['Initial Catalog'] = [string]$payload.database
-$builder['Application Name'] = 'PDF document renderer'
-$builder['Connect Timeout'] = 10
-if ([bool]$payload.integratedSecurity) {
-  $builder['Integrated Security'] = $true
-} else {
-  $builder['User ID'] = [string]$payload.user
-  $builder['Password'] = [string]$payload.password
-}
-$connection = New-Object System.Data.SqlClient.SqlConnection -ArgumentList $builder.ConnectionString
-try {
-  $connection.Open()
-  $command = $connection.CreateCommand()
-  $command.CommandText = 'SELECT DB_NAME()'
-  $actualDatabase = [string]$command.ExecuteScalar()
-  [Console]::Out.Write(('CONNECTED:' + $connection.DataSource + '|' + $actualDatabase))
-} finally {
-  $connection.Dispose()
-}
-''', payload);
-    if (!result.startsWith('CONNECTED:')) {
+    final result = await const SqlServerBridge().testConnection(
+      server: server.trim(),
+      database: database.trim(),
+      integratedSecurity: integratedSecurity,
+      user: user,
+      password: password,
+    );
+    final actualDatabase = result['database']?.toString() ?? '';
+    if (actualDatabase.toLowerCase() != database.trim().toLowerCase()) {
       throw DatabaseConnectionException(
-        result.trim().isEmpty ? 'SQL Server не подтвердил подключение.' : result.trim(),
+        'SQL Server подключил базу "$actualDatabase" вместо "${database.trim()}".',
       );
     }
   }
