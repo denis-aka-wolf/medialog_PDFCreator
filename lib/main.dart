@@ -568,7 +568,7 @@ class _HomePageState extends State<HomePage> {
       const SizedBox(height: 6),
       const Text('Сервер и база загружаются из AUTOMEDI.VER. Логин и пароль задаются здесь.', style: TextStyle(color: Colors.blueGrey, fontSize: 11)),
       const SizedBox(height: 12),
-      TextField(controller: _serverController, decoration: const InputDecoration(labelText: 'SQL Server', hintText: r'SERVER\\INSTANCE')),
+      TextField(controller: _serverController, readOnly: true, decoration: const InputDecoration(labelText: 'SQL Server из AUTOMEDI.VER', hintText: r'SERVER\\INSTANCE')),
       const SizedBox(height: 10),
       TextField(controller: _databaseController, readOnly: true, decoration: const InputDecoration(labelText: 'Имя базы данных из AUTOMEDI.VER')),
       const SizedBox(height: 8),
