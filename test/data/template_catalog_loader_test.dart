@@ -35,7 +35,7 @@ void main() {
         'PRT_MODE': 1,
         'TABLENAME': 'PATIENTS',
         'LOC_REQ_ID': 0,
-        'MOTCONSU_FLDR_TYPES_ID': 0,
+        'MOTCONSU_FLD_TYPES_ID': 0,
         'VIRTUAL_DISKS_ID': 5,
       });
 
