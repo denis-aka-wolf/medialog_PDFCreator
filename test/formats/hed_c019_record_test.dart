@@ -15,6 +15,15 @@ HedRecord _record(int tag, int wordCount) {
   return HedRecord(id: 0xC019, offset: 0, payload: payload);
 }
 
+HedRecord _recordFromWords(List<int> words) {
+  final payload = Uint8List(words.length * 2);
+  for (var index = 0; index < words.length; index++) {
+    payload[index * 2] = words[index] & 0xFF;
+    payload[index * 2 + 1] = (words[index] >> 8) & 0xFF;
+  }
+  return HedRecord(id: 0xC019, offset: 0, payload: payload);
+}
+
 void main() {
   test('распознаёт пять наблюдавшихся пар маркера C019 и количества WORD', () {
     final cases = [
@@ -80,6 +89,25 @@ void main() {
       expect(previous.id, 0xC040);
       expect(separator.id, 0xC01C);
       expect(following.id, anyOf(0xC042, 0xC002));
+    }
+  });
+
+  test('сохраняет фактические payload варианта 0x0004 из TEM4892', () {
+    const first = [
+      4, 944, 0, 4000, 0, 6, 0, 0, 0, 0, 9,
+      0, 32768, 0, 32768, 7, 1181, 0, 5000, 0, 0,
+    ];
+    const second = [
+      4, 0, 0, 0, 0, 6, 0, 0, 0, 0, 9,
+      0, 32768, 0, 32768, 7, 3661, 0, 15500, 0, 0,
+    ];
+
+    for (final expected in [first, first, second, second]) {
+      final parsed = HedC019Record.fromRecord(_recordFromWords(expected));
+      expect(parsed.variantTag, 4);
+      expect(parsed.words, expected);
+      expect(parsed.rawPayload, hasLength(42));
+      expect(parsed.matchesObservedLayout, isTrue);
     }
   });
 
