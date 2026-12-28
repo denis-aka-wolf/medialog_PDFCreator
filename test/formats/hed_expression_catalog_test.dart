@@ -21,7 +21,7 @@ void main() {
     final first = reader.read(textRecords[0], catalog, sourceName: 'T7593.HED');
     final second = reader.read(textRecords[1], catalog, sourceName: 'T7593.HED');
 
-    expect(first, hasLength(10));
+    expect(first, hasLength(11));
     expect(second, hasLength(3));
     expect(first.every((reference) => reference.catalogIndices.isNotEmpty), isTrue);
     expect(second.every((reference) => reference.catalogIndices.isNotEmpty), isTrue);
