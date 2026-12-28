@@ -155,7 +155,7 @@ else {
         throw ('SQL Server bridge publish output is missing: ' + $bridgeExe)
     }
     Copy-Item -LiteralPath $bridgeExe -Destination (Join-Path $release 'PdfCreator.SqlBridge.exe') -Force
-    Copy-Item -LiteralPath (Join-Path $root 'scripts\\render_pdf.ps1') -Destination (Join-Path $release 'render_pdf.ps1') -Force
+    Copy-Item -LiteralPath (Join-Path $root 'scripts\render_pdf.ps1') -Destination (Join-Path $release 'render_pdf.ps1') -Force
 
     $expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
     $runtimeDll = Join-Path $release 'flutter_windows.dll'
