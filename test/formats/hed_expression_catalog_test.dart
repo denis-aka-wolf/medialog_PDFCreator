@@ -35,10 +35,21 @@ void main() {
       [280, 292, 297, 306, 309],
     );
 
-    final activeC041 = stream.records
+    final c041Records = stream.records
         .where((record) => record.id == 0xC041)
+        .toList();
+    final activeC041 = c041Records
         .map((record) => record.payload[0] | (record.payload[1] << 8))
         .toSet();
+    expect(c041Records, hasLength(44));
+    expect(c041Records.where((record) => record.offset < 75214), hasLength(34));
+    expect(c041Records.where((record) => record.offset >= 75214), hasLength(10));
+    expect(
+      activeC041.every(
+        (index) => catalog.entries.any((entry) => entry.index == index),
+      ),
+      isTrue,
+    );
     expect(activeC041, containsAll([259, 312, 313]));
     expect(activeC041, isNot(contains(274)));
   });
