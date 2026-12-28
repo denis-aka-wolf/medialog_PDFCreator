@@ -63,7 +63,7 @@ Uint8List _c050Payload() {
   header.setUint16(0, 1, Endian.little);
   header.setUint16(2, 9, Endian.little);
   header.setUint16(4, 0x0300, Endian.little);
-  header.setUint32(6, 43, Endian.little);
+  header.setUint32(6, 52, Endian.little);
   header.setUint16(10, 0, Endian.little);
   header.setUint32(12, 35, Endian.little);
   header.setUint16(16, 0, Endian.little);
