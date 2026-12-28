@@ -40,3 +40,4 @@ Tests are prepared but are not marked as passed: Dart SDK execution and analyzer
 - SQL is neither generated nor executed.
 - The \`TEMPLATE\` database record and virtual-disk/resource resolver are not implemented; the source reference contract does not yet load a physical template.
 - Layouts are not interpreted and PDF output is not generated.
+- C050 contains a standard WMF memory metafile after its 40-byte HED prefix: METAHEADER + META_SETWINDOWORG + META_DIBSTRETCHBLT (24-bit BI_RGB DIB, 773 × 679) + META_EOF. The WMF record lengths and image stride validate exactly.
