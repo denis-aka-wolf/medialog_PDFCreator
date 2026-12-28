@@ -95,18 +95,100 @@ class HedGraphicResourceReader {
           ));
         }
       } else {
-        resources.add(HedGraphicResource(
-          recordId: id,
-          firstOffset: first.offset,
-          chunkCount: chunks.length,
-          payload: payload,
-          format: 'Неинтерпретированный ресурс C049',
-        ));
+        try {
+          final bitmap = _inspectC049(payload, stream.sourceName, first.offset);
+          resources.add(HedGraphicResource(
+            recordId: id,
+            firstOffset: first.offset,
+            chunkCount: chunks.length,
+            payload: payload,
+            width: bitmap.width,
+            height: bitmap.height,
+            format: 'DIB 32-bit BI_BITFIELDS (без декодирования)',
+            decodeError:
+                'Заголовок и размер растра проверены. Интерпретация цветовых каналов '
+                'и масок C049 пока не восстановлена, поэтому пиксели не преобразуются.',
+          ));
+        } on BinaryFormatException catch (error) {
+          resources.add(HedGraphicResource(
+            recordId: id,
+            firstOffset: first.offset,
+            chunkCount: chunks.length,
+            payload: payload,
+            format: 'Неизвлечённый ресурс C049',
+            decodeError: error.message,
+          ));
+        }
       }
       index = cursor;
     }
 
     return List.unmodifiable(resources);
+  }
+
+  /// Проверяет наблюдавшуюся структуру C049, не пытаясь угадать маски каналов.
+  ///
+  /// В образце TEM6777.HED после 40-байтового префикса расположен
+  /// 40-байтовый BITMAPINFOHEADER и 32-битный BI_BITFIELDS raster.
+  /// Префикс и пиксели сохраняются без изменений.
+  _DibInfo _inspectC049(
+    Uint8List payload,
+    String sourceName,
+    int recordOffset,
+  ) {
+    const prefixLength = 40;
+    const dibHeaderLength = 40;
+    const dibOffset = prefixLength;
+    if (payload.length < prefixLength + dibHeaderLength) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: recordOffset,
+        message: 'C049 resource is too short for its 40-byte prefix and DIB header',
+      );
+    }
+
+    final headerSize = _u32(payload, dibOffset);
+    final width = _i32(payload, dibOffset + 4);
+    final signedHeight = _i32(payload, dibOffset + 8);
+    final planes = _u16(payload, dibOffset + 12);
+    final bitCount = _u16(payload, dibOffset + 14);
+    final compression = _u32(payload, dibOffset + 16);
+    final imageSize = _u32(payload, dibOffset + 20);
+
+    if (headerSize != dibHeaderLength ||
+        width <= 0 ||
+        signedHeight == 0 ||
+        signedHeight == -0x80000000 ||
+        planes != 1 ||
+        bitCount != 32 ||
+        compression != 3) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: recordOffset + dibOffset,
+        message: 'C049 does not match the observed 40-byte 32-bit BI_BITFIELDS DIB layout',
+      );
+    }
+
+    final height = signedHeight.abs();
+    if (width > 32768 || height > 32768 || width * height > 16777216) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: recordOffset + dibOffset,
+        message: 'C049 DIB dimensions exceed the safe inspection limit',
+      );
+    }
+
+    final pixelLength = width * height * 4;
+    if (imageSize != pixelLength ||
+        prefixLength + dibHeaderLength + pixelLength != payload.length) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: recordOffset + dibOffset + 20,
+        message: 'C049 DIB image size does not match the assembled 32-bit raster',
+      );
+    }
+
+    return _DibInfo(width: width, height: height);
   }
 
   _DecodedDib _decodeC050(Uint8List payload, String sourceName, int recordOffset) {
@@ -298,6 +380,12 @@ class HedGraphicResourceReader {
     final value = _u32(bytes, offset);
     return value >= 0x80000000 ? value - 0x100000000 : value;
   }
+}
+
+class _DibInfo {
+  const _DibInfo({required this.width, required this.height});
+  final int width;
+  final int height;
 }
 
 class _DecodedDib {
