@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:medialog_pdf_creator/src/formats/hed_expression_definitions.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_expression_catalog.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_reader.dart';
+import 'package:medialog_pdf_creator/src/formats/hed_c041_expression_reference.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -19,6 +20,10 @@ void main() {
       expressionCatalog.entries.map((item) => item.index).toSet(),
     );
     expect(catalog.activeIndices, hasLength(44));
+    expect(catalog.references, hasLength(44));
+    expect(catalog.references.every((item) => item.numericParameters.length == 5), isTrue);
+    expect(catalog.references.every((item) => item.markerByte == 1), isTrue);
+    expect(catalog.references.every((item) => item.trailingBytes.isNotEmpty), isTrue);
     expect(catalog.unreferencedDefinitions, hasLength(14));
     expect(catalog.unresolvedActiveIndices, isEmpty);
 
@@ -31,6 +36,32 @@ void main() {
     );
     expect(catalog.definitions.every((item) => item.numericFields.length == 5), isTrue);
     expect(catalog.definitions.every((item) => item.trailingByte == 0), isTrue);
+  });
+
+
+  test('разбирает точные преамбулы C041 и сохраняет хвостовые байты', () {
+    final bytes = File('docs/T7593.HED').readAsBytesSync();
+    final stream = HedReader(bytes, sourceName: 'T7593.HED').read();
+    final references = stream.records
+        .where((record) => record.id == 0xC041)
+        .map((record) => HedC041ExpressionReference.fromRecord(
+              record,
+              sourceName: 'T7593.HED',
+            ))
+        .toList();
+
+    final field = references.singleWhere((item) => item.index == 283);
+    expect(field.numericParameters, [0, 2, 1, 42, 40]);
+    expect(field.markerByte, 1);
+    expect(
+      String.fromCharCodes(field.trailingBytes),
+      '{{R}[T]DATA_FOR_LEGAL_REPRESENT.OTCHESTVO}',
+    );
+
+    final formula = references.singleWhere((item) => item.index == 269);
+    expect(formula.numericParameters, [0, 3, 1, 139, 40]);
+    expect(formula.markerByte, 1);
+    expect(String.fromCharCodes(formula.trailingBytes), startsWith('{=if(isnull('));
   });
 
   test('сохраняет исходные поля одного определения C03E', () {
