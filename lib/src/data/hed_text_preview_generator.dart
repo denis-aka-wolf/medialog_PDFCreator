@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../formats/hed_reader.dart';
+import '../formats/hed_graphic_resources.dart';
 
 /// Создаёт черновой текстовый PDF из подтверждённых текстовых записей HED.
 ///
@@ -18,6 +19,8 @@ class HedTextPreviewGenerator {
     required int templateId,
   }) async {
     final stream = HedReader(bytes, sourceName: 'TEMPLATE:$templateId').read();
+    final graphicResources = const HedGraphicResourceReader().read(stream);
+    final previewableGraphics = graphicResources.where((item) => item.pngBytes != null).toList(growable: false);
     final content = <pw.Widget>[];
     var textRecordCount = 0;
     var expressionCount = 0;
@@ -48,7 +51,7 @@ class HedTextPreviewGenerator {
       }
     }
 
-    if (textRecordCount == 0 && expressionCount == 0) {
+    if (textRecordCount == 0 && expressionCount == 0 && previewableGraphics.isEmpty) {
       throw const FormatException(
         'В HED не найдены текстовые записи C042 или ссылки на поля C041.',
       );
@@ -88,6 +91,28 @@ class HedTextPreviewGenerator {
           ),
         ),
         ...content,
+        if (previewableGraphics.isNotEmpty) ...[
+          pw.SizedBox(height: 18),
+          pw.Text(
+            'Извлечённые графические ресурсы C050',
+            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 8),
+          for (var index = 0; index < previewableGraphics.length; index++) ...[
+            pw.Text(
+              'Ресурс ${index + 1}: ${previewableGraphics[index].width} × ${previewableGraphics[index].height} px '
+              '(${previewableGraphics[index].chunkCount} сегм.)',
+              style: const pw.TextStyle(fontSize: 8),
+            ),
+            pw.SizedBox(height: 4),
+            pw.Image(
+              pw.MemoryImage(previewableGraphics[index].pngBytes!),
+              fit: pw.BoxFit.contain,
+              height: 360,
+            ),
+            pw.SizedBox(height: 16),
+          ],
+        ],
       ],
     ));
 
