@@ -370,6 +370,57 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  Future<void> _chooseInputFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      dialogTitle: 'Выберите файл REQ или DAT',
+      type: FileType.custom,
+      allowedExtensions: const ['req', 'dat', 'r1'],
+      allowMultiple: false,
+      withData: false,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final selectedPath = result.files.single.path;
+    if (selectedPath == null || selectedPath.isEmpty) {
+      if (mounted) {
+        setState(() => _error = 'Не удалось получить путь к выбранному файлу.');
+      }
+      return;
+    }
+    setState(() {
+      _pathController.text = selectedPath;
+      _error = null;
+      _details = {};
+      _runs = [];
+      _status = 'Файл выбран. Выбери тип исследования.';
+    });
+  }
+
+  String _buildResultText() {
+    final output = StringBuffer()..writeln(_status);
+    for (final entry in _details.entries) {
+      output.writeln('${entry.key}: ${entry.value}');
+    }
+    if (_error != null) output.writeln('Ошибка: $_error');
+    if (_runs.isNotEmpty) {
+      output.writeln();
+      output.writeln('Найденные текстовые фрагменты:');
+      for (final run in _runs) {
+        output.writeln('0x${run.offset.toRadixString(16)}: ${run.value}');
+      }
+    }
+    return output.toString().trim();
+  }
+
+  Future<void> _copyResult() async {
+    final text = _buildResultText();
+    if (text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Результат анализа скопирован')),
+    );
+  }
+
   Future<void> _inspectRequest() async {
     await _runInspection(() async {
       final file = File(_pathController.text.trim());
@@ -522,10 +573,15 @@ class _HomePageState extends State<HomePage> {
         TextField(
           controller: _pathController,
           enabled: !_busy,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Путь к файлу',
             hintText: r'C:\Data\query.req',
-            prefixIcon: Icon(Icons.folder_open_outlined),
+            prefixIcon: const Icon(Icons.insert_drive_file_outlined),
+            suffixIcon: IconButton(
+              tooltip: 'Выбрать файл',
+              onPressed: _busy ? null : _chooseInputFile,
+              icon: const Icon(Icons.folder_open_outlined),
+            ),
           ),
           onSubmitted: (_) => _inspectRequest(),
         ),
@@ -667,11 +723,18 @@ class _HomePageState extends State<HomePage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text('Результат анализа', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
-          if (_details.isNotEmpty) IconButton(
-            tooltip: 'Очистить результат',
-            onPressed: () => setState(() { _details = {}; _runs = []; _error = null; _status = 'Ожидание файла'; }),
-            icon: const Icon(Icons.close),
-          ),
+          if (_details.isNotEmpty || _error != null) ...[
+            IconButton(
+              tooltip: 'Копировать весь результат',
+              onPressed: _copyResult,
+              icon: const Icon(Icons.copy_all_outlined),
+            ),
+            IconButton(
+              tooltip: 'Очистить результат',
+              onPressed: () => setState(() { _details = {}; _runs = []; _error = null; _status = 'Ожидание файла'; }),
+              icon: const Icon(Icons.close),
+            ),
+          ],
         ]),
         const SizedBox(height: 8),
         Text(_status, style: TextStyle(color: _error == null ? Colors.blueGrey : Theme.of(context).colorScheme.error)),
