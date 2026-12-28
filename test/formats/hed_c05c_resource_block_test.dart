@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:medialog_pdf_creator/src/formats/hed_c05c_resource_block.dart';
+import 'package:medialog_pdf_creator/src/formats/hed_color_palette.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_reader.dart';
 import 'package:test/test.dart';
 
@@ -22,6 +23,14 @@ void main() {
     expect(blocks.map((block) => block.c013EntryCount), [49, 49]);
     expect(blocks.map((block) => block.entries.length), [49, 49]);
     expect(blocks.map((block) => block.opaqueTail.length), [816, 504]);
+    final topLevelPalette = stream.records.singleWhere((record) => record.id == 0xC025);
+    for (final block in blocks) {
+      final embeddedPalette = HedColorPalette.fromPayload(
+        Uint8List.fromList(block.opaqueTail.sublist(0, 66)),
+        sourceName: 'T7593.HED C05C tail',
+      );
+      expect(embeddedPalette.rawPayload, topLevelPalette.payload);
+    }
     expect(blocks[0].entries.take(8).map((item) => item.index).toList(), [
       36, 40, 40, 40, 40, 40, 44, 40,
     ]);
