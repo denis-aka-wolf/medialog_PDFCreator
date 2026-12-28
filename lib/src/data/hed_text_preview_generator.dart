@@ -31,6 +31,7 @@ class HedTextPreviewGenerator {
     final content = <pw.Widget>[];
     var textRecordCount = 0;
     var expressionCount = 0;
+    var externalTextCount = 0;
 
     for (final record in stream.records) {
       if (record.id == 0xC042 && record.payload.length >= 2) {
@@ -61,7 +62,30 @@ class HedTextPreviewGenerator {
       }
     }
 
-    if (textRecordCount == 0 && expressionCount == 0 && previewableGraphics.isEmpty) {
+    for (final record in stream.records.where((item) => item.id == 0xC05B)) {
+      final external = record.externalData;
+      if (external == null) continue;
+      final terminator = external.indexOf(0);
+      final textBytes = terminator < 0
+          ? external
+          : external.sublist(0, terminator);
+      if (textBytes.isEmpty || !_looksLikeWindows1251Text(textBytes)) continue;
+      final text = decodeWindows1251(textBytes).trim();
+      if (text.isEmpty) continue;
+      externalTextCount++;
+      content.add(pw.SizedBox(height: 12));
+      content.add(pw.Text(
+        'Внешний текстовый ресурс C05B · смещение 0x${record.offset.toRadixString(16)}',
+        style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+      ));
+      content.add(pw.SizedBox(height: 4));
+      content.add(pw.Text(
+        text,
+        style: const pw.TextStyle(fontSize: 9, lineSpacing: 1.1),
+      ));
+    }
+
+    if (textRecordCount == 0 && expressionCount == 0 && externalTextCount == 0 && previewableGraphics.isEmpty) {
       throw const FormatException(
         'В HED не найдены текстовые записи C042 или ссылки на поля C041.',
       );
@@ -95,7 +119,7 @@ class HedTextPreviewGenerator {
             color: PdfColors.orange50,
           ),
           child: pw.Text(
-            'Это не точная копия макета. Текст извлечён из C042, ссылки C041 показаны маркерами. '
+            'Это не точная копия макета. Текст извлечён из C042 и печатных блоков C05B, ссылки C041 показаны маркерами. '
             'Геометрия, форматирование, размещение изображений, таблицы, колонтитулы и значения полей ещё не восстановлены. Некоторые C050 изображения выводятся отдельным приложением ниже.',
             style: const pw.TextStyle(fontSize: 9),
           ),
@@ -130,6 +154,16 @@ class HedTextPreviewGenerator {
     await file.parent.create(recursive: true);
     await file.writeAsBytes(await pdf.save(), flush: true);
     return textRecordCount;
+  }
+
+  static bool _looksLikeWindows1251Text(List<int> bytes) {
+    var printable = 0;
+    for (final byte in bytes) {
+      if (byte == 9 || byte == 10 || byte == 13 || byte >= 0x20) {
+        printable++;
+      }
+    }
+    return printable / bytes.length >= 0.95;
   }
 
   /// Декодирует однобайтовый текст Windows-1251 без потери кириллицы.
