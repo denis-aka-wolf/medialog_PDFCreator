@@ -5,7 +5,6 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../formats/hed_expression_catalog.dart';
-import '../formats/hed_c040_state_record.dart';
 import '../formats/hed_c041_expression_reference.dart';
 import '../formats/hed_c042_text_record.dart';
 import '../formats/hed_graphic_resources.dart';
