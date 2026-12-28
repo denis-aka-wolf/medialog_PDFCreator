@@ -1,0 +1,111 @@
+import 'dart:typed_data';
+
+import '../binary/binary_format_exception.dart';
+import 'hed_reader.dart';
+
+/// The observed 13-byte C03E definition record.
+///
+/// Its five numeric WORD fields are retained without assigning semantics.
+class HedExpressionDefinition {
+  HedExpressionDefinition._({
+    required this.index,
+    required this.numericFields,
+    required this.trailingByte,
+    required this.rawPayload,
+  });
+
+  static const recordId = 0xC03E;
+
+  final int index;
+  final List<int> numericFields;
+  final int trailingByte;
+  final Uint8List rawPayload;
+
+  factory HedExpressionDefinition.fromRecord(
+    HedRecord record, {
+    String sourceName = '<memory>',
+  }) {
+    if (record.id != recordId) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: record.offset,
+        message: 'Expected C03E definition record, got 0x${record.id.toRadixString(16).padLeft(4, '0')}',
+      );
+    }
+    if (record.payload.length != 13) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: record.offset,
+        message: 'Observed C03E definition payload is 13 bytes, got ${record.payload.length}',
+      );
+    }
+
+    final index = record.payload[0] | (record.payload[1] << 8);
+    final fields = <int>[];
+    for (var offset = 2; offset < 12; offset += 2) {
+      fields.add(record.payload[offset] | (record.payload[offset + 1] << 8));
+    }
+
+    return HedExpressionDefinition._(
+      index: index,
+      numericFields: List.unmodifiable(fields),
+      trailingByte: record.payload[12],
+      rawPayload: Uint8List.fromList(record.payload),
+    );
+  }
+}
+
+/// Joins C03E definition records with the C041 index references in one stream.
+///
+/// C041 is treated only as an index reference. The reason a definition is
+/// referenced or omitted is deliberately left unresolved.
+class HedExpressionDefinitionCatalog {
+  HedExpressionDefinitionCatalog._({
+    required this.definitions,
+    required this.activeIndices,
+  });
+
+  factory HedExpressionDefinitionCatalog.fromStream(HedStream stream) {
+    final definitions = stream.records
+        .where((record) => record.id == 0xC03E)
+        .map((record) => HedExpressionDefinition.fromRecord(
+              record,
+              sourceName: stream.sourceName,
+            ))
+        .toList(growable: false);
+
+    final activeIndices = <int>{};
+    for (final record in stream.records.where((item) => item.id == 0xC041)) {
+      if (record.payload.length < 2) {
+        throw BinaryFormatException(
+          sourceName: stream.sourceName,
+          offset: record.offset,
+          message: 'C041 record is shorter than its two-byte expression index',
+        );
+      }
+      activeIndices.add(record.payload[0] | (record.payload[1] << 8));
+    }
+
+    return HedExpressionDefinitionCatalog._(
+      definitions: List.unmodifiable(definitions),
+      activeIndices: Set.unmodifiable(activeIndices),
+    );
+  }
+
+  final List<HedExpressionDefinition> definitions;
+  final Set<int> activeIndices;
+
+  List<HedExpressionDefinition> definitionsFor(int index) =>
+      List.unmodifiable(definitions.where((item) => item.index == index));
+
+  List<HedExpressionDefinition> get unreferencedDefinitions =>
+      List.unmodifiable(
+        definitions.where((item) => !activeIndices.contains(item.index)),
+      );
+
+  Set<int> get unresolvedActiveIndices => Set.unmodifiable(
+        activeIndices.where(
+          (index) => !definitions.any((item) => item.index == index),
+        ),
+      );
+}
