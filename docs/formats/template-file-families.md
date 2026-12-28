@@ -82,3 +82,12 @@ The application does not yet parse HED or RVF. The existing RTF conversion path 
 - C050 has a 40-byte prefix; its DWORD at offset +36 equals the remaining body length (1,575,380 bytes). The body format is still unknown.
 - The H5KRNL32 helper at RVA 0x19C30 has short and long branches split at 0xFFFF and uses reader RVA 0x413B0 for chunked copying. The explicit C048/C049 marker call is at RVA 0x18F14, not 0x18E36. Its exact relationship to the top-level C049 chunks is unproven; TEM6777.HED has no separate top-level C048 record.
 - HED parsing must first respect top-level WORD-length records, then validate the C049/C050 internal prefix/body lengths independently. Preserve raw bytes on mismatch.
+### C050 contains a validated WMF memory metafile
+
+The 25 C050 payload chunks reconstruct to 1,575,420 bytes. After the 40-byte outer HED prefix, the remaining 1,575,380 bytes form a structurally valid WMF:
+- METAHEADER: type 1, header size 9 WORDs, version 0x0300, total size 787,690 WORDs, zero objects, maximum record 787,673 WORDs, zero parameters.
+- Exactly three records: META_SETWINDOWORG (5 WORDs), META_DIBSTRETCHBLT (787,673 WORDs), and META_EOF (3 WORDs). Record sizes plus the 9-WORD METAHEADER exactly equal `mtSize`; EOF ends exactly at the end of the WMF body.
+- The DIB inside META_DIBSTRETCHBLT has a 40-byte BITMAPINFOHEADER: 773 × 679, 24 bpp, BI_RGB, `biSizeImage=1,575,280`.
+- DWORD-aligned row stride is 2,320 bytes (`773*3` rounded up to 4); 2,320 × 679 equals the exact image size. Pixel data begins at WMF body offset 94 and ends exactly before META_EOF.
+
+Therefore this C050 fixture is definitively an HED 40-byte prefix followed by a standard WMF memory metafile containing one DIBSTRETCHBLT. It is not EMF. The outer 40-byte HED prefix remains proprietary and its fields are not yet decoded. A WMF parser/rasterizer can be used after validating and stripping that prefix.
