@@ -70,6 +70,17 @@ void main() {
       longVariantB,
     ]);
     expect(parsed.every((record) => record.matchesObservedLayout), isTrue);
+
+    for (final record in records) {
+      final index = stream.entries.indexOf(record);
+      final previous = stream.entries[index - 1] as HedRecord;
+      final separator = stream.entries[index + 1] as HedRecord;
+      final following = stream.entries[index + 2] as HedRecord;
+
+      expect(previous.id, 0xC040);
+      expect(separator.id, 0xC01C);
+      expect(following.id, anyOf(0xC042, 0xC002));
+    }
   });
 
   test('сохраняет неизвестный маркер C019 и количество WORD без догадок', () {
