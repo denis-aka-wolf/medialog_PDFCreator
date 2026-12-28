@@ -26,3 +26,5 @@ export 'src/formats/hed_color_palette.dart';
 export 'src/formats/hed_c019_record.dart';
 
 export 'src/formats/hed_expression_definitions.dart';
+
+export 'src/formats/hed_c05c_resource_block.dart';
