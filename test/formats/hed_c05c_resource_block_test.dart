@@ -26,8 +26,11 @@ void main() {
       36, 40, 40, 40, 40, 40, 44, 40,
     ]);
     expect(blocks[0].entries, hasLength(49));
+    final topLevelC013 = stream.records.where((record) => record.id == 0xC013).toList();
+    expect(topLevelC013, hasLength(49));
 
     for (var index = 0; index < 49; index++) {
+      expect(blocks[0].entries[index].rawPayload, topLevelC013[index].payload);
       expect(
         blocks[0].entries[index].rawPayload,
         blocks[1].entries[index].rawPayload,
