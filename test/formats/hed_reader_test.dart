@@ -95,4 +95,55 @@ void main() {
     expect(result.records.last.id, 0xC002);
   });
 
+
+  test('consumes the declared external byte block after C05B', () {
+    final result = HedReader([
+      0x5B, 0xC0, 0x04, 0x00, // C05B, four-byte length field
+      0x03, 0x00, 0x00, 0x00, // three external bytes
+      0xAA, 0xBB, 0xCC,
+      0x02, 0xC0, 0x00, 0x00, // next record starts after the block
+    ]).read();
+
+    final record = result.records.first;
+    expect(record.id, 0xC05B);
+    expect(record.offset, 0);
+    expect(record.payload, [3, 0, 0, 0]);
+    expect(record.externalData, [0xAA, 0xBB, 0xCC]);
+    expect(record.externalDataOffset, 8);
+    expect(record.nextOffset, 11);
+    expect(result.records.last.id, 0xC002);
+    expect(result.records.last.offset, 11);
+  });
+
+  test('consumes the declared external byte block after C05C', () {
+    final result = HedReader([
+      0x5C, 0xC0, 0x04, 0x00, // C05C
+      0x04, 0x00, 0x00, 0x00, // four external bytes
+      0x10, 0x20, 0x30, 0x40,
+      0x02, 0xC0, 0x00, 0x00,
+    ]).read();
+
+    expect(result.records.first.id, 0xC05C);
+    expect(result.records.first.externalData, [0x10, 0x20, 0x30, 0x40]);
+    expect(result.records.last.offset, 12);
+  });
+
+  test('rejects C05B/C05C records without a four-byte length field', () {
+    expect(
+      () => HedReader([0x5B, 0xC0, 0x02, 0x00, 0x01, 0x00]).read(),
+      throwsA(isA<BinaryFormatException>()),
+    );
+  });
+
+  test('rejects an external block that extends beyond the input', () {
+    expect(
+      () => HedReader([
+        0x5C, 0xC0, 0x04, 0x00,
+        0x05, 0x00, 0x00, 0x00,
+        0xAA, 0xBB,
+      ]).read(),
+      throwsA(isA<BinaryFormatException>()),
+    );
+  });
+
 }
