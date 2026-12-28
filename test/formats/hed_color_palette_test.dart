@@ -21,7 +21,7 @@ void main() {
       0x000000FF,
       0x0000FFFF,
       0x00FFFFFF,
-      0x007F007F,
+      0x007F0000,
       0x007F7F00,
       0x00007F00,
       0x007F007F,
