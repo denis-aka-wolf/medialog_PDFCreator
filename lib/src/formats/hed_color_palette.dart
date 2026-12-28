@@ -82,3 +82,5 @@ class HedColorPalette {
       Uint8List.fromList(payload),
     );
   }
+
+}
