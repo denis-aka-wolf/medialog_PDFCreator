@@ -28,7 +28,8 @@ internal static class Program
                 ConnectTimeout = 15,
                 PersistSecurityInfo = false,
                 Encrypt = false,
-                TrustServerCertificate = true
+                Encrypt = request.Encrypt,
+                TrustServerCertificate = request.TrustServerCertificate
             };
 
             if (request.IntegratedSecurity)
@@ -123,6 +124,8 @@ WHERE [VIRTUAL_DISKS_ID] = @diskId;";
         public string? User { get; set; }
         public string? Password { get; set; }
         public bool IntegratedSecurity { get; set; }
+        public bool Encrypt { get; set; }
+        public bool TrustServerCertificate { get; set; } = true;
         public int TemplateId { get; set; }
     }
 }
