@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:mssql_native/mssql_native.dart' as legacy_sql;
 
 /// Executes SQL operations through the bundled Microsoft.Data.SqlClient bridge.
 class SqlServerBridge {
@@ -34,15 +35,107 @@ class SqlServerBridge {
     required String user,
     required String password,
     required int templateId,
-  }) => _invoke({
-    'operation': 'loadTemplate',
-    'server': server,
-    'database': database,
-    'integratedSecurity': integratedSecurity,
-    'user': user,
-    'password': password,
-    'templateId': templateId,
-  });
+    bool encrypt = false,
+    bool trustServerCertificate = true,
+    bool allowLegacyTlsLogin = false,
+  }) async {
+    try {
+      return await _invoke({
+        'operation': 'loadTemplate',
+        'server': server,
+        'database': database,
+        'integratedSecurity': integratedSecurity,
+        'user': user,
+        'password': password,
+        'encrypt': encrypt,
+        'trustServerCertificate': trustServerCertificate,
+        'templateId': templateId,
+      });
+    } catch (error) {
+      if (!allowLegacyTlsLogin || !_isLegacyTlsLoginFailure(error)) rethrow;
+      return _loadTemplateWithLegacyTls(
+        server: server,
+        database: database,
+        integratedSecurity: integratedSecurity,
+        user: user,
+        password: password,
+        templateId: templateId,
+      );
+    }
+  }
+
+  bool _isLegacyTlsLoginFailure(Object error) {
+    final message = error.toString().toLowerCase();
+    final sslFailure = message.contains('ssl provider') ||
+        message.contains('поставщик ssl');
+    final resetDuringLogin = message.contains('win32exception (233)') ||
+        message.contains('error number: 233') ||
+        message.contains('error number: 10054') ||
+        message.contains('10054');
+    return sslFailure && resetDuringLogin;
+  }
+
+  Future<Map<String, dynamic>> _loadTemplateWithLegacyTls({
+    required String server,
+    required String database,
+    required bool integratedSecurity,
+    required String user,
+    required String password,
+    required int templateId,
+  }) async {
+    final runtime = legacy_sql.MssqlRuntime.instance;
+    legacy_sql.MssqlConnection? connection;
+    try {
+      await runtime.initialize(allowLegacyTlsLogin: true);
+      final host = server.split(r'\').first;
+      connection = integratedSecurity
+          ? await legacy_sql.MssqlConnection.connectIntegrated(
+              host: host,
+              port: 1433,
+              database: database,
+              applicationName: 'PDF Creator (legacy TLS login)',
+            )
+          : await legacy_sql.MssqlConnection.connect(
+              host: host,
+              port: 1433,
+              database: database,
+              username: user,
+              password: password,
+              applicationName: 'PDF Creator (legacy TLS login)',
+            );
+      final rows = await connection.queryRows(
+        'SELECT [TEMPLATE_ID], [Type], [FileName], [Descriptor], [Form], [IS_GROUP], '
+        '[TABLENAME], [LOC_REQ_ID], [PAGEPRM], [VIRTUAL_DISKS_ID], '
+        '[MOTCONSU_FLDR_TYPES_ID], [HeadFoot_ID], [PRT_MODE] '
+        'FROM [TEMPLATE] WHERE [TEMPLATE_ID] = @templateId',
+        parameters: {'templateId': templateId},
+      );
+      if (rows.isEmpty) {
+        throw StateError('TEMPLATE_ID=$templateId was not found.');
+      }
+      final template = Map<String, dynamic>.from(rows.first);
+      Map<String, dynamic>? disk;
+      final diskId = template['VIRTUAL_DISKS_ID'];
+      if (diskId != null) {
+        final diskRows = await connection.queryRows(
+          'SELECT [VIRTUAL_DISKS_ID], [PHYSICAL_PATH] FROM [VIRTUAL_DISKS] '
+          'WHERE [VIRTUAL_DISKS_ID] = @diskId',
+          parameters: {'diskId': diskId},
+        );
+        if (diskRows.isNotEmpty) {
+          disk = Map<String, dynamic>.from(diskRows.first);
+        }
+      }
+      return {'ok': true, 'template': template, 'disk': disk};
+    } finally {
+      if (connection != null) {
+        try { await connection.close(); } catch (_) {}
+      }
+      if (runtime.isInitialized) {
+        try { await runtime.shutdown(); } catch (_) {}
+      }
+    }
+  }
 
   Future<Map<String, dynamic>> _invoke(Map<String, Object?> request) async {
     if (!Platform.isWindows) {
