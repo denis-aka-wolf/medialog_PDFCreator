@@ -155,6 +155,7 @@ else {
         throw ('SQL Server bridge publish output is missing: ' + $bridgeExe)
     }
     Copy-Item -LiteralPath $bridgeExe -Destination (Join-Path $release 'PdfCreator.SqlBridge.exe') -Force
+    Copy-Item -LiteralPath (Join-Path $root 'scripts\\render_pdf.ps1') -Destination (Join-Path $release 'render_pdf.ps1') -Force
 
     $expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
     $runtimeDll = Join-Path $release 'flutter_windows.dll'
@@ -182,6 +183,9 @@ else {
         }
         if (-not (Test-Path (Join-Path $staging 'PdfCreator.SqlBridge.exe') -PathType Leaf)) {
             throw 'SQL Server bridge copy verification failed. The release must contain both executables.'
+        }
+        if (-not (Test-Path (Join-Path $staging 'render_pdf.ps1') -PathType Leaf)) {
+            throw 'PDF command wrapper copy verification failed.'
         }
         if (-not (Test-Path (Join-Path $staging 'data\flutter_assets') -PathType Container)) {
             throw 'Flutter assets copy verification failed.'
