@@ -1,0 +1,127 @@
+import 'dart:io';
+
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import '../formats/hed_reader.dart';
+
+/// Создаёт черновой текстовый PDF из подтверждённых текстовых записей HED.
+///
+/// Это не визуальный рендерер: координаты, шрифты, таблицы, графика,
+/// разрывы страниц и вычисляемые значения пока не восстанавливаются.
+class HedTextPreviewGenerator {
+  const HedTextPreviewGenerator();
+
+  Future<int> generate({
+    required List<int> bytes,
+    required String outputPath,
+    required int templateId,
+  }) async {
+    final stream = HedReader(bytes, sourceName: 'TEMPLATE:$templateId').read();
+    final content = <pw.Widget>[];
+    var textRecordCount = 0;
+    var expressionCount = 0;
+
+    for (final record in stream.records) {
+      if (record.id == 0xC042 && record.payload.length >= 2) {
+        final text = decodeWindows1251(record.payload.skip(2).toList())
+            .replaceAll('\u0000', '')
+            .trim();
+        if (text.isEmpty) continue;
+        textRecordCount++;
+        content.add(pw.Text(
+          text,
+          style: const pw.TextStyle(fontSize: 10, lineSpacing: 1.15),
+        ));
+        content.add(pw.SizedBox(height: 4));
+      } else if (record.id == 0xC041 && record.payload.length >= 2) {
+        final index = record.payload[0] | (record.payload[1] << 8);
+        expressionCount++;
+        content.add(pw.Text(
+          '[Вычисляемое поле: C041 / индекс $index]',
+          style: pw.TextStyle(
+            fontSize: 9,
+            color: PdfColors.blueGrey700,
+            fontStyle: pw.FontStyle.italic,
+          ),
+        ));
+      }
+    }
+
+    if (textRecordCount == 0 && expressionCount == 0) {
+      throw const FormatException(
+        'В HED не найдены текстовые записи C042 или ссылки на поля C041.',
+      );
+    }
+
+    final fontFile = File(r'C:\Windows\Fonts\arial.ttf');
+    if (!await fontFile.exists()) {
+      throw const FileSystemException(
+        'Для чернового HED-просмотра нужен шрифт Arial: C:\\Windows\\Fonts\\arial.ttf',
+      );
+    }
+    final font = pw.Font.ttf(await fontFile.readAsBytes());
+    final pdf = pw.Document();
+    pdf.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.fromLTRB(48, 48, 48, 48),
+      theme: pw.ThemeData.withFont(base: font, bold: font, italic: font),
+      header: (_) => pw.Container(
+        margin: const pw.EdgeInsets.only(bottom: 16),
+        child: pw.Text(
+          'Черновой текстовый просмотр HED · TEMPLATE_ID=$templateId',
+          style: pw.TextStyle(fontSize: 8, color: PdfColors.blueGrey700),
+        ),
+      ),
+      build: (_) => [
+        pw.Container(
+          margin: const pw.EdgeInsets.only(bottom: 18),
+          padding: const pw.EdgeInsets.all(10),
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(color: PdfColors.orange),
+            color: PdfColors.orange50,
+          ),
+          child: pw.Text(
+            'Это не точная копия макета. Текст извлечён из C042, ссылки C041 показаны маркерами. '
+            'Геометрия, форматирование, изображения, таблицы, колонтитулы и значения полей ещё не восстановлены.',
+            style: const pw.TextStyle(fontSize: 9),
+          ),
+        ),
+        ...content,
+      ],
+    ));
+
+    final file = File(outputPath);
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(await pdf.save(), flush: true);
+    return textRecordCount;
+  }
+
+  /// Декодирует однобайтовый текст Windows-1251 без потери кириллицы.
+  static String decodeWindows1251(List<int> bytes) {
+    const upperMap = <int>[
+      0x0402, 0x0403, 0x201A, 0x0453, 0x201E, 0x2026, 0x2020, 0x2021,
+      0x20AC, 0x2030, 0x0409, 0x2039, 0x040A, 0x040C, 0x040B, 0x040F,
+      0x0452, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+      0xFFFD, 0x2122, 0x0459, 0x203A, 0x045A, 0x045C, 0x045B, 0x045F,
+      0x00A0, 0x040E, 0x045E, 0x0408, 0x00A4, 0x0490, 0x00A6, 0x00A7,
+      0x0401, 0x00A9, 0x0404, 0x00AB, 0x00AC, 0x00AD, 0x00AE, 0x0407,
+      0x00B0, 0x00B1, 0x0406, 0x0456, 0x0491, 0x00B5, 0x00B6, 0x00B7,
+      0x0451, 0x2116, 0x0454, 0x00BB, 0x0458, 0x0405, 0x0455, 0x0457,
+    ];
+    final output = <int>[];
+    for (final raw in bytes) {
+      final value = raw & 0xFF;
+      if (value < 0x80) {
+        output.add(value);
+      } else if (value < 0xC0) {
+        output.add(upperMap[value - 0x80]);
+      } else if (value < 0xE0) {
+        output.add(0x0410 + value - 0xC0);
+      } else {
+        output.add(0x0430 + value - 0xE0);
+      }
+    }
+    return String.fromCharCodes(output);
+  }
+}
