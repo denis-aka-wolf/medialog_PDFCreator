@@ -836,7 +836,7 @@ class _HomePageState extends State<HomePage> {
         const _CapabilityRow(label: 'DAT / ClientDataSet', state: 'Только byte probe', good: false),
         const _CapabilityRow(label: 'TEMPLATE / каталог и выбор', state: 'Реализовано, нужна проверка на базе', good: false),
         const _CapabilityRow(label: 'RTF / визуальный предпросмотр', state: 'Через Word, нужна проверка', good: false),
-        const _CapabilityRow(label: 'HED / точный визуальный рендер', state: 'Ещё не поддерживается', good: false),
+        const _CapabilityRow(label: 'HED / точная вёрстка', state: 'Только текстовый черновик', good: false),
       ]),
     ),
   );
@@ -1109,7 +1109,7 @@ class _HomePageState extends State<HomePage> {
   Widget _footer() => Row(children: [
     const Icon(Icons.info_outline, size: 16, color: Colors.blueGrey),
     const SizedBox(width: 8),
-    const Expanded(child: Text('Добавлен каталог TEMPLATE и предпросмотр RTF через Word. HED и динамические поля пока не рендерятся.', style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
+    const Expanded(child: Text('Добавлен каталог TEMPLATE, предпросмотр RTF через Word и текстовый черновик HED. Точная вёрстка HED и динамические поля пока не воспроизводятся.', style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
     Text('v0.1.0', style: TextStyle(color: Colors.blueGrey.shade500, fontSize: 12)),
   ]);
 }
