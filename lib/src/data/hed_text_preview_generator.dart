@@ -5,6 +5,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../formats/hed_expression_catalog.dart';
+import '../formats/hed_c040_state_record.dart';
+import '../formats/hed_c041_expression_reference.dart';
 import '../formats/hed_c042_text_record.dart';
 import '../formats/hed_graphic_resources.dart';
 import '../formats/hed_reader.dart';
@@ -51,8 +53,12 @@ class HedTextPreviewGenerator {
           style: const pw.TextStyle(fontSize: 10, lineSpacing: 1.15),
         ));
         content.add(pw.SizedBox(height: 4));
-      } else if (record.id == 0xC041 && record.payload.length >= 2) {
-        final index = record.payload[0] | (record.payload[1] << 8);
+      } else if (record.id == HedC041ExpressionReference.recordId) {
+        final reference = HedC041ExpressionReference.fromRecord(
+          record,
+          sourceName: stream.sourceName,
+        );
+        final index = reference.index;
         final expression = expressionByIndex[index];
         expressionCount++;
         content.add(pw.Text(
