@@ -13,7 +13,7 @@
 - Supplied fixtures now include separate HED, RTF and RVF samples, including standalone header/footer HED files.
 - The file-family inventory and format distinctions are documented in [template-file-families.md](template-file-families.md).
 - RVF is a separate RichView serialization; no RVF reader is implemented.
-- The `TEM6777.HED` fixture has segmented C050 (25 chunks, 1,575,420 payload bytes) and C049 (18 chunks, 1,128,692 payload bytes) graphic areas. C049 contains a BITMAPINFOHEADER-shaped fragment; neither graphic path has a decoder yet.
+- The `TEM6777.HED` fixture has segmented C050 (25 chunks, 1,575,420 payload bytes) and C049 (18 chunks, 1,128,692 payload bytes) graphic areas. C050 is a validated WMF memory metafile after a 40-byte outer prefix; C049 is a 577 × 489, 32-bpp BI_BITFIELDS raster after its 40-byte prefix. Neither application-level graphic decoder is implemented.
 - `T7235.rtf` is a standard RTF with two embedded WMF picture groups; the current GitHub fetch representation transforms the bytes, so byte-exact checks must use a raw local copy.
 
 ## Implemented
@@ -41,3 +41,4 @@ Tests are prepared but are not marked as passed: Dart SDK execution and analyzer
 - The \`TEMPLATE\` database record and virtual-disk/resource resolver are not implemented; the source reference contract does not yet load a physical template.
 - Layouts are not interpreted and PDF output is not generated.
 - C050 contains a standard WMF memory metafile after its 40-byte HED prefix: METAHEADER + META_SETWINDOWORG + META_DIBSTRETCHBLT (24-bit BI_RGB DIB, 773 × 679) + META_EOF. The WMF record lengths and image stride validate exactly.
+- C049 contains a 40-byte HED prefix, a 40-byte BITMAPINFOHEADER (577 × 489, 32 bpp, BI_BITFIELDS), and 1,128,612 bytes of raster data (`577 × 489 × 4`). The bytes previously interpreted as three color masks are part of the raster body in this fixture. The consuming API and bitmap object lifecycle remain unverified.
