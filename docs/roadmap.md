@@ -1,77 +1,80 @@
-# Development roadmap
+# План разработки
 
-## Stage 0. Foundation
+## Этап 0. Основа
 
-- [x] Create the Dart package scaffold.
-- [x] Define strict visual-fidelity acceptance criteria.
-- [x] Implement bounds-checked binary cursor.
-- [x] Implement the TDBREQUEST envelope reader.
-- [x] Implement a generic TPF0 reader for observed value tags and collections.
-- [x] Add a typed TDBRequest mapper.
-- [x] Add a conservative DAT byte probe and CLI inspection command.
-- [x] Define a typed document source reference (`type=TEMPLATE`, `id=TEMPLATE_ID`).
-- [ ] Run Dart formatter, analyzer and the full test suite in an environment with Dart SDK.
-- [ ] Audit every source file and CLI scenario.
+- [x] Создать каркас пакета Dart.
+- [x] Определить строгие критерии визуальной точности.
+- [x] Реализовать двоичный курсор с проверкой границ.
+- [x] Реализовать чтение оболочки TDBREQUEST.
+- [x] Реализовать общий читатель TPF0 для проверенных типов значений и коллекций.
+- [x] Добавить типизированное преобразование TDBRequest.
+- [x] Добавить консервативный анализатор байтов DAT и CLI-команду инспекции.
+- [x] Определить типизированную ссылку на источник документа (type=TEMPLATE, id=TEMPLATE_ID).
+- [ ] Запустить форматирование Dart, анализатор и полный набор тестов в среде с Dart SDK.
+- [ ] Проверить все исходные файлы и сценарии CLI.
 
-## Stage 1. Complete static-query import
+## Этап 1. Полный импорт статических запросов
 
-- [ ] Expand REQ/R1 fixtures: additional value types, nested components, unknown properties and boundary cases.
-- [ ] Verify all TPF0 value tags against independent binary fixtures.
-- [ ] Establish ANSI code-page handling and unrecognized Delphi stream structures.
-- [ ] Implement resolver for related R<ID> resources.
-- [ ] Recover the ClientDataSet DAT packet grammar and implement a full reader.
-- [ ] Build a complete query model including parameters and all sections.
-- [ ] Add round-trip/fixture checks where serialization behavior is established.
+- [ ] Расширить набор REQ/R1: дополнительные типы значений, вложенные компоненты, неизвестные свойства и граничные случаи.
+- [ ] Сверить все теги значений TPF0 с независимыми двоичными образцами.
+- [ ] Установить правила ANSI-кодировок и обработку неизвестных структур Delphi-потоков.
+- [ ] Реализовать поиск связанных ресурсов R<ID>.
+- [ ] Восстановить грамматику пакетов ClientDataSet DAT и реализовать полноценный читатель.
+- [ ] Построить полную модель запроса, включая параметры и все секции.
+- [ ] Добавить проверки round-trip там, где поведение сериализации установлено.
 
-## Stage 2. Data access
+## Этап 2. Доступ к данным
 
-- [ ] Implement SQL compilation from the typed query model.
-- [ ] Compare generated SQL with control queries.
-- [ ] Implement a SQL Server adapter with parameter binding.
-- [ ] Support result datasets and error handling.
-- [ ] Keep credentials out of logs and generated artifacts.
+- [ ] Реализовать генерацию SQL из типизированной модели запроса.
+- [ ] Сравнить сформированный SQL с контрольными запросами.
+- [ ] Реализовать адаптер SQL Server с привязкой параметров.
+- [ ] Поддержать наборы результатов и обработку ошибок.
+- [ ] Исключить учётные данные из журналов и создаваемых артефактов.
 
-## Stage 3. First end-to-end document
+## Этап 3. Первый сквозной документ
 
-Choose one document for which all input material and an original PDF are available.
+Выбрать один документ, для которого доступны все входные материалы и исходный PDF.
 
-Required materials: REQ, DAT and related resources; parameter values; source layout and its resources; anonymized data snapshot; reference PDF; font and runtime environment details.
+Необходимые материалы: REQ, DAT и связанные ресурсы; значения параметров; исходный макет и его ресурсы; обезличенный снимок данных; эталонный PDF; сведения о шрифтах и среде выполнения.
 
-- [x] Implement TEMPLATE lookup by `TEMPLATE_ID` and virtual-disk path resolution from `VIRTUAL_DISKS`.
-- [x] Implement direct EXE/CLI startup parameters for `TEMPLATE` and output path.
-- [x] Implement static RTF → PDF conversion through Microsoft Word.
-- [ ] Verify connection/config discovery and template lookup against a real installation.
-- [x] Select RTF as the first supported template family.
-- [ ] Determine and implement the record-context contract for `TABLENAME`, `LOC_REQ_ID` and `MOTCONSU_FLDR_TYPES_ID`.
-- [ ] Implement dynamic `##Field##` workers and expression evaluation.
-- [ ] Implement separate header/footer resource resolution.
-- [x] Inventory and classify the supplied HED/RTF/RVF and separate header/footer fixtures.
-- [ ] Implement HED parsing, including nested streams and external length-prefixed blocks.
-- [ ] Decode the segmented C049/C050 graphic payloads and validate their relationship to the HMETAFILE construction paths.
-- [ ] Implement an RVF reader as a separate RichView format adapter.
-- [ ] Implement a minimal parser for the HED format.
-- [ ] Create a document intermediate representation preserving geometry, styles, fonts, expressions and page breaks.
+- [x] Реализовать поиск TEMPLATE по TEMPLATE_ID и разрешение виртуального пути через VIRTUAL_DISKS.
+- [x] Реализовать прямой запуск EXE/CLI с параметрами TEMPLATE и выходного файла.
+- [x] Реализовать статическое преобразование RTF → PDF через Microsoft Word.
+- [ ] Проверить обнаружение конфигурации, подключение и поиск шаблона на реальной установке.
+- [x] Выбрать RTF как первое поддерживаемое семейство шаблонов.
+- [ ] Определить и реализовать контракт контекста записи для TABLENAME, LOC_REQ_ID и MOTCONSU_FLDR_TYPES_ID.
+- [ ] Реализовать динамические обработчики ##Field## и вычисление выражений.
+- [ ] Реализовать отдельное разрешение ресурсов верхнего и нижнего колонтитулов.
+- [x] Инвентаризировать и классифицировать предоставленные HED/RTF/RVF-образцы и отдельные файлы колонтитулов.
+- [x] Реализовать базовый структурный читатель HED, вложенные потоки C04B/C04D и внешние блоки C05B/C05C.
+- [x] Добавить каталог выражений C03F и сопоставление текстовых ссылок C05B.
+- [ ] Восстановить внутреннюю структуру ресурсов C05B/C05C, C019 и C025.
+- [ ] Декодировать сегментированные графические данные C049/C050 и проверить их связь с путями создания HMETAFILE.
+- [ ] Реализовать читатель RVF как отдельный адаптер формата RichView.
+- [ ] Завершить семантический разбор HED и восстановить обработчики всех визуально значимых записей.
+- [ ] Создать промежуточное представление документа с геометрией, стилями, шрифтами, выражениями и разрывами страниц.
 
-## Stage 4. PDF and visual fidelity
+## Этап 4. PDF и визуальная точность
 
-- [x] Add an initial PDF backend for positioned text and rectangles.
-- [ ] Implement exact font loading/embedding, images, lines, tables and transforms.
-- [ ] Add visual regression fixtures for the `TEM7200` RTF/RVF pair and the `T7235.rtf` file with embedded WMF images.
-- [ ] Implement pagination and exact positioning.
-- [ ] Add raster and text comparison.
-- [ ] Achieve reproducible PASS on the first golden fixture.
+- [x] Добавить начальный PDF backend для позиционированного текста и прямоугольников.
+- [ ] Реализовать точную загрузку и встраивание шрифтов, изображения, линии, таблицы и преобразования.
+- [ ] Добавить визуальные регрессионные образцы для пары TEM7200 RTF/RVF и файла T7235.rtf со встроенными WMF-изображениями.
+- [ ] Реализовать разбиение на страницы и точное позиционирование.
+- [ ] Добавить сравнение растрового изображения и текстового содержимого.
+- [ ] Получить воспроизводимый PASS на первом эталонном образце.
 
-## Stage 5. Format expansion
+## Этап 5. Расширение форматов
 
-After the first verified end-to-end result: RPTGEN, FastReport, RTF/HED and computed fields, batch contexts and execution.
+После подтверждённого сквозного результата: RPTGEN, FastReport, дополнительные варианты RTF/HED и вычисляемые поля.
 
-## Stage 6. Operational readiness
+Массовая печать нескольких шаблонов не входит в текущую область работ.
 
-- [ ] Deterministic logs and exit codes.
-- [x] CLI/headless render for static RTF TEMPLATE documents.
-- [ ] Batch rendering.
-- [ ] Isolate failures per document and support retries.
-- [ ] Packaging and distribution.
-- [ ] Regression corpus.
+## Этап 6. Готовность к эксплуатации
 
-Tests that have not been run are never marked as passed.
+- [ ] Детерминированные журналы и коды завершения.
+- [x] CLI/headless-рендеринг статических RTF-документов TEMPLATE.
+- [ ] Изоляция ошибок отдельных документов и поддержка повторных попыток.
+- [ ] Подготовка пакета и распространение.
+- [ ] Регрессионный корпус образцов.
+
+Тесты, которые фактически не запускались, никогда не отмечаются как пройденные.
