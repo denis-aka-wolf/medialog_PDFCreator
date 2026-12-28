@@ -5,7 +5,7 @@ import 'package:medialog_pdf_creator/src/formats/hed_color_palette.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('decodes the 16 C025 entries as Windows COLORREF values', () {
+  test('декодирует 16 значений C025 как Windows COLORREF', () {
     final bytes = File('docs/T7593.HED').readAsBytesSync();
     final stream = HedReader(bytes, sourceName: 'T7593.HED').read();
     final record = stream.records.singleWhere((item) => item.id == 0xC025);
