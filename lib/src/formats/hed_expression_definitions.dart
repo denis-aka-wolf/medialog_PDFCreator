@@ -3,9 +3,9 @@ import 'dart:typed_data';
 import '../binary/binary_format_exception.dart';
 import 'hed_reader.dart';
 
-/// The observed 13-byte C03E definition record.
+/// Наблюдавшаяся 13-байтовая запись определения C03E.
 ///
-/// Its five numeric WORD fields are retained without assigning semantics.
+/// Пять числовых полей WORD сохраняются без назначения им семантики.
 class HedExpressionDefinition {
   HedExpressionDefinition._({
     required this.index,
@@ -55,10 +55,10 @@ class HedExpressionDefinition {
   }
 }
 
-/// Joins C03E definition records with the C041 index references in one stream.
+/// Связывает определения C03E со ссылками-индексами C041 в одном потоке.
 ///
-/// C041 is treated only as an index reference. The reason a definition is
-/// referenced or omitted is deliberately left unresolved.
+/// C041 рассматривается только как ссылка по индексу. Причина, по которой
+/// определение используется или пропускается, пока не установлена.
 class HedExpressionDefinitionCatalog {
   HedExpressionDefinitionCatalog._({
     required this.definitions,
