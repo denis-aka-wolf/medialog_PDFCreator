@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../binary/binary_format_exception.dart';
 import 'hed_reader.dart';
+import 'hed_c041_expression_reference.dart';
 
 /// Наблюдавшаяся 13-байтовая запись определения C03E.
 ///
@@ -62,6 +63,7 @@ class HedExpressionDefinition {
 class HedExpressionDefinitionCatalog {
   HedExpressionDefinitionCatalog._({
     required this.definitions,
+    required this.references,
     required this.activeIndices,
   });
 
@@ -74,25 +76,24 @@ class HedExpressionDefinitionCatalog {
             ))
         .toList(growable: false);
 
-    final activeIndices = <int>{};
-    for (final record in stream.records.where((item) => item.id == 0xC041)) {
-      if (record.payload.length < 2) {
-        throw BinaryFormatException(
-          sourceName: stream.sourceName,
-          offset: record.offset,
-          message: 'C041 record is shorter than its two-byte expression index',
-        );
-      }
-      activeIndices.add(record.payload[0] | (record.payload[1] << 8));
-    }
+    final references = stream.records
+        .where((record) => record.id == HedC041ExpressionReference.recordId)
+        .map((record) => HedC041ExpressionReference.fromRecord(
+              record,
+              sourceName: stream.sourceName,
+            ))
+        .toList(growable: false);
+    final activeIndices = references.map((reference) => reference.index).toSet();
 
     return HedExpressionDefinitionCatalog._(
       definitions: List.unmodifiable(definitions),
+      references: List.unmodifiable(references),
       activeIndices: Set.unmodifiable(activeIndices),
     );
   }
 
   final List<HedExpressionDefinition> definitions;
+  final List<HedC041ExpressionReference> references;
   final Set<int> activeIndices;
 
   List<HedExpressionDefinition> definitionsFor(int index) =>
