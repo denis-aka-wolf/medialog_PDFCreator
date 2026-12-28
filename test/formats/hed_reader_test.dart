@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:medialog_pdf_creator/src/binary/binary_format_exception.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_reader.dart';
 import 'package:test/test.dart';
@@ -64,4 +66,33 @@ void main() {
     expect(result.zeroRegions.single.offset, 4);
     expect(result.zeroRegions.single.length, 3);
   });
+
+  test('scans the real HEAD79 sample without interpreting record payloads', () {
+    final bytes = File('docs/HEAD79.HED').readAsBytesSync();
+    final result = HedReader(bytes, sourceName: 'HEAD79.HED').read();
+
+    expect(result.length, 470);
+    expect(result.records, hasLength(17));
+    expect(result.records.where((record) => record.id == 0xC013), hasLength(3));
+    expect(result.records.where((record) => record.id == 0xC042), hasLength(1));
+    expect(result.zeroRegions, hasLength(1));
+    expect(result.zeroRegions.single.length, 64);
+    expect(result.records.last.id, 0xC002);
+  });
+
+  test('scans the real FOOT79 sample and keeps its distinct record sequence', () {
+    final bytes = File('docs/FOOT79.HED').readAsBytesSync();
+    final result = HedReader(bytes, sourceName: 'FOOT79.HED').read();
+
+    expect(result.length, 1692);
+    expect(result.records, hasLength(41));
+    expect(result.records.where((record) => record.id == 0xC013), hasLength(3));
+    expect(result.records.where((record) => record.id == 0xC042), hasLength(5));
+    expect(result.records.where((record) => record.id == 0xC040), hasLength(12));
+    expect(result.records.where((record) => record.id == 0xC019), hasLength(5));
+    expect(result.zeroRegions, hasLength(5));
+    expect(result.zeroRegions.every((region) => region.length == 64), isTrue);
+    expect(result.records.last.id, 0xC002);
+  });
+
 }
