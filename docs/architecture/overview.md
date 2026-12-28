@@ -70,7 +70,7 @@ Golden fixture должен быть воспроизводим. Сетевые/
 
 ## Текущая реализация
 
-В коде присутствуют базовые типы геометрии, диагностик и контракт renderer-а, конкретный PDF backend для текста/прямоугольников, оболочка TDBREQUEST, generic TPF0 reader, typed TDBRequest mapper, DAT byte probe и первый TEMPLATE → static RTF → PDF pipeline. Полный импорт DAT, SQL runtime статических запросов, динамические поля, HED, RPTGEN, FastReport и расширенные графические объекты ещё не реализованы.
+В коде присутствуют базовые типы геометрии, диагностик и контракт renderer-а, PDF backend для текста/прямоугольников, оболочка TDBREQUEST, generic TPF0 reader, typed TDBRequest mapper, DAT byte probe и первый TEMPLATE → static RTF → PDF pipeline. Для HED реализованы ограниченный структурный reader, разбор вложенных/внешних блоков, каталоги C03E/C03F, текстовый черновой PDF и извлечение подтверждённого графического варианта C050; C049 пока проходит только структурную проверку DIB. Полный HED renderer, RVF, полный импорт DAT, SQL runtime статических запросов, динамические поля, RPTGEN, FastReport и расширенные графические объекты ещё не реализованы.
 
 
 ## Самостоятельный движок PDF
