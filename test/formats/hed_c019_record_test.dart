@@ -16,7 +16,7 @@ HedRecord _record(int tag, int wordCount) {
 }
 
 void main() {
-  test('recognizes the five observed C019 marker and WORD-count pairs', () {
+  test('распознаёт пять наблюдавшихся пар маркера C019 и количества WORD', () {
     final cases = [
       (1, 6, 12),
       (3, 16, 32),
@@ -36,7 +36,7 @@ void main() {
     }
   });
 
-  test('reads the two historical FOOT79 C019 payload layouts', () {
+  test('читает два исторических варианта полезной нагрузки C019 из FOOT79', () {
     final bytes = File('docs/FOOT79.HED').readAsBytesSync();
     final stream = HedReader(bytes, sourceName: 'FOOT79.HED').read();
     final records = stream.records.where((record) => record.id == 0xC019).toList();
@@ -53,7 +53,7 @@ void main() {
     );
   });
 
-  test('preserves an unknown C019 tag and word count without guessing', () {
+  test('сохраняет неизвестный маркер C019 и количество WORD без догадок', () {
     final parsed = HedC019Record.fromRecord(_record(99, 3));
 
     expect(parsed.variantTag, 99);
@@ -61,7 +61,7 @@ void main() {
     expect(parsed.matchesObservedLayout, isFalse);
   });
 
-  test('rejects a partial WORD in C019', () {
+  test('отклоняет неполный WORD в C019', () {
     final record = HedRecord(
       id: 0xC019,
       offset: 0,
@@ -74,7 +74,7 @@ void main() {
     );
   });
 
-  test('rejects records with a different identifier', () {
+  test('отклоняет запись с другим идентификатором', () {
     final record = HedRecord(
       id: 0xC020,
       offset: 0,
