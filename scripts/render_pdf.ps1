@@ -94,7 +94,7 @@ finally {
 }
 
 if ($appExitCode -ne 0) {
-    Write-Error "PDF generation failed (exit code $appExitCode). Log: $logPath"
+    Write-Host "PDF generation failed (exit code $appExitCode). Log: $logPath" -ForegroundColor Red
     if (Test-Path -LiteralPath $logPath -PathType Leaf) {
         Get-Content -LiteralPath $logPath -Tail 40 | Write-Host
     }
@@ -102,7 +102,7 @@ if ($appExitCode -ne 0) {
 }
 
 if (-not (Test-Path -LiteralPath $output -PathType Leaf)) {
-    Write-Error "The generator returned success but the PDF file was not created. Log: $logPath"
+    Write-Host "The generator returned success but the PDF file was not created. Log: $logPath" -ForegroundColor Red
     if (Test-Path -LiteralPath $logPath -PathType Leaf) {
         Get-Content -LiteralPath $logPath -Tail 40 | Write-Host
     }
