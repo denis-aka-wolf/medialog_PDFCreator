@@ -138,7 +138,7 @@ class HedExternalTextReader {
       if (end == bytes.length) {
         throw BinaryFormatException(
           sourceName: sourceName,
-          offset: record.externalDataOffset! + start,
+          offset: (record.externalDataOffset ?? record.endOffset) + start,
           message: 'C05B reference marker has no closing brace',
         );
       }
