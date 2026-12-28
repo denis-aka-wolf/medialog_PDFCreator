@@ -140,7 +140,7 @@ class TemplateLoadException implements Exception {
 
 String _expandBasePathToken(String value, String baseFilesDirectory) {
   return value.replaceAll(
-    RegExp(r'\\[basepath\\]', caseSensitive: false),
+    RegExp(r'\[basepath\]', caseSensitive: false),
     baseFilesDirectory,
   );
 }
