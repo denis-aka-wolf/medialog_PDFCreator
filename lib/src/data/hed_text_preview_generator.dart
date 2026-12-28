@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -111,7 +112,7 @@ class HedTextPreviewGenerator {
         'Для чернового HED-просмотра нужен шрифт Arial: C:\\Windows\\Fonts\\arial.ttf',
       );
     }
-    final font = pw.Font.ttf(await fontFile.readAsBytes());
+    final font = pw.Font.ttf((await fontFile.readAsBytes()) as ByteData);
     final pdf = pw.Document();
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
