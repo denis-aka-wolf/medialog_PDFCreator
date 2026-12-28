@@ -14,6 +14,8 @@ class SqlServerBridge {
     required bool integratedSecurity,
     required String user,
     required String password,
+    bool encrypt = false,
+    bool trustServerCertificate = true,
   }) => _invoke({
     'operation': 'test',
     'server': server,
@@ -21,6 +23,8 @@ class SqlServerBridge {
     'integratedSecurity': integratedSecurity,
     'user': user,
     'password': password,
+    'encrypt': encrypt,
+    'trustServerCertificate': trustServerCertificate,
   });
 
   Future<Map<String, dynamic>> loadTemplate({
