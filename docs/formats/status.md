@@ -51,3 +51,14 @@
 
 
 Карта операций TDBResourceLoader и границы доказанного для HE_HEAD описаны в [исследовательском документе MyMED](https://github.com/denis-aka-wolf/MyMed/blob/main/docs/reverse-engineering/146-headfoot-file-names-and-database-link.md).
+
+## Дополнение: HEADFOOT и автономность генератора
+
+Образцы HEAD79.HED (470 байт) и FOOT79.HED (1 692 байта) структурно проверены. У них общий начальный набор записей, включая три C013 по 53 байта, но последующие записи различаются. FOOT79 содержит повторяющиеся C040/C019/C01C/C042. В обоих образцах встречаются непрерывные нулевые диапазоны по 64 байта; их назначение пока неизвестно, поэтому будущий читатель должен сохранять их как непрозрачные участки.
+
+SQL bridge пока загружает только TEMPLATE и виртуальный диск самого шаблона. Он не загружает отдельную запись HEADFOOT и её VIRTUAL_DISKS_ID. TemplateSourceLoader отклоняет положительный HeadFoot_ID, что предотвращает создание PDF с молча пропущенными колонтитулами.
+
+Текущий RtfPdfConverter использует PowerShell и Microsoft Word COM. Это требует установленного Word и не соответствует конечной цели автономного переносимого приложения. Требуется собственный RTF reader и единая IR для RTF/HED/RVF.
+
+Подробности: [архитектура самостоятельного движка](../architecture/standalone-rendering-engine.md) и [исследование структуры HEAD/FOOT](https://github.com/denis-aka-wolf/MyMed/blob/main/docs/reverse-engineering/150-headfoot-samples-and-renderer-requirements.md).
+
