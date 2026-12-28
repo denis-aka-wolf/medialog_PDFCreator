@@ -36,21 +36,40 @@ void main() {
     }
   });
 
-  test('читает два исторических варианта полезной нагрузки C019 из FOOT79', () {
+  test('сверяет все пять C019 в FOOT79 с исходными WORD и смещениями', () {
     final bytes = File('docs/FOOT79.HED').readAsBytesSync();
     final stream = HedReader(bytes, sourceName: 'FOOT79.HED').read();
     final records = stream.records.where((record) => record.id == 0xC019).toList();
 
-    expect(records.where((record) => record.payload.length == 32), hasLength(3));
-    expect(records.where((record) => record.payload.length == 52), hasLength(2));
-    for (final record in records) {
-      final parsed = HedC019Record.fromRecord(record, sourceName: 'FOOT79.HED');
-      expect(parsed.matchesObservedLayout, isTrue);
-    }
-    expect(
-      records.map((record) => HedC019Record.fromRecord(record).variantTag).toSet(),
-      {0x3F03, 0x3F05},
-    );
+    expect(records.map((record) => record.offset), [568, 814, 1063, 1328, 1628]);
+
+    const shortVariant = [
+      0x3F03, 0, 0, 0, 0, 6, 0, 0, 0, 0, 9,
+      65300, 65535, 64537, 65535, 7,
+    ];
+    const longVariantA = [
+      0x3F05, 0, 0, 0, 0, 6, 0, 0, 0, 0, 9,
+      354, 0, 1500, 0, 0, 2125, 0, 9000, 0, 0,
+      65300, 65535, 64537, 65535, 7,
+    ];
+    const longVariantB = [
+      0x3F05, 0, 0, 0, 0, 6, 0, 0, 0, 0, 9,
+      354, 0, 1500, 0, 0, 1771, 0, 7500, 0, 0,
+      65300, 65535, 64537, 65535, 7,
+    ];
+
+    final parsed = records
+        .map((record) => HedC019Record.fromRecord(record, sourceName: 'FOOT79.HED'))
+        .toList();
+
+    expect(parsed.map((record) => record.words).toList(), [
+      shortVariant,
+      shortVariant,
+      longVariantA,
+      shortVariant,
+      longVariantB,
+    ]);
+    expect(parsed.every((record) => record.matchesObservedLayout), isTrue);
   });
 
   test('сохраняет неизвестный маркер C019 и количество WORD без догадок', () {
