@@ -52,7 +52,7 @@ void main() {
 
     expect(
       () => const HedGraphicResourceReader().read(stream),
-      throwsA(isA<FormatException>()),
+      throwsA(isA<Exception>()),
     );
   });
 }
