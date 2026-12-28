@@ -9,6 +9,7 @@ export 'src/rendering/pdf_document_renderer.dart';
 export 'src/data/medialog_install_config.dart';
 export 'src/data/database_connection_service.dart';
 export 'src/data/template_source_loader.dart';
+export 'src/data/template_catalog_loader.dart';
 export 'src/data/template_render_service.dart';
 export 'src/data/rtf_pdf_converter.dart';
 export 'src/formats/client_dataset_dat_probe.dart';
