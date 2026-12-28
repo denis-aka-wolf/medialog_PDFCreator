@@ -9,6 +9,8 @@ class HedRecord {
     required this.id,
     required this.offset,
     required this.payload,
+    this.externalData,
+    this.externalDataOffset,
   });
 
   /// The on-disk 16-bit record identifier, preserved without reinterpretation.
@@ -20,9 +22,21 @@ class HedRecord {
   /// Exact record payload bytes.
   final Uint8List payload;
 
+  /// Bytes consumed immediately after the record envelope by C05B/C05C.
+  /// Null means that the record does not declare an external data block.
+  final Uint8List? externalData;
+
+  /// Absolute offset of [externalData] in the original HED stream.
+  final int? externalDataOffset;
+
   int get payloadOffset => offset + 4;
   int get length => payload.length;
+
+  /// End of the WORD ID + WORD length + payload envelope.
   int get endOffset => payloadOffset + length;
+
+  /// Offset of the next top-level record after any external block.
+  int get nextOffset => endOffset + (externalData?.length ?? 0);
 }
 
 /// A consecutive zero-filled region found at a record boundary.
@@ -112,12 +126,51 @@ class HedReader {
         );
       }
 
+      final payload = Uint8List.fromList(data.sublist(payloadOffset, endOffset));
+      Uint8List? externalData;
+      int? externalDataOffset;
+
+      // Reverse-engineered C05B/C05C handlers read a DWORD byte count from
+      // the four-byte record payload, then consume that many bytes directly
+      // from the stream before dispatching the next record.
+      if (id == 0xC05B || id == 0xC05C) {
+        if (payload.length != 4) {
+          throw BinaryFormatException(
+            sourceName: sourceName,
+            offset: offset,
+            message: 'HED record 0x${id.toRadixString(16)} must contain a four-byte external-data length',
+          );
+        }
+
+        final externalLength = payload[0] |
+            (payload[1] << 8) |
+            (payload[2] << 16) |
+            (payload[3] << 24);
+        final dataOffset = endOffset;
+        final externalEnd = dataOffset + externalLength;
+
+        if (externalEnd > data.length) {
+          throw BinaryFormatException(
+            sourceName: sourceName,
+            offset: dataOffset,
+            message: 'HED record 0x${id.toRadixString(16)} declares $externalLength external byte(s), only ${data.length - dataOffset} remain',
+          );
+        }
+
+        externalDataOffset = dataOffset;
+        externalData = Uint8List.fromList(data.sublist(dataOffset, externalEnd));
+        offset = externalEnd;
+      } else {
+        offset = endOffset;
+      }
+
       entries.add(HedRecord(
         id: id,
-        offset: offset,
-        payload: Uint8List.fromList(data.sublist(payloadOffset, endOffset)),
+        offset: offset - (externalData?.length ?? 0) - 4 - length,
+        payload: payload,
+        externalData: externalData,
+        externalDataOffset: externalDataOffset,
       ));
-      offset = endOffset;
     }
 
     return HedStream(
