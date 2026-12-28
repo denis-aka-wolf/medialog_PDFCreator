@@ -16,8 +16,8 @@ class HedC019Record {
 
   static const recordId = 0xC019;
 
-  /// Observed pairs: tag 1 / 6 WORDs, tag 3 / 16 WORDs,
-  /// tag 4 / 21 WORDs. This table describes samples, not proven semantics.
+  /// Observed marker/count pairs from multiple HED samples. This table
+  /// describes samples, not proven semantics.
   static const Map<int, int> observedWordCounts = {
     1: 6,
     3: 16,
