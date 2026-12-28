@@ -42,7 +42,7 @@ A standard RTF fixture begins with `{\rtf` and uses RTF control words and groups
 
 Embedded RTF header/footer groups are part of that RTF document. They are distinct from separate HED header/footer files.
 
-The supplied `T7235.rtf` reconstructs to standard RTF. The current GitHub file-fetch result is a transformed UTF-8 representation: each decoded Unicode codepoint corresponds to a 16-bit big-endian pair from the original stream. Rebuilding those pairs produces a stream beginning with `{\\rtf1\\ansi\\deff0}` and containing `\\fonttbl`, `\\header`, `\\footer` and two `\\pict\\wmetafile8` groups. No dynamic field markers were found. The reconstructed stream is 376,808 bytes, one byte larger than the GitHub directory metadata, so byte-exact fixture verification must use the raw local file rather than the transformed fetch result. This is a graphic-bearing RTF fixture, not an unknown format. An extension alone must never trigger the RTF parser.
+The supplied `T7235.rtf` reconstructs to standard RTF. The current GitHub file-fetch result is a transformed UTF-8 representation: each decoded Unicode codepoint corresponds to a 16-bit big-endian pair from the original stream. Rebuilding those pairs produces a stream beginning with `{\rtf1\ansi\deff0}` and containing `\fonttbl`, `\header`, `\footer` and two `\pict\wmetafile8` groups. No dynamic field markers were found. The reconstructed stream is 376,808 bytes, one byte larger than the GitHub directory metadata, so byte-exact fixture verification must use the raw local file rather than the transformed fetch result. This is a graphic-bearing RTF fixture, not an unknown format. An extension alone must never trigger the RTF parser.
 
 ### RVF
 
