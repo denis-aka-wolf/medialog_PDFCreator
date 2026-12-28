@@ -428,10 +428,11 @@ class _HomePageState extends State<HomePage> {
   Future<void> _prepareTemplatePreview() async {
     final template = _openedTemplate;
     if (template == null || _previewBusy) return;
-    if (!template.filePath.toLowerCase().endsWith('.rtf')) {
+    final isRtf = template.filePath.toLowerCase().endsWith('.rtf');
+    final isHed = template.filePath.toLowerCase().endsWith('.hed');
+    if (!isRtf && !isHed) {
       setState(() {
-        _templateOpenError = 'Визуальный предпросмотр этого файла пока недоступен. '
-            'Для HED сначала требуется восстановить интерпретацию записей и геометрию страницы.';
+        _templateOpenError = 'Для этого расширения предпросмотр пока не реализован: ${template.filePath}';
       });
       return;
     }
@@ -444,10 +445,18 @@ class _HomePageState extends State<HomePage> {
     try {
       temporaryDirectory = await Directory.systemTemp.createTemp('pdfcreator-preview-');
       final pdfPath = '${temporaryDirectory.path}${Platform.pathSeparator}preview.pdf';
-      await const RtfPdfConverter().convert(
-        inputPath: template.filePath,
-        outputPath: pdfPath,
-      );
+      if (isRtf) {
+        await const RtfPdfConverter().convert(
+          inputPath: template.filePath,
+          outputPath: pdfPath,
+        );
+      } else {
+        await const HedTextPreviewGenerator().generate(
+          bytes: await File(template.filePath).readAsBytes(),
+          outputPath: pdfPath,
+          templateId: template.id,
+        );
+      }
       final bytes = await File(pdfPath).readAsBytes();
       if (bytes.length < 5 ||
           String.fromCharCodes(bytes.take(5)) != '%PDF-') {
@@ -481,7 +490,9 @@ class _HomePageState extends State<HomePage> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'RTF преобразован установленным Microsoft Word. Динамические поля и контекстные данные не вычисляются.',
+                    isRtf
+                        ? 'RTF преобразован установленным Microsoft Word. Динамические поля и контекстные данные не вычисляются.'
+                        : 'Черновой текстовый просмотр HED: текст C042 и маркеры C041. Это не точная вёрстка, геометрия и оформление пока не восстановлены.',
                     style: TextStyle(fontSize: 12, color: Colors.blueGrey),
                   ),
                 ),
@@ -922,8 +933,8 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 8),
           Text(
             _openedTemplate!.filePath.toLowerCase().endsWith('.hed')
-                ? 'Файл HED найден и выбран. Визуальный рендерер HED ещё не подключён: сейчас доступен структурный разбор формата, но не восстановлена точная вёрстка.'
-                : 'Файл RTF найден и выбран. Следующий шаг: открыть его в области визуального предпросмотра.',
+                ? 'Для HED доступен черновой текстовый PDF из записей C042 и маркеров C041. Точная геометрия, стили, изображения и вычисляемые значения пока не воспроизводятся.'
+                : 'Для RTF доступен визуальный предпросмотр через Microsoft Word. Динамические поля и данные пациента не вычисляются.',
             style: const TextStyle(color: Colors.blueGrey, fontSize: 12),
           ),
         ],
