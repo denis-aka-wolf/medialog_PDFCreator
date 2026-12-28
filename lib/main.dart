@@ -488,7 +488,7 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(height: 8),
               Expanded(child: PdfPreview(
-                build: (format) async => Uint8List.fromList(bytes),
+                build: (_) async => Uint8List.fromList(bytes),
                 allowPrinting: false,
                 allowSharing: false,
                 canChangePageFormat: false,
@@ -823,9 +823,9 @@ class _HomePageState extends State<HomePage> {
         const _CapabilityRow(label: 'REQ / TDBREQUEST', state: 'Базовый разбор', good: true),
         const _CapabilityRow(label: 'TPF0 component stream', state: 'Базовый разбор', good: true),
         const _CapabilityRow(label: 'DAT / ClientDataSet', state: 'Только byte probe', good: false),
-        const _CapabilityRow(label: 'TEMPLATE / SQL lookup', state: 'Код добавлен, не проверено', good: false),
-        const _CapabilityRow(label: 'RTF to PDF', state: 'Требует Microsoft Word, не проверено', good: false),
-        const _CapabilityRow(label: 'HED / dynamic fields', state: 'Ещё не поддерживается', good: false),
+        const _CapabilityRow(label: 'TEMPLATE / каталог и выбор', state: 'Реализовано, нужна проверка на базе', good: false),
+        const _CapabilityRow(label: 'RTF / визуальный предпросмотр', state: 'Через Word, нужна проверка', good: false),
+        const _CapabilityRow(label: 'HED / точный визуальный рендер', state: 'Ещё не поддерживается', good: false),
       ]),
     ),
   );
@@ -1098,7 +1098,7 @@ class _HomePageState extends State<HomePage> {
   Widget _footer() => Row(children: [
     const Icon(Icons.info_outline, size: 16, color: Colors.blueGrey),
     const SizedBox(width: 8),
-    const Expanded(child: Text('Добавлен базовый путь статических RTF-шаблонов. Его совместимость ещё не проверена на реальной базе; HED и вычисляемые поля не поддерживаются.', style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
+    const Expanded(child: Text('Добавлен каталог TEMPLATE и предпросмотр RTF через Word. HED и динамические поля пока не рендерятся.', style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
     Text('v0.1.0', style: TextStyle(color: Colors.blueGrey.shade500, fontSize: 12)),
   ]);
 }
