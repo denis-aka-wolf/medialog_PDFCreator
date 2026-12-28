@@ -1,93 +1,118 @@
-# Document template file families
+# Семейства файлов документов и шаблонов
 
-This document records the supplied binary fixtures and the format distinctions that affect the renderer. File extensions and filename prefixes are useful clues, but they are not sufficient format identifiers.
+Документ описывает предоставленные бинарные образцы и различия форматов, которые необходимо учитывать при разработке средства формирования PDF. Расширение и начало имени файла помогают определить его роль, но сами по себе не являются достаточным признаком формата.
 
-## Fixture inventory
+## 1. Инвентаризация образцов
 
-| File | Observed family | Notes |
+| Файл | Определённое семейство | Примечание |
 |---|---|---|
-| `HEAD79.HED` | HED | Small standalone header resource sample |
-| `FOOT79.HED` | HED | Matching footer resource sample |
-| `T7593.HED` | HED | Template sample with nested streams, expressions and external resource blocks |
-| `TEM6777.HED` | HED | Large template sample containing many graphic-related records |
-| `T6622.rvf` | RVF | Compact RichView serialization |
-| `TEM7200.rvf` | RVF | Larger RichView serialization with style, page and table data |
-| `TEM7200.rtf` | RTF | Standard RTF header, font/color tables and embedded header/footer groups |
-| `T7235.rtf` | RTF | Standard RTF with two embedded WMF picture groups; GitHub file retrieval needs byte reconstruction |
+| `HEAD79.HED` | HED | Отдельный образец файла заголовка |
+| `FOOT79.HED` | HED | Соответствующий ему файл нижнего колонтитула |
+| `T7593.HED` | HED | Образец шаблона с вложенными потоками, выражениями и внешними блоками ресурсов |
+| `TEM6777.HED` | HED | Большой образец шаблона с многочисленными графическими записями |
+| `T6622.rvf` | RVF | Компактная сериализация RichView |
+| `TEM7200.rvf` | RVF | Более крупная сериализация RichView со стилями, страницами и таблицами |
+| `TEM7200.rtf` | RTF | Стандартный RTF с таблицами шрифтов и цветов, а также встроенными группами заголовка и нижнего колонтитула |
+| `T7235.rtf` | RTF | Стандартный RTF с двумя встроенными WMF-изображениями; при получении файла через GitHub требуется восстановление исходных байтов |
 
-The samples are stored under `docs/`. Keep the originals unchanged and use copies when constructing reduced test fixtures.
+Исходные образцы находятся в каталоге `docs/`. Не изменять оригиналы. Для создания уменьшенных тестовых образцов использовать копии.
 
-## Format distinctions
+## 2. Различия форматов
 
-### HED
+### 2.1. HED
 
-HED is a binary record format. The common record envelope is little-endian WORD record ID followed by WORD payload length and payload bytes, but that rule is not sufficient for the entire file.
+HED представляет собой бинарный формат записей. Обычная запись имеет заголовок из двух little-endian WORD: идентификатор записи, затем длина полезной нагрузки, после чего идут байты полезной нагрузки. Этого правила недостаточно для разбора файла целиком: некоторые записи содержат вложенные потоки или внешние блоки.
 
-Observed HED structures include:
+Наблюдаемые структуры HED:
 
-- ordinary records such as C001, C013, C040, C041 and C042;
-- nested record streams inside C04B/C04D, with an inner DWORD length and their own C001 header;
-- records C05B/C05C/C05E whose four-byte payload declares an additional external block length;
-- graphic-related C049/C050 records with large payloads, often at the 0xFFFF WORD-length limit.
+- обычные записи, например C001, C013, C040, C041 и C042;
+- вложенные потоки записей внутри C04B/C04D: DWORD с длиной внутреннего потока и самостоятельный заголовок C001;
+- записи C05B/C05C/C05E, в которых четырёхбайтовое значение задаёт длину дополнительного внешнего блока;
+- графические области C049/C050 с большими полезными нагрузками, часто разбитыми на фрагменты с максимальной длиной WORD 0xFFFF.
 
-The nested C04B and C04D streams are not guaranteed to be identical. In one fixture they are byte-for-byte copies; in another they contain different record counts and text content. A parser must treat each nested stream as an independent bounded reader.
+Вложенные потоки C04B и C04D не обязательно совпадают. В одном образце они побайтно одинаковы, в другом содержат разное число записей и разный текст. Каждый вложенный поток необходимо разбирать отдельным ограниченным читателем с собственной границей.
 
-The large fixture contains two segmented graphic areas: 25 consecutive C050 chunks (1,575,420 payload bytes) and 18 consecutive C049 chunks (1,128,692 payload bytes). Each chunk uses the ordinary WORD-length envelope and the final chunk contains the remainder after 65,535-byte segments. C050 begins with a 40-byte prefix whose final DWORD equals the remaining body length; after that prefix, its body is a validated standard WMF memory metafile. C049 contains a 40-byte prefix, a 40-byte BITMAPINFOHEADER (32 bpp, BI_BITFIELDS, 577 × 489), and exactly 1,128,612 bytes of raster data. The apparent mask values previously noted are pixel bytes, not a separately established mask block. C049's final graphics API and object lifecycle are not yet established. Preserve raw payloads.
+В большом образце обнаружены две последовательности фрагментов графических данных:
 
-HED is not RTF and must not be sent through an RTF parser or a Word-based RTF conversion path.
+- 25 последовательных фрагментов C050, суммарно 1 575 420 байт полезной нагрузки;
+- 18 последовательных фрагментов C049, суммарно 1 128 692 байта полезной нагрузки.
 
-### RTF
+Каждый фрагмент использует обычную оболочку записи с длиной WORD. Все фрагменты, кроме последнего в каждой последовательности, содержат по 65 535 байт.
 
-A standard RTF fixture begins with `{\rtf` and uses RTF control words and groups. The supplied `TEM7200.rtf` has the expected `{\rtf1\ansi\deff0` prefix, font and color tables, and embedded `header` and `footer` groups.
+**C050.** После внешнего 40-байтового префикса находится стандартный WMF memory metafile. Его структура подтверждена проверкой длин:
 
-Embedded RTF header/footer groups are part of that RTF document. They are distinct from separate HED header/footer files.
+- заголовок METAHEADER: тип 1, размер заголовка 9 WORD, версия 0x0300, общий размер 787 690 WORD, ноль объектов, максимальный размер записи 787 673 WORD, ноль параметров;
+- ровно три записи: META_SETWINDOWORG (5 WORD), META_DIBSTRETCHBLT (787 673 WORD) и META_EOF (3 WORD);
+- размеры записей вместе с 9 WORD заголовка точно дают значение mtSize;
+- META_EOF заканчивается ровно на последнем байте WMF-потока;
+- DIB внутри META_DIBSTRETCHBLT имеет BITMAPINFOHEADER размером 40 байт: 773 × 679, 24 бита на пиксель, BI_RGB, biSizeImage=1 575 280;
+- выравнивание строки по DWORD даёт 2 320 байт; 2 320 × 679 точно равно размеру изображения.
 
-The supplied `T7235.rtf` reconstructs to standard RTF. The current GitHub file-fetch result is a transformed UTF-8 representation: each decoded Unicode codepoint corresponds to a 16-bit big-endian pair from the original stream. Rebuilding those pairs produces a stream beginning with `{\rtf1\ansi\deff0}` and containing `\fonttbl`, `\header`, `\footer` and two `\pict\wmetafile8` groups. No dynamic field markers were found. The reconstructed stream is 376,808 bytes, one byte larger than the GitHub directory metadata, so byte-exact fixture verification must use the raw local file rather than the transformed fetch result. This is a graphic-bearing RTF fixture, not an unknown format. An extension alone must never trigger the RTF parser.
+Следовательно, исследованный C050 состоит из собственного 40-байтового префикса HED и стандартного WMF memory metafile с одной записью DIBSTRETCHBLT. Это WMF, а не EMF. Сам префикс пока не расшифрован. После проверки и снятия префикса для тела можно применять стандартный WMF-парсер или растеризатор.
 
-### RVF
+**C049.** В исследованном образце структура следующая:
 
-RVF is a separate RichView serialization, not another spelling of RTF. The supplied `T6622.rvf` and `TEM7200.rvf` begin with text-like control records such as:
+- 40 байт внешнего префикса HED;
+- 40-байтовый BITMAPINFOHEADER;
+- 1 128 612 байт растровых данных.
+
+Заголовок сообщает: ширина 577, высота 489, один цветовой план, 32 бита на пиксель, BI_BITFIELDS, biSizeImage=1 128 612. Равенство 577 × 489 × 4 подтверждает размер растровой области. Байты, которые ранее можно было принять за отдельные цветовые маски, в этом образце являются частью растра. Отдельный блок масок не подтверждён.
+
+API, которым обработчик C049 создаёт или использует графический объект, пока не установлен. Нельзя автоматически считать, что C049 проходит тот же путь, что и C050.
+
+В H5KRNL32 обнаружен вспомогательный обработчик по RVA 0x19C30: короткая и длинная ветви разделяются по порогу 0xFFFF и используют читатель по RVA 0x413B0 для копирования фрагментов. Явный вызов вспомогательной функции с маркерами C048/C049 находится по RVA 0x18F14, а не 0x18E36. Связь этого вызова с последовательностью верхнеуровневых записей C049 пока не доказана. В TEM6777.HED отдельной верхнеуровневой записи C048 нет.
+
+Для HED-парсера обязательны два уровня проверки: сначала оболочка верхнеуровневых записей с длиной WORD, затем внутренние префиксы и размеры тел C049/C050. При несовпадении размеров исходные байты нужно сохранять для диагностики.
+
+HED не является RTF. Его нельзя передавать RTF-парсеру или конвертеру RTF на базе Microsoft Word.
+
+### 2.2. RTF
+
+Обычный RTF-образец начинается с `{\\rtf` и использует управляющие слова и группы RTF. Файл `TEM7200.rtf` имеет ожидаемое начало `{\\rtf1\\ansi\\deff0`, таблицы шрифтов и цветов, а также встроенные группы `header` и `footer`.
+
+Встроенные группы заголовка и нижнего колонтитула являются частью соответствующего RTF-документа. Они не тождественны отдельным файлам HED заголовка и нижнего колонтитула.
+
+Файл `T7235.rtf` после восстановления также является стандартным RTF. Результат получения файла через GitHub представляет собой преобразованное UTF-8-представление: каждой декодированной Unicode-кодовой точке соответствует 16-битная пара big-endian исходного потока. Восстановление этих пар даёт поток, начинающийся с `{\\rtf1\\ansi\\deff0}` и содержащий `\\fonttbl`, `\\header`, `\\footer` и две группы `\\pict\\wmetafile8`. Маркеры динамических полей не обнаружены. Восстановленный поток имеет размер 376 808 байт, что на один байт больше размера из метаданных каталога GitHub. Для побайтовой проверки образца необходимо использовать исходный локальный файл, а не преобразованное представление, полученное через GitHub.
+
+### 2.3. RVF
+
+RVF является отдельным форматом сериализации RichView, а не другим вариантом RTF. Предоставленные файлы `T6622.rvf` и `TEM7200.rvf` начинаются с текстоподобных управляющих записей, например:
 
 - `-8 1 3`
 - `-7 0 -1 0 0 0 0 16777215`
 - `-9 2 0 0 2 0 ...`
 
-The files contain serialized text and paragraph styles, font names, modified-property lists, page dimensions and margins, header/footer-related names, and table/cell properties. The larger fixture contains substantially more table data. The same-basename pair `TEM7200.rvf` and `TEM7200.rtf` contains matching text sections (21.2.5 and 34–37), strongly suggesting alternate serializations or close variants of the same logical document; compare layout and styles before assuming equivalence.
+Файлы содержат сериализованные текстовые и абзацные стили, имена шрифтов, списки изменённых свойств, размеры страниц и поля, имена, связанные с заголовками и нижними колонтитулами, а также свойства таблиц и ячеек. В более крупном образце значительно больше данных таблиц.
 
-RVF needs its own reader and document adapter. It must not be passed to the RTF parser. Its presence in the fixture corpus does not by itself establish that RVF is a primary template-file option in every workflow. The same-basename pair `TEM7200.rvf` and `TEM7200.rtf` contains matching text sections (21.2.5 and 34–37), strongly suggesting alternate serializations or close variants of the same logical document. Treat the pair as a useful cross-format fixture, but do not assume all layout/style data is identical until compared.
+Файлы с одинаковым базовым именем `TEM7200.rvf` и `TEM7200.rtf` содержат совпадающие текстовые разделы (21.2.5 и 34–37). Это указывает на близкие варианты одного логического документа или альтернативные способы его сериализации. Однако полное совпадение макета и стилей не доказано.
 
-## Filename observations
+Для RVF нужен отдельный читатель и адаптер документа. Передавать RVF в RTF-парсер нельзя. Наличие RVF среди образцов само по себе не доказывает, что этот формат используется как основной вариант шаблона во всех сценариях.
 
-The fixture set contains both `T<ID>` and `TEM<ID>` names, plus the distinct `HEAD<ID>` and `FOOT<ID>` pair. Do not assume that every template is named `TEM<TEMPLATE_ID>`, or reconstruct a physical filename from the database ID alone. The authoritative physical name must come from the source metadata, and the renderer must resolve it through the configured storage mapping.
+## 3. Имена файлов
 
-The `HEAD79.HED` and `FOOT79.HED` samples are a concrete pair of separate header/footer assets. Their contents differ: the footer sample has more text and layout records than the header sample. Keep them as separate inputs and preserve their ordering/role when combining a document.
+В наборе образцов присутствуют имена с префиксами `T<ID>` и `TEM<ID>`, а также отдельная пара `HEAD<ID>` и `FOOT<ID>`. Нельзя предполагать, что любой шаблон называется `TEM<TEMPLATE_ID>`, или восстанавливать физическое имя файла только по идентификатору записи базы данных. Физическое имя должно браться из метаданных источника, а путь необходимо разрешать через настроенное хранилище.
 
-## Renderer requirements
+Образцы `HEAD79.HED` и `FOOT79.HED` представляют собой конкретную пару отдельных ресурсов заголовка и нижнего колонтитула. Их содержимое различается: в файле нижнего колонтитула больше текстовых и компоновочных записей. При объединении документа необходимо сохранять их раздельную роль и порядок.
 
-1. Detect and validate the actual format before selecting a parser. Do not trust the extension by itself.
-2. Keep HED, RTF and RVF as separate input adapters.
-3. Model separate header/footer assets independently from header/footer groups embedded inside RTF or RVF.
-4. Use bounded readers for every HED root stream, nested stream and external block. Reject overflow and truncated payloads.
-5. Preserve unknown HED record IDs and payload bytes for diagnostics; do not silently discard unsupported content.
-6. Use `T7235.rtf` as a graphic-bearing RTF fixture after verifying its raw local bytes; the current GitHub fetch representation is transformed.
+## 4. Требования к обработчику документов
 
-## Current implementation status
+1. Перед выбором парсера определять и проверять фактический формат. Не полагаться только на расширение.
+2. Реализовать отдельные адаптеры для HED, RTF и RVF.
+3. Различать отдельные файлы заголовков/нижних колонтитулов и одноимённые группы, встроенные в RTF или RVF.
+4. Использовать ограниченные читатели для каждого корневого потока HED, вложенного потока и внешнего блока. Проверять переполнение и усечённые данные.
+5. Сохранять неизвестные идентификаторы записей HED и их полезную нагрузку для диагностики. Не отбрасывать неподдерживаемые данные молча.
+6. Использовать `T7235.rtf` как образец RTF со встроенной графикой после проверки исходных локальных байтов. Текущее представление, полученное через GitHub, преобразовано.
 
-The application does not yet parse HED or RVF. The existing RTF conversion path is only for the already-supported static RTF subset; it does not imply support for dynamic fields, external header/footer assets, or arbitrary RTF variants. A format is complete only after the supplied fixtures can be parsed and the rendered output passes visual comparison against a reference PDF.
+## 5. Текущее состояние реализации
 
-### Refined C049/C050 payload layout
+Приложение пока не разбирает HED и RVF. Существующий путь преобразования RTF предназначен только для уже поддерживаемого статического подмножества RTF. Он не означает поддержку динамических полей, отдельных внешних ресурсов заголовков/нижних колонтитулов или произвольных вариантов RTF.
 
-- `TEM6777.HED` contains 18 top-level C049 chunks totaling 1,128,692 payload bytes and 25 top-level C050 chunks totaling 1,575,420 payload bytes. Every chunk except the last in each series has a 65,535-byte payload.
-- C049 is exactly 40 bytes of outer prefix + 40-byte BITMAPINFOHEADER + 1,128,612 bytes of image data. The header reports 577 × 489, 32 bpp, BI_BITFIELDS, and `biSizeImage=1,128,612`; `577*489*4` confirms the payload length. Do not insert presumed color masks: the bytes previously mistaken for masks are part of the image body in this fixture.
-- C050 has a 40-byte prefix; its DWORD at offset +36 equals the remaining body length (1,575,380 bytes). The body is a validated WMF memory metafile with META_SETWINDOWORG, META_DIBSTRETCHBLT (773 × 679, 24-bit BI_RGB DIB), and META_EOF.
-- The H5KRNL32 helper at RVA 0x19C30 has short and long branches split at 0xFFFF and uses reader RVA 0x413B0 for chunked copying. The explicit C048/C049 marker call is at RVA 0x18F14, not 0x18E36. Its exact relationship to the top-level C049 chunks is unproven; TEM6777.HED has no separate top-level C048 record. The current evidence does not establish that the C049 handler calls the same graphics API as C050.
-- HED parsing must first respect top-level WORD-length records, then validate the C049/C050 internal prefix/body lengths independently. Preserve raw bytes on mismatch.
-### C050 contains a validated WMF memory metafile
+Поддержку формата нельзя считать завершённой, пока предоставленные образцы не будут разобраны, а результат формирования PDF не пройдёт визуальное сравнение с эталонным документом.
 
-The 25 C050 payload chunks reconstruct to 1,575,420 bytes. After the 40-byte outer HED prefix, the remaining 1,575,380 bytes form a structurally valid WMF:
-- METAHEADER: type 1, header size 9 WORDs, version 0x0300, total size 787,690 WORDs, zero objects, maximum record 787,673 WORDs, zero parameters.
-- Exactly three records: META_SETWINDOWORG (5 WORDs), META_DIBSTRETCHBLT (787,673 WORDs), and META_EOF (3 WORDs). Record sizes plus the 9-WORD METAHEADER exactly equal `mtSize`; EOF ends exactly at the end of the WMF body.
-- The DIB inside META_DIBSTRETCHBLT has a 40-byte BITMAPINFOHEADER: 773 × 679, 24 bpp, BI_RGB, `biSizeImage=1,575,280`.
-- DWORD-aligned row stride is 2,320 bytes (`773*3` rounded up to 4); 2,320 × 679 equals the exact image size. Pixel data begins at WMF body offset 94 and ends exactly before META_EOF.
+## 6. Уточнённая структура графических областей C049/C050
 
-Therefore this C050 fixture is definitively an HED 40-byte prefix followed by a standard WMF memory metafile containing one DIBSTRETCHBLT. It is not EMF. The outer 40-byte HED prefix remains proprietary and its fields are not yet decoded. A WMF parser/rasterizer can be used after validating and stripping that prefix.
+- В `TEM6777.HED` находятся 18 верхнеуровневых фрагментов C049 с общей полезной нагрузкой 1 128 692 байта и 25 верхнеуровневых фрагментов C050 с общей полезной нагрузкой 1 575 420 байт. Все фрагменты, кроме последнего в каждой последовательности, имеют полезную нагрузку 65 535 байт.
+- C049: 40-байтовый внешний префикс + 40-байтовый BITMAPINFOHEADER + 1 128 612 байт растра. Заголовок сообщает 577 × 489, 32 бита на пиксель и BI_BITFIELDS. Не добавлять предполагаемые цветовые маски: в этом образце соответствующие байты являются частью тела изображения.
+- C050: 40-байтовый внешний префикс; DWORD по смещению +36 равен длине оставшегося тела, 1 575 380 байт. Тело является проверенным WMF memory metafile с META_SETWINDOWORG, META_DIBSTRETCHBLT (DIB 773 × 679, 24 бита, BI_RGB) и META_EOF.
+- Вспомогательная функция H5KRNL32 по RVA 0x19C30 имеет короткую и длинную ветви с границей 0xFFFF и использует читатель по RVA 0x413B0 для копирования фрагментов. Явный вызов с маркерами C048/C049 находится по RVA 0x18F14, а не 0x18E36. Связь с верхнеуровневыми фрагментами C049 пока не доказана; в TEM6777.HED нет отдельной верхнеуровневой записи C048.
+- Пока не установлено, что обработчик C049 вызывает тот же графический API, что и обработчик C050. В реализации следует сохранять исходные байты и отдельно проверять внутренние размеры каждого ресурса.
