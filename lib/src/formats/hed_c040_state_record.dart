@@ -29,14 +29,14 @@ class HedC040StateRecord {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: record.offset,
-        message: 'Expected C040 state record, got 0x\${record.id.toRadixString(16).padLeft(4, '0')}',
+        message: 'Expected C040 state record, got 0x${record.id.toRadixString(16).padLeft(4, '0')}',
       );
     }
     if (record.payload.length != observedPayloadLength) {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: record.offset,
-        message: 'Observed C040 payload must be 20 bytes, got \${record.payload.length}',
+        message: 'Observed C040 payload must be 20 bytes, got ${record.payload.length}',
       );
     }
 
