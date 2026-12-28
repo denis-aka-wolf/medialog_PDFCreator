@@ -42,7 +42,7 @@ class HedC042TextRecord {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: record.offset,
-        message: 'Expected C042 text record, got 0x\${record.id.toRadixString(16).padLeft(4, '0')}',
+        message: 'Expected C042 text record, got 0x${record.id.toRadixString(16).padLeft(4, '0')}',
       );
     }
     if (record.payload.length < 2) {
