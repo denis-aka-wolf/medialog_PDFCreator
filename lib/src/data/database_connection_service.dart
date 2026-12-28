@@ -121,7 +121,7 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
     legacy_sql.MssqlConnection? connection;
     try {
       await runtime.initialize(allowLegacyTlsLogin: true);
-      final host = server.split(r'\\').first;
+      final host = server.split(r'\').first;
       connection = integratedSecurity
           ? await legacy_sql.MssqlConnection.connectIntegrated(
               host: host,
