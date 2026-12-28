@@ -5,9 +5,18 @@ import 'hed_reader.dart';
 
 /// Одна 53-байтовая полезная нагрузка C013, встроенная во внешний блок C05C.
 class HedC013ResourceEntry {
-  HedC013ResourceEntry._(this.index, this.rawPayload);
+  HedC013ResourceEntry._(
+    this.index,
+    this.numericParameters,
+    this.markerByte,
+    this.resourceData,
+    this.rawPayload,
+  );
 
   final int index;
+  final List<int> numericParameters;
+  final int markerByte;
+  final Uint8List resourceData;
   final Uint8List rawPayload;
 
   static const payloadLength = 53;
@@ -24,8 +33,15 @@ class HedC013ResourceEntry {
         message: 'Embedded C013 payload must be 53 bytes, got ${bytes.length}',
       );
     }
+    final parameters = <int>[];
+    for (var itemOffset = 2; itemOffset < 12; itemOffset += 2) {
+      parameters.add(bytes[itemOffset] | (bytes[itemOffset + 1] << 8));
+    }
     return HedC013ResourceEntry._(
       bytes[0] | (bytes[1] << 8),
+      List.unmodifiable(parameters),
+      bytes[12],
+      Uint8List.fromList(bytes.sublist(13)),
       Uint8List.fromList(bytes),
     );
   }
@@ -86,7 +102,8 @@ class HedC05CResourceBlock {
     }
 
     final headerWords = <int>[];
-    for (var offset = 0; offset < headerLength; offset += 2) {
+    for (var index = 0; index < headerWordCount; index++) {
+      final offset = index * 2;
       headerWords.add(data[offset] | (data[offset + 1] << 8));
     }
 
