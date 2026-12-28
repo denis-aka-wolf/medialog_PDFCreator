@@ -89,6 +89,13 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
       }
     } catch (error) {
       if (!allowLegacyTlsLogin || !_isLegacyTlsLoginFailure(error)) rethrow;
+      if (encrypt) {
+        throw DatabaseConnectionException(
+          'Режим совместимости старого TLS login handshake нельзя использовать '
+          'при включённом шифровании соединения. Отключи «Шифровать соединение» '
+          'или используй современную конфигурацию TLS на SQL Server. Исходная ошибка: $error',
+        );
+      }
       await _testWithLegacyTls(
         server: server.trim(),
         database: database.trim(),
