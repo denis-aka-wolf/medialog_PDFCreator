@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:medialog_pdf_creator/src/binary/binary_format_exception.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_nested_stream.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_reader.dart';
@@ -16,7 +18,7 @@ void main() {
     final wrapper = HedRecord(
       id: 0xC04B,
       offset: 100,
-      payload: payload as dynamic,
+      payload: Uint8List.fromList(payload),
     );
 
     final result = const HedNestedStreamReader()
@@ -32,7 +34,7 @@ void main() {
     final wrapper = HedRecord(
       id: 0xC04D,
       offset: 20,
-      payload: [4, 0, 0, 0, ...inner],
+      payload: Uint8List.fromList([4, 0, 0, 0, ...inner]),
     );
 
     final result = const HedNestedStreamReader().read(wrapper);
@@ -44,7 +46,7 @@ void main() {
     final wrapper = HedRecord(
       id: 0xC04B,
       offset: 0,
-      payload: [5, 0, 0, 0, 0x01, 0xC0, 0, 0],
+      payload: Uint8List.fromList([5, 0, 0, 0, 0x01, 0xC0, 0, 0]),
     );
 
     expect(
@@ -57,7 +59,7 @@ void main() {
     final wrapper = HedRecord(
       id: 0xC04C,
       offset: 0,
-      payload: [0, 0, 0, 0],
+      payload: Uint8List.fromList([0, 0, 0, 0]),
     );
 
     expect(
@@ -70,7 +72,7 @@ void main() {
     final wrapper = HedRecord(
       id: 0xC04B,
       offset: 0,
-      payload: [1, 0, 0],
+      payload: Uint8List.fromList([1, 0, 0]),
     );
 
     expect(
