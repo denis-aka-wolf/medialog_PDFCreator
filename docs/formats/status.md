@@ -13,6 +13,7 @@
 - Supplied fixtures now include separate HED, RTF and RVF samples, including standalone header/footer HED files.
 - The file-family inventory and format distinctions are documented in [template-file-families.md](template-file-families.md).
 - RVF is a separate RichView serialization; no RVF reader is implemented.
+- The `TEM6777.HED` fixture has segmented C050 (25 chunks, 1,575,420 payload bytes) and C049 (18 chunks, 1,128,692 payload bytes) graphic areas. C049 contains a BITMAPINFOHEADER-shaped fragment; neither graphic path has a decoder yet.
 - `T7235.rtf` is a standard RTF with two embedded WMF picture groups; the current GitHub fetch representation transforms the bytes, so byte-exact checks must use a raw local copy.
 
 ## Implemented
