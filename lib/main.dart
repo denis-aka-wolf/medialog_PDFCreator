@@ -175,6 +175,9 @@ class _HomePageState extends State<HomePage> {
   final _passwordController = TextEditingController();
   bool _showPassword = false;
   bool _integratedSecurity = false;
+  bool _encryptConnection = false;
+  bool _trustServerCertificate = true;
+  bool _allowLegacyTlsLogin = false;
   bool _connectionBusy = false;
   String _connectionStatus = 'Параметры подключения не проверены';
   bool _busy = false;
@@ -210,6 +213,9 @@ class _HomePageState extends State<HomePage> {
       _databaseController.text = config.database;
       _userController.text = preferences.getString('db_user') ?? '';
       _integratedSecurity = preferences.getBool('db_integrated_security') ?? false;
+      _encryptConnection = preferences.getBool('db_encrypt') ?? false;
+      _trustServerCertificate = preferences.getBool('db_trust_server_certificate') ?? true;
+      _allowLegacyTlsLogin = preferences.getBool('db_allow_legacy_tls_login') ?? false;
       try {
         _passwordController.text = await (const DatabaseConnectionService()).unprotectPassword(
           preferences.getString('db_password_protected') ?? '',
@@ -322,6 +328,9 @@ class _HomePageState extends State<HomePage> {
       await preferences.setString('db_user', user);
       await preferences.setString('db_password_protected', protected);
       await preferences.setBool('db_integrated_security', _integratedSecurity);
+      await preferences.setBool('db_encrypt', _encryptConnection);
+      await preferences.setBool('db_trust_server_certificate', _trustServerCertificate);
+      await preferences.setBool('db_allow_legacy_tls_login', _allowLegacyTlsLogin);
       if (mounted) setState(() => _connectionStatus = 'Настройки сохранены. Пароль защищён средствами Windows DPAPI.');
     } catch (error) {
       if (mounted) setState(() => _connectionStatus = 'Не удалось сохранить настройки: $error');
@@ -338,6 +347,9 @@ class _HomePageState extends State<HomePage> {
         integratedSecurity: _integratedSecurity,
         user: _userController.text,
         password: _passwordController.text,
+        encrypt: _encryptConnection,
+        trustServerCertificate: _trustServerCertificate,
+        allowLegacyTlsLogin: _allowLegacyTlsLogin,
       );
       await _saveConnectionSettings(propagateError: true);
       if (mounted) setState(() => _connectionStatus = 'Подключение успешно. Сервер: ${_serverController.text.trim()}, база: ${_databaseController.text.trim()}.');
@@ -583,6 +595,31 @@ class _HomePageState extends State<HomePage> {
         const SizedBox(height: 10),
         TextField(controller: _passwordController, obscureText: !_showPassword, decoration: InputDecoration(labelText: 'Пароль SQL Server', prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(tooltip: _showPassword ? 'Скрыть пароль' : 'Показать пароль', onPressed: () => setState(() => _showPassword = !_showPassword), icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility)))),
       ],
+      const Divider(height: 24),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _allowLegacyTlsLogin,
+        onChanged: (value) => setState(() => _allowLegacyTlsLogin = value ?? false),
+        title: const Text('Совместимость со старым SQL Server'),
+        subtitle: const Text('Разрешает резервный режим TLS 1.0 только для входа, если обычный TLS handshake сбрасывается сервером. Включай только для старого доверенного сервера.'),
+        controlAffinity: ListTileControlAffinity.leading,
+      ),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _encryptConnection,
+        onChanged: (value) => setState(() => _encryptConnection = value ?? false),
+        title: const Text('Шифровать соединение'),
+        subtitle: const Text('Encrypt. Включает шифрование канала SQL Server.'),
+        controlAffinity: ListTileControlAffinity.leading,
+      ),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _trustServerCertificate,
+        onChanged: (value) => setState(() => _trustServerCertificate = value ?? false),
+        title: const Text('Доверять сертификату сервера'),
+        subtitle: const Text('TrustServerCertificate. Пропускает проверку цепочки сертификата. Используй только для доверенного сервера.'),
+        controlAffinity: ListTileControlAffinity.leading,
+      ),
       const SizedBox(height: 8),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
