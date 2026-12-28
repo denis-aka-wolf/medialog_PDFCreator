@@ -48,6 +48,6 @@ void main() {
 
     expect(head.colors.map((color) => color.value), expectedColors);
     expect(foot.colors.map((color) => color.value), expectedColors);
-    expect(head.rawPayload, foot.rawPayload);
+    expect(head.rawPayload, orderedEquals(foot.rawPayload));
   });
 }
