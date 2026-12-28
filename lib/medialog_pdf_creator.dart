@@ -17,3 +17,5 @@ export 'src/formats/tdb_request_envelope.dart';
 export 'src/formats/tpf0_reader.dart';
 
 export 'src/formats/hed_reader.dart';
+
+export 'src/formats/hed_nested_stream.dart';
