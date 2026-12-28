@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import '../binary/binary_format_exception.dart';
 import 'hed_reader.dart';
 
-/// One 53-byte C013 payload embedded inside a C05C external block.
+/// Одна 53-байтовая полезная нагрузка C013, встроенная во внешний блок C05C.
 class HedC013ResourceEntry {
   HedC013ResourceEntry._(this.index, this.rawPayload);
 
@@ -31,11 +31,12 @@ class HedC013ResourceEntry {
   }
 }
 
-/// Decoded outer structure of a C05C resource block.
+/// Разобранная внешняя структура ресурсного блока C05C.
 ///
-/// Observed layout: 28-byte header (14 WORDs), followed by the number of
-/// 53-byte C013 payloads declared by header WORD 13, followed by opaque tail
-/// bytes. Header fields and tail contents are preserved without interpretation.
+/// Наблюдаемая структура: заголовок 28 байт (14 WORD), затем указанное
+/// последним WORD заголовка количество 53-байтовых payload C013, затем
+/// непрозрачный хвост. Поля заголовка и содержимое хвоста сохраняются без
+/// интерпретации.
 class HedC05CResourceBlock {
   HedC05CResourceBlock._({
     required this.headerWords,
@@ -53,7 +54,7 @@ class HedC05CResourceBlock {
   final Uint8List opaqueTail;
   final Uint8List rawData;
 
-  /// The last WORD of the observed 28-byte header declares the C013 count.
+  /// Последний WORD наблюдаемого 28-байтового заголовка задаёт количество C013.
   int get c013EntryCount => headerWords[13];
 
   factory HedC05CResourceBlock.fromRecord(
