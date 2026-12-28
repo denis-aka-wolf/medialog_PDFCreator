@@ -85,7 +85,21 @@ class HedTextPreviewGenerator {
       ));
     }
 
-    if (textRecordCount == 0 && expressionCount == 0 && externalTextCount == 0 && previewableGraphics.isEmpty) {
+    for (final resource in graphicResources.where((item) => item.pngBytes == null)) {
+      content.add(pw.SizedBox(height: 8));
+      content.add(pw.Text(
+        'Графический ресурс 0x${resource.recordId.toRadixString(16).toUpperCase()} · '
+        '${resource.chunkCount} сегм. · ${resource.payload.length} байт',
+        style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+      ));
+      content.add(pw.Text(
+        resource.decodeError ??
+            'Ресурс сохранён без потерь, но декодер этого типа пока не реализован.',
+        style: const pw.TextStyle(fontSize: 8),
+      ));
+    }
+
+    if (textRecordCount == 0 && expressionCount == 0 && externalTextCount == 0 && graphicResources.isEmpty) {
       throw const FormatException(
         'В HED не найдены текстовые записи C042 или ссылки на поля C041.',
       );
