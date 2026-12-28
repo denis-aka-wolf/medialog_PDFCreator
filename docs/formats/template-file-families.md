@@ -1,0 +1,76 @@
+# Document template file families
+
+This document records the supplied binary fixtures and the format distinctions that affect the renderer. File extensions and filename prefixes are useful clues, but they are not sufficient format identifiers.
+
+## Fixture inventory
+
+| File | Observed family | Notes |
+|---|---|---|
+| `HEAD79.HED` | HED | Small standalone header resource sample |
+| `FOOT79.HED` | HED | Matching footer resource sample |
+| `T7593.HED` | HED | Template sample with nested streams, expressions and external resource blocks |
+| `TEM6777.HED` | HED | Large template sample containing many graphic-related records |
+| `T6622.rvf` | RVF | Compact RichView serialization |
+| `TEM7200.rvf` | RVF | Larger RichView serialization with style, page and table data |
+| `TEM7200.rtf` | RTF | Standard RTF header, font/color tables and embedded header/footer groups |
+| `T7235.rtf` | Unknown / anomalous | The extension says RTF, but the inspected bytes do not begin with an RTF signature |
+
+The samples are stored under `docs/`. Keep the originals unchanged and use copies when constructing reduced test fixtures.
+
+## Format distinctions
+
+### HED
+
+HED is a binary record format. The common record envelope is little-endian WORD record ID followed by WORD payload length and payload bytes, but that rule is not sufficient for the entire file.
+
+Observed HED structures include:
+
+- ordinary records such as C001, C013, C040, C041 and C042;
+- nested record streams inside C04B/C04D, with an inner DWORD length and their own C001 header;
+- records C05B/C05C/C05E whose four-byte payload declares an additional external block length;
+- graphic-related C049/C050 records with large payloads, often at the 0xFFFF WORD-length limit.
+
+The nested C04B and C04D streams are not guaranteed to be identical. In one fixture they are byte-for-byte copies; in another they contain different record counts and text content. A parser must treat each nested stream as an independent bounded reader.
+
+The large fixture contains 18 C049 and 25 C050 records. Their dispatch paths are associated with HMETAFILE construction. This does not establish whether the underlying bits should be classified as WMF or EMF. Preserve the raw payload until the exact representation is established.
+
+HED is not RTF and must not be sent through an RTF parser or a Word-based RTF conversion path.
+
+### RTF
+
+A standard RTF fixture begins with `{\\rtf` and uses RTF control words and groups. The supplied `TEM7200.rtf` has the expected `{\\rtf1\\ansi\\deff0` prefix, font and color tables, and embedded `header` and `footer` groups.
+
+Embedded RTF header/footer groups are part of that RTF document. They are distinct from separate HED header/footer files.
+
+The supplied `T7235.rtf` is an anomaly: the inspected content does not contain the normal RTF signature or ordinary RTF control-word structure. Its first bytes look like a CJK UTF-8 byte sequence. Do not treat it as a valid RTF golden fixture until its actual encoding/container is identified. An extension alone must never trigger the RTF parser.
+
+### RVF
+
+RVF is a separate RichView serialization, not another spelling of RTF. The supplied `T6622.rvf` and `TEM7200.rvf` begin with text-like control records such as:
+
+- `-8 1 3`
+- `-7 0 -1 0 0 0 0 16777215`
+- `-9 2 0 0 2 0 ...`
+
+The files contain serialized text and paragraph styles, font names, modified-property lists, page dimensions and margins, header/footer-related names, and table/cell properties. The larger fixture contains substantially more table data.
+
+RVF needs its own reader and document adapter. It must not be passed to the RTF parser. Its presence in the fixture corpus does not by itself establish that RVF is a primary template-file option in every workflow.
+
+## Filename observations
+
+The fixture set contains both `T<ID>` and `TEM<ID>` names, plus the distinct `HEAD<ID>` and `FOOT<ID>` pair. Do not assume that every template is named `TEM<TEMPLATE_ID>`, or reconstruct a physical filename from the database ID alone. The authoritative physical name must come from the source metadata, and the renderer must resolve it through the configured storage mapping.
+
+The `HEAD79.HED` and `FOOT79.HED` samples are a concrete pair of separate header/footer assets. Their contents differ: the footer sample has more text and layout records than the header sample. Keep them as separate inputs and preserve their ordering/role when combining a document.
+
+## Renderer requirements
+
+1. Detect and validate the actual format before selecting a parser. Do not trust the extension by itself.
+2. Keep HED, RTF and RVF as separate input adapters.
+3. Model separate header/footer assets independently from header/footer groups embedded inside RTF or RVF.
+4. Use bounded readers for every HED root stream, nested stream and external block. Reject overflow and truncated payloads.
+5. Preserve unknown HED record IDs and payload bytes for diagnostics; do not silently discard unsupported content.
+6. Keep the anomalous `T7235.rtf` out of the standard RTF golden-test set until its encoding is explained.
+
+## Current implementation status
+
+The application does not yet parse HED or RVF. The existing RTF conversion path is only for the already-supported static RTF subset; it does not imply support for dynamic fields, external header/footer assets, or arbitrary RTF variants. A format is complete only after the supplied fixtures can be parsed and the rendered output passes visual comparison against a reference PDF.
