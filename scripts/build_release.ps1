@@ -205,7 +205,16 @@ if ($updated -eq $afterBuild) {
     throw 'Could not update pubspec version after successful build.'
 }
 Set-Content -LiteralPath $pubspecPath -Value $updated -Encoding UTF8
+$packagePath = Join-Path $out ('medialog_pdf_creator_v' + $current + '_win-x64.zip')
+if (Test-Path -LiteralPath $packagePath) {
+    Remove-Item -LiteralPath $packagePath -Force
+}
+Compress-Archive -Path (Join-Path $destination '*') -DestinationPath $packagePath -CompressionLevel Optimal
+if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {
+    throw 'Portable deployment archive was not created.'
+}
 Write-Host ('Build ' + $current + ' complete: ' + $destination) -ForegroundColor Green
+Write-Host ('Portable server package: ' + $packagePath) -ForegroundColor Green
 
 if (-not $SkipGit) {
     if (-not (Test-Path $testFile)) {
