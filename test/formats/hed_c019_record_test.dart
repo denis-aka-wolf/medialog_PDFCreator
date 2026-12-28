@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:medialog_pdf_creator/src/formats/hed_c019_record.dart';
@@ -20,6 +21,8 @@ void main() {
       (1, 6, 12),
       (3, 16, 32),
       (4, 21, 42),
+      (0x3F03, 16, 32),
+      (0x3F05, 26, 52),
     ];
 
     for (final (tag, wordCount, byteLength) in cases) {
@@ -31,6 +34,23 @@ void main() {
       expect(parsed.rawPayload, hasLength(byteLength));
       expect(parsed.matchesObservedLayout, isTrue);
     }
+  });
+
+  test('reads the two historical FOOT79 C019 payload layouts', () {
+    final bytes = File('docs/FOOT79.HED').readAsBytesSync();
+    final stream = HedReader(bytes, sourceName: 'FOOT79.HED').read();
+    final records = stream.records.where((record) => record.id == 0xC019).toList();
+
+    expect(records.where((record) => record.payload.length == 32), hasLength(3));
+    expect(records.where((record) => record.payload.length == 52), hasLength(2));
+    for (final record in records) {
+      final parsed = HedC019Record.fromRecord(record, sourceName: 'FOOT79.HED');
+      expect(parsed.matchesObservedLayout, isTrue);
+    }
+    expect(
+      records.map((record) => HedC019Record.fromRecord(record).variantTag).toSet(),
+      {0x3F03, 0x3F05},
+    );
   });
 
   test('preserves an unknown C019 tag and word count without guessing', () {
