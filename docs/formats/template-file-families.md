@@ -74,3 +74,11 @@ The `HEAD79.HED` and `FOOT79.HED` samples are a concrete pair of separate header
 ## Current implementation status
 
 The application does not yet parse HED or RVF. The existing RTF conversion path is only for the already-supported static RTF subset; it does not imply support for dynamic fields, external header/footer assets, or arbitrary RTF variants. A format is complete only after the supplied fixtures can be parsed and the rendered output passes visual comparison against a reference PDF.
+
+### Refined C049/C050 payload layout
+
+- `TEM6777.HED` contains 18 top-level C049 chunks totaling 1,128,692 payload bytes and 25 top-level C050 chunks totaling 1,575,420 payload bytes. Every chunk except the last in each series has a 65,535-byte payload.
+- C049 is exactly 40 bytes of outer prefix + 40-byte BITMAPINFOHEADER + 1,128,612 bytes of image data. The header reports 577 × 489, 32 bpp, BI_BITFIELDS, and `biSizeImage=1,128,612`; `577*489*4` confirms the payload length. Do not insert presumed color masks: the bytes previously mistaken for masks are part of the image body in this fixture.
+- C050 has a 40-byte prefix; its DWORD at offset +36 equals the remaining body length (1,575,380 bytes). The body format is still unknown.
+- The H5KRNL32 helper at RVA 0x19C30 has short and long branches split at 0xFFFF and uses reader RVA 0x413B0 for chunked copying. The explicit C048/C049 marker call is at RVA 0x18F14, not 0x18E36. Its exact relationship to the top-level C049 chunks is unproven; TEM6777.HED has no separate top-level C048 record.
+- HED parsing must first respect top-level WORD-length records, then validate the C049/C050 internal prefix/body lengths independently. Preserve raw bytes on mismatch.
