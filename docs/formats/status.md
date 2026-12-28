@@ -5,8 +5,15 @@
 | Static query | REQ + DAT + R<ID> | Partial: TDBREQUEST envelope, generic TPF0 reader, typed TDBRequest mapper, DAT byte probe and CLI inspection; DAT dataset decoding is not implemented |
 | RPTGEN | RPT + related resources | Not started |
 | FastReport | FR3 | Not started |
-| Document templates | RTF/HED + fields and resources | Partial: TEMPLATE SQL lookup, virtual-disk file resolution and static RTF → PDF through Microsoft Word; HED and dynamic workers are not implemented |
+| Document templates | RTF/HED/RVF + fields and resources | Partial: TEMPLATE SQL lookup, virtual-disk file resolution and static RTF → PDF through Microsoft Word; HED/RVF readers, external header/footer resources and dynamic workers are not implemented |
 | Batch jobs | batch description + parameters/context | Not started |
+
+## Template file fixtures
+
+- Supplied fixtures now include separate HED, RTF and RVF samples, including standalone header/footer HED files.
+- The file-family inventory and format distinctions are documented in [template-file-families.md](template-file-families.md).
+- RVF is a separate RichView serialization; no RVF reader is implemented.
+- One `.rtf` fixture does not have a standard RTF signature and remains unclassified.
 
 ## Implemented
 
