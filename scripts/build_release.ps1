@@ -8,6 +8,12 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+# Нормализуем кодировку вывода PowerShell и дочерних процессов (dotnet/flutter).
+$utf8Encoding = New-Object System.Text.UTF8Encoding -ArgumentList $false
+[Console]::OutputEncoding = $utf8Encoding
+[Console]::InputEncoding = $utf8Encoding
+$OutputEncoding = $utf8Encoding
+
 function Invoke-Checked {
     param([string]$File, [string[]]$Arguments, [string]$Step)
     Write-Host ([Environment]::NewLine + '==> ' + $Step) -ForegroundColor Cyan
