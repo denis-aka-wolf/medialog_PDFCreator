@@ -68,13 +68,22 @@ dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 
 Команда `inspect` поддерживает REQ и R<ID> с оболочкой TDBREQUEST. Флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. Команда `render` загружает `TEMPLATE` и виртуальный диск, затем конвертирует статический RTF в PDF через Microsoft Word. Для макетов с динамическими полями, HED, отдельным заголовком/подвалом или привязкой к записи пациента команда завершится диагностической ошибкой без выдачи неполного PDF.
 
-Прямой запуск собранного Windows EXE из вызывающего приложения:
+Для вызова из Medialog используйте PowerShell-обёртку `render_pdf.ps1`, которая входит в Release-каталог рядом с EXE. Она ожидает завершения генератора, проверяет код возврата, наличие файла и сигнатуру PDF:
 
 ```powershell
-& ".\\medialog_pdf_creator.exe" --source-type TEMPLATE --source-id 7593 --output "C:\\Temp\\document.pdf"
+& ".\\render_pdf.ps1" -TemplateId 7593 -OutputPath "C:\\Temp\\document.pdf"
 ```
 
-Если каталоги нельзя определить автоматически, передай `--medialog-dir "C:\\Medialog"` и `--basefiles-dir "C:\\BaseFiles"`. В первом каталоге ожидается `AUTOMEDI.INI`, во втором `AUTOMEDI.VER`. Для обратной совместимости `--config-dir` задаёт каталог BaseFiles. Дополнительно поддерживаются `MEDIALOG_HOME` и `BASEFILES_HOME`. Пароль не передаётся в аргументах процесса. Для конвертации RTF требуется установленный Microsoft Word. Команда `batch` пока не реализована.
+Если приложение установлено в нестандартном месте, укажите `-AppPath "C:\\Path\\medialog_pdf_creator.exe"`. При необходимости каталоги можно передать явно: `-MedialogDirectory "C:\\Medialog" -BaseFilesDirectory "C:\\BaseFiles"`; совместимый параметр `-ConfigDirectory` задаёт BaseFiles. Учётные данные SQL не передаются в командной строке: сначала откройте приложение, сохраните настройки подключения и проверьте соединение. Командный запуск использует те же сохранённые настройки Windows-пользователя. Для конвертации RTF требуется установленный Microsoft Word.
+
+Пример вызова из другого PowerShell-скрипта:
+
+```powershell
+& "C:\\Medialog\\modules\\medialog_PDFCreator\\render_pdf.ps1" -TemplateId 7593 -OutputPath "C:\\Temp\\document.pdf" -AppPath "C:\\Medialog\\modules\\medialog_PDFCreator\\medialog_pdf_creator.exe"
+if ($LASTEXITCODE -ne 0) { throw "PDF generation failed: $LASTEXITCODE" }
+```
+
+Текущий `render` pipeline ограничен статическими RTF-шаблонами без `##Field##` workers, без отдельного заголовка/подвала и без контекста записи пациента. Такие шаблоны завершаются диагностической ошибкой без создания неполного PDF. Команда `batch` пока не реализована.
 
 ## Документация
 
