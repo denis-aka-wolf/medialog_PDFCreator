@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,19 @@ void main() {
     expect(pixel.r, 255);
     expect(pixel.g, 0);
     expect(pixel.b, 0);
+  });
+
+  test('decodes the real TEM6777 C050 resource split into 25 chunks', () async {
+    final bytes = await File('docs/TEM6777.HED').readAsBytes();
+    final stream = HedReader(bytes, sourceName: 'docs/TEM6777.HED').read();
+    final resources = const HedGraphicResourceReader().read(stream);
+    final c050 = resources.singleWhere((item) => item.recordId == 0xC050);
+
+    expect(c050.chunkCount, 25);
+    expect(c050.payload.length, 1575420);
+    expect(c050.width, 773);
+    expect(c050.height, 679);
+    expect(c050.pngBytes, isNotNull);
   });
 
   test('joins adjacent C049 chunks and keeps the payload opaque', () {
