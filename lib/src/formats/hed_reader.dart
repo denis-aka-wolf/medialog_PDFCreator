@@ -104,10 +104,11 @@ class HedReader {
       final endOffset = payloadOffset + length;
 
       if (endOffset > data.length) {
+        final idText = id.toRadixString(16).padLeft(4, '0');
         throw BinaryFormatException(
           sourceName: sourceName,
           offset: offset,
-          message: 'HED record 0x${id.toRadixString(16).padLeft(4, '0')} declares $length payload byte(s), only ${data.length - payloadOffset} remain',
+          message: 'HED record 0x$idText declares $length payload byte(s), only ${data.length - payloadOffset} remain',
         );
       }
 
