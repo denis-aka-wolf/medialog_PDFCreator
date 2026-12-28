@@ -13,7 +13,7 @@ This document records the supplied binary fixtures and the format distinctions t
 | `T6622.rvf` | RVF | Compact RichView serialization |
 | `TEM7200.rvf` | RVF | Larger RichView serialization with style, page and table data |
 | `TEM7200.rtf` | RTF | Standard RTF header, font/color tables and embedded header/footer groups |
-| `T7235.rtf` | Unknown / anomalous | The extension says RTF, but the inspected bytes do not begin with an RTF signature |
+| `T7235.rtf` | RTF | Standard RTF with two embedded WMF picture groups; GitHub file retrieval needs byte reconstruction |
 
 The samples are stored under `docs/`. Keep the originals unchanged and use copies when constructing reduced test fixtures.
 
@@ -42,7 +42,7 @@ A standard RTF fixture begins with `{\rtf` and uses RTF control words and groups
 
 Embedded RTF header/footer groups are part of that RTF document. They are distinct from separate HED header/footer files.
 
-The supplied `T7235.rtf` is an anomaly: the inspected content does not contain the normal RTF signature or ordinary RTF control-word structure. Its first bytes look like a CJK UTF-8 byte sequence. Do not treat it as a valid RTF golden fixture until its actual encoding/container is identified. An extension alone must never trigger the RTF parser.
+The supplied `T7235.rtf` reconstructs to standard RTF. The current GitHub file-fetch result is a transformed UTF-8 representation: each decoded Unicode codepoint corresponds to a 16-bit big-endian pair from the original stream. Rebuilding those pairs produces a stream beginning with `{\\rtf1\\ansi\\deff0}` and containing `\\fonttbl`, `\\header`, `\\footer` and two `\\pict\\wmetafile8` groups. No dynamic field markers were found. The reconstructed stream is 376,808 bytes, one byte larger than the GitHub directory metadata, so byte-exact fixture verification must use the raw local file rather than the transformed fetch result. This is a graphic-bearing RTF fixture, not an unknown format. An extension alone must never trigger the RTF parser.
 
 ### RVF
 
@@ -52,7 +52,7 @@ RVF is a separate RichView serialization, not another spelling of RTF. The suppl
 - `-7 0 -1 0 0 0 0 16777215`
 - `-9 2 0 0 2 0 ...`
 
-The files contain serialized text and paragraph styles, font names, modified-property lists, page dimensions and margins, header/footer-related names, and table/cell properties. The larger fixture contains substantially more table data.
+The files contain serialized text and paragraph styles, font names, modified-property lists, page dimensions and margins, header/footer-related names, and table/cell properties. The larger fixture contains substantially more table data. The same-basename pair `TEM7200.rvf` and `TEM7200.rtf` contains matching text sections (21.2.5 and 34–37), strongly suggesting alternate serializations or close variants of the same logical document; compare layout and styles before assuming equivalence.
 
 RVF needs its own reader and document adapter. It must not be passed to the RTF parser. Its presence in the fixture corpus does not by itself establish that RVF is a primary template-file option in every workflow. The same-basename pair `TEM7200.rvf` and `TEM7200.rtf` contains matching text sections (21.2.5 and 34–37), strongly suggesting alternate serializations or close variants of the same logical document. Treat the pair as a useful cross-format fixture, but do not assume all layout/style data is identical until compared.
 
@@ -69,7 +69,7 @@ The `HEAD79.HED` and `FOOT79.HED` samples are a concrete pair of separate header
 3. Model separate header/footer assets independently from header/footer groups embedded inside RTF or RVF.
 4. Use bounded readers for every HED root stream, nested stream and external block. Reject overflow and truncated payloads.
 5. Preserve unknown HED record IDs and payload bytes for diagnostics; do not silently discard unsupported content.
-6. Keep the anomalous `T7235.rtf` out of the standard RTF golden-test set until its encoding is explained.
+6. Use `T7235.rtf` as a graphic-bearing RTF fixture after verifying its raw local bytes; the current GitHub fetch representation is transformed.
 
 ## Current implementation status
 
