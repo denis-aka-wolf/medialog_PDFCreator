@@ -75,9 +75,11 @@ class HedStream {
 /// Reads the observed HED top-level record envelope:
 /// WORD record ID, WORD payload length, payload bytes.
 ///
-/// Unknown records are preserved. Consecutive zero bytes encountered at a
-/// record boundary are retained as opaque zero regions. No record-specific
-/// meaning, encoding, or rendering behavior is inferred here.
+/// Unknown records are preserved. C05B and C05C are handled as observed
+/// external-block envelopes: a four-byte DWORD length in the record payload,
+/// followed by that many bytes outside the record envelope. Consecutive zero
+/// bytes at record boundaries are retained as opaque zero regions. External
+/// block contents remain uninterpreted.
 class HedReader {
   const HedReader(this.bytes, {this.sourceName = '<memory>'});
 
@@ -112,6 +114,7 @@ class HedReader {
         );
       }
 
+      final recordOffset = offset;
       final id = data[offset] | (data[offset + 1] << 8);
       final length = data[offset + 2] | (data[offset + 3] << 8);
       final payloadOffset = offset + 4;
@@ -166,7 +169,7 @@ class HedReader {
 
       entries.add(HedRecord(
         id: id,
-        offset: offset - (externalData?.length ?? 0) - 4 - length,
+        offset: recordOffset,
         payload: payload,
         externalData: externalData,
         externalDataOffset: externalDataOffset,
