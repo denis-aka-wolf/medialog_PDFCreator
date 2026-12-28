@@ -13,7 +13,7 @@
 - Статические запросы: `.req`, `.dat`, вложенные ресурсы `.r<ID>`.
 - Макеты RPTGEN: `.RPT` и связанные ресурсы/настройки.
 - Макеты FastReport: `.FR3` и контекст выполнения.
-- Шаблоны документов: RTF/HED и вычисляемые поля.
+- Шаблоны документов: RTF/HED/RVF, отдельные ресурсы заголовка/подвала и вычисляемые поля.
 - Один выбранный шаблон `TEMPLATE_ID` на один запуск `render`; массовая печать нескольких шаблонов не входит в текущую область реализации.
 
 Поддержка формата считается реализованной только после проверки на контрольных файлах и сравнения результата с эталонным PDF.
@@ -96,6 +96,7 @@ if ($LASTEXITCODE -ne 0) { throw "PDF generation failed: $LASTEXITCODE" }
 - [Шаблон manifest](fixtures/manifest.template.yaml)
 - [Форматы и состояние реализации](docs/formats/status.md)
 - [Спецификация статических запросов](docs/formats/static-request.md)
+- [Семейства файлов шаблонов HED/RTF/RVF](docs/formats/template-file-families.md)
 - [Формат ClientDataSet DAT](docs/formats/client-dataset-dat.md)
 - [Архитектурные решения](docs/adr/)
 
