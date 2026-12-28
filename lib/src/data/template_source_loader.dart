@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'medialog_install_config.dart';
 import 'sql_server_bridge.dart';
@@ -55,6 +56,7 @@ class TemplateSourceLoader {
       );
     }
 
+    final preferences = await SharedPreferences.getInstance();
     final decoded = await const SqlServerBridge().loadTemplate(
       server: config.server,
       database: config.database,
@@ -62,6 +64,9 @@ class TemplateSourceLoader {
       user: config.user,
       password: config.password,
       templateId: templateId,
+      encrypt: preferences.getBool('db_encrypt') ?? false,
+      trustServerCertificate: preferences.getBool('db_trust_server_certificate') ?? true,
+      allowLegacyTlsLogin: preferences.getBool('db_allow_legacy_tls_login') ?? false,
     );
     final row = (decoded['template'] as Map).cast<String, dynamic>();
     final disk = (decoded['disk'] as Map?)?.cast<String, dynamic>();
