@@ -111,10 +111,8 @@ class SqlServerBridge {
               applicationName: 'PDF Creator (legacy TLS login)',
             );
       final rows = await connection.queryRows(
-        'SELECT [TEMPLATE_ID], [Type], [FileName], [Descriptor], [Form], [IS_GROUP], '
-        '[TABLENAME], [LOC_REQ_ID], [PAGEPRM], [VIRTUAL_DISKS_ID], '
-        '[MOTCONSU_FLDR_TYPES_ID], [HeadFoot_ID], [PRT_MODE] '
-        'FROM [TEMPLATE] WHERE [TEMPLATE_ID] = @templateId',
+        // Match the native single-template load path: fetch the complete row.
+        'SELECT * FROM [TEMPLATE] WHERE [TEMPLATE_ID] = @templateId',
         parameters: {'templateId': templateId},
       );
       if (rows.isEmpty) {
