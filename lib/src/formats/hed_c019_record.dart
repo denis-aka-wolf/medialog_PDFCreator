@@ -22,6 +22,8 @@ class HedC019Record {
     1: 6,
     3: 16,
     4: 21,
+    0x3F03: 16,
+    0x3F05: 26,
   };
 
   final int variantTag;
