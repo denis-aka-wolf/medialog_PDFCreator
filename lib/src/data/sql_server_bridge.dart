@@ -28,6 +28,76 @@ class SqlServerBridge {
     'trustServerCertificate': trustServerCertificate,
   });
 
+  Future<List<Map<String, dynamic>>> listTemplates({
+    required String server,
+    required String database,
+    required bool integratedSecurity,
+    required String user,
+    required String password,
+    required int parentId,
+    bool encrypt = false,
+    bool trustServerCertificate = true,
+    bool allowLegacyTlsLogin = false,
+  }) async {
+    try {
+      final result = await _invoke({
+        'operation': 'listTemplates',
+        'server': server,
+        'database': database,
+        'integratedSecurity': integratedSecurity,
+        'user': user,
+        'password': password,
+        'encrypt': encrypt,
+        'trustServerCertificate': trustServerCertificate,
+        'parentId': parentId,
+      });
+      return (result['templates'] as List? ?? const [])
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList(growable: false);
+    } catch (error) {
+      if (!allowLegacyTlsLogin || !_isLegacyTlsLoginFailure(error)) rethrow;
+      if (encrypt) {
+        throw StateError(
+          'Режим совместимости старого TLS login handshake нельзя использовать '
+          'при включённом шифровании соединения. Исходная ошибка: $error',
+        );
+      }
+      final runtime = legacy_sql.MssqlRuntime.instance;
+      legacy_sql.MssqlConnection? connection;
+      try {
+        await runtime.initialize(allowLegacyTlsLogin: true);
+        final host = server.split(r'\\').first;
+        connection = integratedSecurity
+            ? await legacy_sql.MssqlConnection.connectIntegrated(
+                host: host, port: 1433, database: database,
+                applicationName: 'PDF Creator template catalog (legacy TLS)',
+              )
+            : await legacy_sql.MssqlConnection.connect(
+                host: host, port: 1433, database: database,
+                username: user, password: password,
+                applicationName: 'PDF Creator template catalog (legacy TLS)',
+              );
+        final rows = await connection.queryRows(
+          'SELECT [TEMPLATE_ID], [Descriptor], [FileName], [Type], [N_ORDER], '
+          '[IS_GROUP], [PRT_MODE], [TABLENAME], [LOC_REQ_ID], '
+          '[MOTCONSU_FLDR_TYPES_ID], [VIRTUAL_DISKS_ID], [TEMPLATE_PARENT_ID] '
+          'FROM [TEMPLATE] WHERE [TEMPLATE_PARENT_ID] = @parentId '
+          'ORDER BY [N_ORDER], [TEMPLATE_ID]',
+          parameters: {'parentId': parentId},
+        );
+        return rows.map((row) => Map<String, dynamic>.from(row)).toList(growable: false);
+      } finally {
+        if (connection != null) {
+          try { await connection.close(); } catch (_) {}
+        }
+        if (runtime.isInitialized) {
+          try { await runtime.shutdown(); } catch (_) {}
+        }
+      }
+    }
+  }
+
   Future<Map<String, dynamic>> loadTemplate({
     required String server,
     required String database,
