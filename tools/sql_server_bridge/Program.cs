@@ -54,6 +54,34 @@ internal static class Program
                 return 0;
             }
 
+            if (request.Operation == "listTemplates")
+            {
+                await using var listCommand = connection.CreateCommand();
+                listCommand.CommandTimeout = 30;
+                listCommand.CommandText = @"
+SELECT [TEMPLATE_ID], [Descriptor], [FileName], [Type], [N_ORDER],
+       [IS_GROUP], [PRT_MODE], [TABLENAME], [LOC_REQ_ID],
+       [MOTCONSU_FLDR_TYPES_ID], [VIRTUAL_DISKS_ID], [TEMPLATE_PARENT_ID]
+FROM [TEMPLATE]
+WHERE [TEMPLATE_PARENT_ID] = @parentId
+ORDER BY [N_ORDER], [TEMPLATE_ID];";
+                listCommand.Parameters.Add("@parentId", System.Data.SqlDbType.Int).Value = request.ParentId;
+                await using var listReader = await listCommand.ExecuteReaderAsync();
+                var templates = new List<Dictionary<string, object?>>();
+                while (await listReader.ReadAsync())
+                {
+                    var item = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                    for (var i = 0; i < listReader.FieldCount; i++)
+                    {
+                        var value = listReader.GetValue(i);
+                        item[listReader.GetName(i)] = value is DBNull ? null : value;
+                    }
+                    templates.Add(item);
+                }
+                Console.Out.Write(JsonSerializer.Serialize(new { ok = true, templates }, JsonOptions));
+                return 0;
+            }
+
             if (request.Operation != "loadTemplate")
                 throw new InvalidOperationException("Unsupported SQL bridge operation.");
 
@@ -127,5 +155,6 @@ WHERE [VIRTUAL_DISKS_ID] = @diskId;";
         public bool Encrypt { get; set; }
         public bool TrustServerCertificate { get; set; } = true;
         public int TemplateId { get; set; }
+        public int ParentId { get; set; }
     }
 }
