@@ -53,6 +53,13 @@ class SqlServerBridge {
       });
     } catch (error) {
       if (!allowLegacyTlsLogin || !_isLegacyTlsLoginFailure(error)) rethrow;
+      if (encrypt) {
+        throw StateError(
+          'Режим совместимости старого TLS login handshake нельзя использовать '
+          'при включённом шифровании соединения. Отключи «Шифровать соединение» '
+          'или используй современную конфигурацию TLS на SQL Server. Исходная ошибка: $error',
+        );
+      }
       return _loadTemplateWithLegacyTls(
         server: server,
         database: database,
