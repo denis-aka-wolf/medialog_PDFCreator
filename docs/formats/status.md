@@ -13,7 +13,7 @@
 - Supplied fixtures now include separate HED, RTF and RVF samples, including standalone header/footer HED files.
 - The file-family inventory and format distinctions are documented in [template-file-families.md](template-file-families.md).
 - RVF is a separate RichView serialization; no RVF reader is implemented.
-- One `.rtf` fixture does not have a standard RTF signature and remains unclassified.
+- `T7235.rtf` is a standard RTF with two embedded WMF picture groups; the current GitHub fetch representation transforms the bytes, so byte-exact checks must use a raw local copy.
 
 ## Implemented
 
