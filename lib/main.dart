@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:printing/printing.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
@@ -195,6 +197,7 @@ class _HomePageState extends State<HomePage> {
   String _catalogStatus = 'Каталог макетов ещё не загружен';
   TemplateSourceRecord? _openedTemplate;
   String? _templateOpenError;
+  bool _previewBusy = false;
 
   @override
   void initState() {
@@ -420,6 +423,96 @@ class _HomePageState extends State<HomePage> {
       _openedTemplate = null;
     });
     await _loadTemplateCatalog(parentId: _templateParentStack.last);
+  }
+
+  Future<void> _prepareTemplatePreview() async {
+    final template = _openedTemplate;
+    if (template == null || _previewBusy) return;
+    if (!template.filePath.toLowerCase().endsWith('.rtf')) {
+      setState(() {
+        _templateOpenError = 'Визуальный предпросмотр этого файла пока недоступен. '
+            'Для HED сначала требуется восстановить интерпретацию записей и геометрию страницы.';
+      });
+      return;
+    }
+
+    setState(() {
+      _previewBusy = true;
+      _templateOpenError = null;
+    });
+    Directory? temporaryDirectory;
+    try {
+      temporaryDirectory = await Directory.systemTemp.createTemp('pdfcreator-preview-');
+      final pdfPath = '${temporaryDirectory.path}${Platform.pathSeparator}preview.pdf';
+      await const RtfPdfConverter().convert(
+        inputPath: template.filePath,
+        outputPath: pdfPath,
+      );
+      final bytes = await File(pdfPath).readAsBytes();
+      if (bytes.length < 5 ||
+          String.fromCharCodes(bytes.take(5)) != '%PDF-') {
+        throw const FormatException('Word создал файл с неверной сигнатурой PDF.');
+      }
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => Dialog(
+          child: SizedBox(
+            width: 1000,
+            height: 760,
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 8, 8),
+                child: Row(children: [
+                  const Expanded(child: Text(
+                    'Предпросмотр макета',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  )),
+                  IconButton(
+                    tooltip: 'Закрыть',
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ]),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'RTF преобразован установленным Microsoft Word. Динамические поля и контекстные данные не вычисляются.',
+                    style: TextStyle(fontSize: 12, color: Colors.blueGrey),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(child: PdfPreview(
+                build: (format) async => Uint8List.fromList(bytes),
+                allowPrinting: false,
+                allowSharing: false,
+                canChangePageFormat: false,
+                canChangeOrientation: false,
+                pdfFileName: 'template-${template.id}-preview.pdf',
+              )),
+            ]),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        setState(() => _templateOpenError = 'Не удалось подготовить предпросмотр: $error');
+      }
+    } finally {
+      if (temporaryDirectory != null) {
+        try {
+          if (await temporaryDirectory.exists()) {
+            await temporaryDirectory.delete(recursive: true);
+          }
+        } catch (_) {}
+      }
+      if (mounted) setState(() => _previewBusy = false);
+    }
   }
 
   Future<void> _openTemplate(TemplateCatalogItem item) async {
@@ -815,6 +908,17 @@ class _HomePageState extends State<HomePage> {
           SelectableText('Локальный запрос: ${_openedTemplate!.localRequestId ?? 0}'),
           SelectableText('Тип папки: ${_openedTemplate!.folderTypeId ?? 0}'),
           SelectableText('HEAD/FOOT: ${_openedTemplate!.headFootId ?? 0}'),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _previewBusy ? null : _prepareTemplatePreview,
+              icon: _previewBusy
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.preview_outlined),
+              label: Text(_previewBusy ? 'Подготовка предпросмотра…' : 'Открыть визуальный предпросмотр'),
+            ),
+          ),
           const SizedBox(height: 8),
           Text(
             _openedTemplate!.filePath.toLowerCase().endsWith('.hed')
