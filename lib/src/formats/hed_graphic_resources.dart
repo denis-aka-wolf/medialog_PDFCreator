@@ -230,6 +230,13 @@ class HedGraphicResourceReader {
     }
 
     final height = signedHeight.abs();
+    if (width > 32768 || height > 32768 || width * height > 16777216) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: absoluteWmfOffset + dibOffset,
+        message: 'DIB dimensions exceed the safe preview limit',
+      );
+    }
     final stride = ((width * 3 + 3) ~/ 4) * 4;
     final pixelLength = stride * height;
     if (imageSize != 0 && imageSize != pixelLength) {
