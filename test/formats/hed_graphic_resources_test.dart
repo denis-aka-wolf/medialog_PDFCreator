@@ -69,10 +69,10 @@ void main() {
     payload[39] = 0;
     final stream = HedReader(_wrapRecord(0xC050, payload)).read();
 
-    expect(
-      () => const HedGraphicResourceReader().read(stream),
-      throwsA(isA<Exception>()),
-    );
+    final resources = const HedGraphicResourceReader().read(stream);
+    expect(resources, hasLength(1));
+    expect(resources.single.decodeError, isNotNull);
+    expect(resources.single.pngBytes, isNull);
   });
 }
 
