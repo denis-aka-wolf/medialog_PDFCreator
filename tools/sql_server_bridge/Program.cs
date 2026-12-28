@@ -65,7 +65,7 @@ internal static class Program
             templateCommand.CommandText = @"
 SELECT *
 FROM [TEMPLATE]
-WHERE [TEMPLATE_ID] = @templateId;"
+WHERE [TEMPLATE_ID] = @templateId;";
             templateCommand.Parameters.Add("@templateId", System.Data.SqlDbType.Int).Value = request.TemplateId;
             await using var reader = await templateCommand.ExecuteReaderAsync();
             if (!await reader.ReadAsync())
