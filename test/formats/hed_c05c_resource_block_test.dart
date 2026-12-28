@@ -7,7 +7,7 @@ import 'package:medialog_pdf_creator/src/formats/hed_reader.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('decodes 49 embedded C013 payloads in both T7593 C05C blocks', () {
+  test('декодирует 49 встроенных payload C013 в обоих блоках C05C файла T7593', () {
     final bytes = File('docs/T7593.HED').readAsBytesSync();
     final stream = HedReader(bytes, sourceName: 'T7593.HED').read();
     final records = stream.records.where((record) => record.id == 0xC05C).toList();
@@ -50,7 +50,7 @@ void main() {
     }
   });
 
-  test('supports an observed eight-entry C05C block and preserves its tail', () {
+  test('поддерживает наблюдавшийся блок C05C с восемью элементами и сохраняет хвост', () {
     final external = Uint8List(28 + 8 * 53 + 170);
     external[0] = 0x00;
     external[1] = 0x7F;
@@ -83,7 +83,7 @@ void main() {
     expect(block.opaqueTail.first, 0x10);
   });
 
-  test('rejects a C05C block whose declared C013 entries exceed its data', () {
+  test('отклоняет блок C05C, если объявленное число C013 выходит за размер данных', () {
     final external = Uint8List(28);
     external[26] = 1;
     final record = HedRecord(
@@ -100,7 +100,7 @@ void main() {
     );
   });
 
-  test('rejects a non-C05C record', () {
+  test('отклоняет запись, не являющуюся C05C', () {
     final record = HedRecord(
       id: 0xC05B,
       offset: 0,
