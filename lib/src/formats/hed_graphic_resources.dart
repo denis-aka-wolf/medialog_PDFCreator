@@ -16,6 +16,7 @@ class HedGraphicResource {
     this.width,
     this.height,
     this.format,
+    this.decodeError,
   });
 
   final int recordId;
@@ -26,6 +27,7 @@ class HedGraphicResource {
   final int? width;
   final int? height;
   final String? format;
+  final String? decodeError;
 
   bool get hasPreview => pngBytes != null;
 }
@@ -70,17 +72,28 @@ class HedGraphicResourceReader {
       }
 
       if (id == c050) {
-        final decoded = _decodeC050(payload, stream.sourceName, first.offset);
-        resources.add(HedGraphicResource(
-          recordId: id,
-          firstOffset: first.offset,
-          chunkCount: chunks.length,
-          payload: payload,
-          pngBytes: decoded.pngBytes,
-          width: decoded.width,
-          height: decoded.height,
-          format: 'WMF / DIB 24-bit BI_RGB',
-        ));
+        try {
+          final decoded = _decodeC050(payload, stream.sourceName, first.offset);
+          resources.add(HedGraphicResource(
+            recordId: id,
+            firstOffset: first.offset,
+            chunkCount: chunks.length,
+            payload: payload,
+            pngBytes: decoded.pngBytes,
+            width: decoded.width,
+            height: decoded.height,
+            format: 'WMF / DIB 24-bit BI_RGB',
+          ));
+        } on BinaryFormatException catch (error) {
+          resources.add(HedGraphicResource(
+            recordId: id,
+            firstOffset: first.offset,
+            chunkCount: chunks.length,
+            payload: payload,
+            format: 'Неизвлечённый ресурс C050',
+            decodeError: error.message,
+          ));
+        }
       } else {
         resources.add(HedGraphicResource(
           recordId: id,
