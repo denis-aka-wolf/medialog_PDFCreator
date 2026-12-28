@@ -38,6 +38,11 @@ void main() {
     expect(c050.width, 773);
     expect(c050.height, 679);
     expect(c050.pngBytes, isNotNull);
+
+    final c049 = resources.singleWhere((item) => item.recordId == 0xC049);
+    expect(c049.chunkCount, 18);
+    expect(c049.payload.length, 1128692);
+    expect(c049.pngBytes, isNull);
   });
 
   test('joins adjacent C049 chunks and keeps the payload opaque', () {
