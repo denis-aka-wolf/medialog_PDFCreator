@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../formats/hed_reader.dart';
 import '../formats/hed_expression_catalog.dart';
 import '../formats/hed_graphic_resources.dart';
+import '../formats/hed_reader.dart';
 
 /// Создаёт черновой текстовый PDF из подтверждённых текстовых записей HED.
 ///
