@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../formats/hed_expression_catalog.dart';
+import '../formats/hed_c042_text_record.dart';
 import '../formats/hed_graphic_resources.dart';
 import '../formats/hed_reader.dart';
 
@@ -35,8 +36,12 @@ class HedTextPreviewGenerator {
     var externalTextCount = 0;
 
     for (final record in stream.records) {
-      if (record.id == 0xC042 && record.payload.length >= 2) {
-        final text = decodeWindows1251(record.payload.skip(2).toList())
+      if (record.id == HedC042TextRecord.recordId) {
+        final textRecord = HedC042TextRecord.fromRecord(
+          record,
+          sourceName: stream.sourceName,
+        );
+        final text = decodeWindows1251(textRecord.textBytes)
             .replaceAll('\u0000', '')
             .trim();
         if (text.isEmpty) continue;
