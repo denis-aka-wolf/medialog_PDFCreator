@@ -47,6 +47,7 @@ Required materials: REQ, DAT and related resources; parameter values; source lay
 - [ ] Implement separate header/footer resource resolution.
 - [x] Inventory and classify the supplied HED/RTF/RVF and separate header/footer fixtures.
 - [ ] Implement HED parsing, including nested streams and external length-prefixed blocks.
+- [ ] Decode the segmented C049/C050 graphic payloads and validate their relationship to the HMETAFILE construction paths.
 - [ ] Implement an RVF reader as a separate RichView format adapter.
 - [ ] Implement a minimal parser for the HED format.
 - [ ] Create a document intermediate representation preserving geometry, styles, fonts, expressions and page breaks.
