@@ -34,7 +34,7 @@ class HedC041ExpressionReference {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: record.offset,
-        message: 'Expected C041 expression reference, got 0x\${record.id.toRadixString(16).padLeft(4, '0')}',
+        message: 'Expected C041 expression reference, got 0x${record.id.toRadixString(16).padLeft(4, '0')}',
       );
     }
     if (record.payload.length < preambleLength) {
