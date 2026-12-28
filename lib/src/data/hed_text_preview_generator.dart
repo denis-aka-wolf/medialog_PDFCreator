@@ -87,10 +87,15 @@ class HedTextPreviewGenerator {
     }
 
     for (final resource in graphicResources.where((item) => item.pngBytes == null)) {
+      final dimensions = resource.width == null || resource.height == null
+          ? ''
+          : ' · ${resource.width} × ${resource.height} px';
       content.add(pw.SizedBox(height: 8));
       content.add(pw.Text(
-        'Графический ресурс 0x${resource.recordId.toRadixString(16).toUpperCase()} · '
-        '${resource.chunkCount} сегм. · ${resource.payload.length} байт',
+        'Ресурс 0x${resource.recordId.toRadixString(16).toUpperCase()} · '
+        '${resource.format ?? 'неизвестный тип'} · '
+        '${resource.chunkCount} сегм. · ${resource.payload.length} байт'
+        '$dimensions',
         style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
       ));
       content.add(pw.Text(
