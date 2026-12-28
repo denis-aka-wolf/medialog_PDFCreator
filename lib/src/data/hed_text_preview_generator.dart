@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../formats/hed_reader.dart';
+import '../formats/hed_expression_catalog.dart';
 import '../formats/hed_graphic_resources.dart';
 
 /// Создаёт черновой текстовый PDF из подтверждённых текстовых записей HED.
@@ -19,6 +20,10 @@ class HedTextPreviewGenerator {
     required int templateId,
   }) async {
     final stream = HedReader(bytes, sourceName: 'TEMPLATE:$templateId').read();
+    final expressionCatalog = HedExpressionCatalog.fromStream(stream);
+    final expressionByIndex = <int, String>{
+      for (final entry in expressionCatalog.entries) entry.index: entry.expression,
+    };
     final graphicResources = const HedGraphicResourceReader().read(stream);
     final previewableGraphics = graphicResources
         .where((item) => item.pngBytes != null)
@@ -41,9 +46,12 @@ class HedTextPreviewGenerator {
         content.add(pw.SizedBox(height: 4));
       } else if (record.id == 0xC041 && record.payload.length >= 2) {
         final index = record.payload[0] | (record.payload[1] << 8);
+        final expression = expressionByIndex[index];
         expressionCount++;
         content.add(pw.Text(
-          '[Вычисляемое поле: C041 / индекс $index]',
+          expression == null
+              ? '[Вычисляемое поле: C041 / индекс $index / определение C03F не найдено]'
+              : '[Вычисляемое поле: C041 / индекс $index] $expression',
           style: pw.TextStyle(
             fontSize: 9,
             color: PdfColors.blueGrey700,
