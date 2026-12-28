@@ -8,8 +8,8 @@ import '../formats/hed_graphic_resources.dart';
 
 /// Создаёт черновой текстовый PDF из подтверждённых текстовых записей HED.
 ///
-/// Это не визуальный рендерер: координаты, шрифты, таблицы, графика,
-/// разрывы страниц и вычисляемые значения пока не восстанавливаются.
+/// Это не визуальный рендерер: координаты, шрифты, таблицы, положение
+/// изображений, разрывы страниц и вычисляемые значения пока не восстанавливаются.
 class HedTextPreviewGenerator {
   const HedTextPreviewGenerator();
 
@@ -20,7 +20,9 @@ class HedTextPreviewGenerator {
   }) async {
     final stream = HedReader(bytes, sourceName: 'TEMPLATE:$templateId').read();
     final graphicResources = const HedGraphicResourceReader().read(stream);
-    final previewableGraphics = graphicResources.where((item) => item.pngBytes != null).toList(growable: false);
+    final previewableGraphics = graphicResources
+        .where((item) => item.pngBytes != null)
+        .toList(growable: false);
     final content = <pw.Widget>[];
     var textRecordCount = 0;
     var expressionCount = 0;
@@ -86,7 +88,7 @@ class HedTextPreviewGenerator {
           ),
           child: pw.Text(
             'Это не точная копия макета. Текст извлечён из C042, ссылки C041 показаны маркерами. '
-            'Геометрия, форматирование, изображения, таблицы, колонтитулы и значения полей ещё не восстановлены.',
+            'Геометрия, форматирование, размещение изображений, таблицы, колонтитулы и значения полей ещё не восстановлены. Некоторые C050 изображения выводятся отдельным приложением ниже.',
             style: const pw.TextStyle(fontSize: 9),
           ),
         ),
