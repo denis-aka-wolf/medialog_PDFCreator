@@ -59,12 +59,13 @@ internal static class Program
 
             await using var templateCommand = connection.CreateCommand();
             templateCommand.CommandTimeout = 30;
+            // The Medialog template editor loads the selected TEMPLATE row as a
+            // complete record. Keep all columns so later rendering stages can use
+            // context and layout metadata without silently dropping fields.
             templateCommand.CommandText = @"
-SELECT [TEMPLATE_ID], [Type], [FileName], [Descriptor], [Form], [IS_GROUP],
-       [TABLENAME], [LOC_REQ_ID], [PAGEPRM], [VIRTUAL_DISKS_ID],
-       [MOTCONSU_FLDR_TYPES_ID], [HeadFoot_ID], [PRT_MODE]
+SELECT *
 FROM [TEMPLATE]
-WHERE [TEMPLATE_ID] = @templateId;";
+WHERE [TEMPLATE_ID] = @templateId;"
             templateCommand.Parameters.Add("@templateId", System.Data.SqlDbType.Int).Value = request.TemplateId;
             await using var reader = await templateCommand.ExecuteReaderAsync();
             if (!await reader.ReadAsync())
