@@ -55,6 +55,7 @@ Required materials: REQ, DAT and related resources; parameter values; source lay
 
 - [x] Add an initial PDF backend for positioned text and rectangles.
 - [ ] Implement exact font loading/embedding, images, lines, tables and transforms.
+- [ ] Add visual regression fixtures for the `TEM7200` RTF/RVF pair and the `T7235.rtf` file with embedded WMF images.
 - [ ] Implement pagination and exact positioning.
 - [ ] Add raster and text comparison.
 - [ ] Achieve reproducible PASS on the first golden fixture.
