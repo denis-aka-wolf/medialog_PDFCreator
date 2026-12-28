@@ -112,7 +112,7 @@ class HedTextPreviewGenerator {
         'Для чернового HED-просмотра нужен шрифт Arial: C:\\Windows\\Fonts\\arial.ttf',
       );
     }
-    final font = pw.Font.ttf((await fontFile.readAsBytes()) as ByteData);
+    final font = pw.Font.ttf(ByteData.sublistView(await fontFile.readAsBytes()));
     final pdf = pw.Document();
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
