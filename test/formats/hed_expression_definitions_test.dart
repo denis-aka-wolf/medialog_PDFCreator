@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:medialog_pdf_creator/src/formats/hed_expression_definitions.dart';
+import 'package:medialog_pdf_creator/src/formats/hed_expression_catalog.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_reader.dart';
 import 'package:test/test.dart';
 
@@ -11,6 +12,12 @@ void main() {
     final catalog = HedExpressionDefinitionCatalog.fromStream(stream);
 
     expect(catalog.definitions, hasLength(58));
+    final expressionCatalog = HedExpressionCatalog.fromStream(stream);
+    expect(expressionCatalog.entries, hasLength(58));
+    expect(
+      catalog.definitions.map((item) => item.index).toSet(),
+      expressionCatalog.entries.map((item) => item.index).toSet(),
+    );
     expect(catalog.activeIndices, hasLength(44));
     expect(catalog.unreferencedDefinitions, hasLength(14));
     expect(catalog.unresolvedActiveIndices, isEmpty);
