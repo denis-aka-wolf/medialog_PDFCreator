@@ -16,7 +16,7 @@ HedRecord _record(int tag, int wordCount) {
 }
 
 void main() {
-  test('recognizes the three observed C019 tag and WORD-count pairs', () {
+  test('recognizes the five observed C019 marker and WORD-count pairs', () {
     final cases = [
       (1, 6, 12),
       (3, 16, 32),
