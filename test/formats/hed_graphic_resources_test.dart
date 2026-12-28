@@ -42,10 +42,25 @@ void main() {
     final c049 = resources.singleWhere((item) => item.recordId == 0xC049);
     expect(c049.chunkCount, 18);
     expect(c049.payload.length, 1128692);
+    expect(c049.width, 577);
+    expect(c049.height, 489);
+    expect(c049.format, 'DIB 32-bit BI_BITFIELDS (без декодирования)');
+    expect(c049.decodeError, contains('Интерпретация цветовых каналов'));
     expect(c049.pngBytes, isNull);
   });
 
-  test('joins adjacent C049 chunks and keeps the payload opaque', () {
+  test('inspects a C049 32-bit BI_BITFIELDS header without decoding pixels', () {
+    final stream = HedReader(_wrapRecord(0xC049, _c049Payload())).read();
+    final resource = const HedGraphicResourceReader().read(stream).single;
+
+    expect(resource.width, 2);
+    expect(resource.height, 1);
+    expect(resource.pngBytes, isNull);
+    expect(resource.decodeError, contains('масок C049'));
+    expect(resource.payload.length, 88);
+  });
+
+  test('keeps an unknown C049 payload intact and reports the failed inspection', () {
     final first = Uint8List(0xFFFF);
     final second = Uint8List.fromList([1, 2, 3]);
     final bytes = <int>[
@@ -58,6 +73,7 @@ void main() {
     expect(resources.single.chunkCount, 2);
     expect(resources.single.payload.length, 0xFFFF + 3);
     expect(resources.single.pngBytes, isNull);
+    expect(resources.single.decodeError, isNotNull);
     expect(resources.single.payload.last, 3);
   });
 
@@ -74,6 +90,25 @@ void main() {
     expect(resources.single.decodeError, isNotNull);
     expect(resources.single.pngBytes, isNull);
   });
+}
+
+Uint8List _c049Payload() {
+  const width = 2;
+  const height = 1;
+  final payload = Uint8List(40 + 40 + width * height * 4);
+  final prefix = ByteData.sublistView(payload);
+  // Последний DWORD наблюдаемого префикса содержит размер DIB-заголовка.
+  prefix.setUint32(36, 40, Endian.little);
+  prefix.setUint32(40, 40, Endian.little);
+  prefix.setInt32(44, width, Endian.little);
+  prefix.setInt32(48, height, Endian.little);
+  prefix.setUint16(52, 1, Endian.little);
+  prefix.setUint16(54, 32, Endian.little);
+  prefix.setUint32(56, 3, Endian.little); // BI_BITFIELDS
+  prefix.setUint32(60, width * height * 4, Endian.little);
+  // Тестовые пиксели остаются непрозрачными: маски и порядок каналов не заданы.
+  payload.setRange(80, 88, [0, 0, 255, 0, 0, 255, 0, 0]);
+  return payload;
 }
 
 Uint8List _c050Payload() {
