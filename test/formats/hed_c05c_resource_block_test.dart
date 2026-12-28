@@ -22,10 +22,9 @@ void main() {
     expect(blocks.map((block) => block.c013EntryCount), [49, 49]);
     expect(blocks.map((block) => block.entries.length), [49, 49]);
     expect(blocks.map((block) => block.opaqueTail.length), [816, 504]);
-    expect(blocks[0].entries.map((item) => item.index), [
+    expect(blocks[0].entries.take(8).map((item) => item.index).toList(), [
       36, 40, 40, 36, 40, 48, 56, 56,
-      // Remaining entries are preserved and checked by the count below.
-    ].take(8));
+    ]);
     expect(blocks[0].entries, hasLength(49));
 
     for (var index = 0; index < 49; index++) {
