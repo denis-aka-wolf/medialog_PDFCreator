@@ -27,7 +27,6 @@ internal static class Program
                 ApplicationName = "PDF document renderer",
                 ConnectTimeout = 15,
                 PersistSecurityInfo = false,
-                Encrypt = false,
                 Encrypt = request.Encrypt,
                 TrustServerCertificate = request.TrustServerCertificate
             };
