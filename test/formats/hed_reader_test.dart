@@ -146,4 +146,22 @@ void main() {
     );
   });
 
+
+  test('scans T7593 including all C05B/C05C external blocks', () {
+    final bytes = File('docs/T7593.HED').readAsBytesSync();
+    final result = HedReader(bytes, sourceName: 'T7593.HED').read();
+
+    expect(result.length, 88865);
+    expect(result.records, hasLength(1142));
+    expect(result.records.last.id, 0xC002);
+
+    final c05b = result.records.where((record) => record.id == 0xC05B).toList();
+    final c05c = result.records.where((record) => record.id == 0xC05C).toList();
+    expect(c05b, hasLength(2));
+    expect(c05b.map((record) => record.externalData!.length), [489, 444]);
+    expect(c05c, hasLength(2));
+    expect(c05c.map((record) => record.externalData!.length), [3441, 3129]);
+    expect(result.records.any((record) => record.externalDataOffset != null), isTrue);
+  });
+
 }
