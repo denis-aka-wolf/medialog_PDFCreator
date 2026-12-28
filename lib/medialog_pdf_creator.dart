@@ -21,3 +21,6 @@ export 'src/formats/hed_reader.dart';
 export 'src/formats/hed_nested_stream.dart';
 
 export 'src/formats/hed_expression_catalog.dart';
+
+export 'src/formats/hed_color_palette.dart';
+export 'src/formats/hed_c019_record.dart';
