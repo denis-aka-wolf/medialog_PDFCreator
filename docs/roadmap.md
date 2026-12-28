@@ -45,8 +45,10 @@ Required materials: REQ, DAT and related resources; parameter values; source lay
 - [ ] Determine and implement the record-context contract for `TABLENAME`, `LOC_REQ_ID` and `MOTCONSU_FLDR_TYPES_ID`.
 - [ ] Implement dynamic `##Field##` workers and expression evaluation.
 - [ ] Implement separate header/footer resource resolution.
-- [ ] Implement HED parsing.
-- [ ] Implement a minimal parser for that format.
+- [x] Inventory and classify the supplied HED/RTF/RVF and separate header/footer fixtures.
+- [ ] Implement HED parsing, including nested streams and external length-prefixed blocks.
+- [ ] Implement an RVF reader as a separate RichView format adapter.
+- [ ] Implement a minimal parser for the HED format.
 - [ ] Create a document intermediate representation preserving geometry, styles, fonts, expressions and page breaks.
 
 ## Stage 4. PDF and visual fidelity
