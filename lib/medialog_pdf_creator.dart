@@ -19,3 +19,5 @@ export 'src/formats/tpf0_reader.dart';
 export 'src/formats/hed_reader.dart';
 
 export 'src/formats/hed_nested_stream.dart';
+
+export 'src/formats/hed_expression_catalog.dart';
