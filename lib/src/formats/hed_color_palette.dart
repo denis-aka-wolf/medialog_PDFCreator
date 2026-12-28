@@ -36,36 +36,49 @@ class HedColorPalette {
         message: 'Expected C025 palette record, got 0x${record.id.toRadixString(16).padLeft(4, '0')}',
       );
     }
-    if (record.payload.length != 2 + observedEntryCount * 4) {
+    return HedColorPalette.fromPayload(
+      record.payload,
+      sourceName: sourceName,
+      offset: record.offset,
+    );
+  }
+
+  /// Decodes a standalone 66-byte C025 payload, including one embedded in a
+  /// larger resource block such as the tail of C05C.
+  factory HedColorPalette.fromPayload(
+    Uint8List payload, {
+    String sourceName = '<memory>',
+    int offset = 0,
+  }) {
+    if (payload.length != 2 + observedEntryCount * 4) {
       throw BinaryFormatException(
         sourceName: sourceName,
-        offset: record.offset,
-        message: 'C025 payload must be 66 bytes, got ${record.payload.length}',
+        offset: offset,
+        message: 'C025 payload must be 66 bytes, got ${payload.length}',
       );
     }
 
-    final count = record.payload[0] | (record.payload[1] << 8);
+    final count = payload[0] | (payload[1] << 8);
     if (count != observedEntryCount) {
       throw BinaryFormatException(
         sourceName: sourceName,
-        offset: record.offset,
+        offset: offset,
         message: 'C025 declares $count entries, expected $observedEntryCount',
       );
     }
 
     final colors = <HedColorRef>[];
     for (var index = 0; index < count; index++) {
-      final offset = 2 + index * 4;
-      final value = record.payload[offset] |
-          (record.payload[offset + 1] << 8) |
-          (record.payload[offset + 2] << 16) |
-          (record.payload[offset + 3] << 24);
+      final itemOffset = 2 + index * 4;
+      final value = payload[itemOffset] |
+          (payload[itemOffset + 1] << 8) |
+          (payload[itemOffset + 2] << 16) |
+          (payload[itemOffset + 3] << 24);
       colors.add(HedColorRef(value));
     }
 
     return HedColorPalette._(
       List.unmodifiable(colors),
-      Uint8List.fromList(record.payload),
+      Uint8List.fromList(payload),
     );
   }
-}
