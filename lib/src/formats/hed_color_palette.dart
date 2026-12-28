@@ -3,11 +3,11 @@ import 'dart:typed_data';
 import '../binary/binary_format_exception.dart';
 import 'hed_reader.dart';
 
-/// One Windows COLORREF value as stored in a HED C025 palette.
+/// Одно значение Windows COLORREF, сохранённое в палитре HED C025.
 class HedColorRef {
   const HedColorRef(this.value);
 
-  /// Raw COLORREF DWORD. Windows stores it as 0x00BBGGRR.
+  /// Исходный DWORD COLORREF. Windows хранит его в виде 0x00BBGGRR.
   final int value;
 
   int get red => value & 0xFF;
@@ -15,7 +15,7 @@ class HedColorRef {
   int get blue => (value >> 16) & 0xFF;
 }
 
-/// The 16-entry COLORREF palette stored by a C025 record.
+/// Палитра из 16 значений COLORREF, сохранённая в записи C025.
 class HedColorPalette {
   HedColorPalette._(this.colors, this.rawPayload);
 
@@ -43,8 +43,8 @@ class HedColorPalette {
     );
   }
 
-  /// Decodes a standalone 66-byte C025 payload, including one embedded in a
-  /// larger resource block such as the tail of C05C.
+  /// Декодирует отдельную 66-байтовую полезную нагрузку C025, в том числе
+  /// встроенную в более крупный ресурсный блок, например в хвост C05C.
   factory HedColorPalette.fromPayload(
     Uint8List payload, {
     String sourceName = '<memory>',
