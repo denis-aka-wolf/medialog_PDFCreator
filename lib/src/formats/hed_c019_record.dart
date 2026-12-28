@@ -3,10 +3,10 @@ import 'dart:typed_data';
 import '../binary/binary_format_exception.dart';
 import 'hed_reader.dart';
 
-/// A C019 payload parsed only at the verified WORD boundary.
+/// Полезная нагрузка C019, разобранная только по подтверждённым границам WORD.
 ///
-/// The first WORD is retained as a variant tag. Its semantic meaning and the
-/// meanings of the remaining WORDs are not yet established.
+/// Первый WORD сохраняется как маркер варианта. Его смысл и назначение
+/// остальных WORD пока не установлены.
 class HedC019Record {
   HedC019Record._({
     required this.variantTag,
@@ -16,8 +16,8 @@ class HedC019Record {
 
   static const recordId = 0xC019;
 
-  /// Observed marker/count pairs from multiple HED samples. This table
-  /// describes samples, not proven semantics.
+  /// Наблюдавшиеся пары «маркер/количество WORD» в нескольких HED-образцах.
+  /// Таблица описывает образцы, а не доказывает семантику маркеров.
   static const Map<int, int> observedWordCounts = {
     1: 6,
     3: 16,
@@ -28,12 +28,12 @@ class HedC019Record {
 
   final int variantTag;
 
-  /// All WORDs, including [variantTag], in original order.
+  /// Все WORD, включая [variantTag], в исходном порядке.
   final List<int> words;
 
   final Uint8List rawPayload;
 
-  /// True only for a tag/count pair seen in the examined HED samples.
+  /// Возвращает true только для пары маркер/количество, встречавшейся в образцах.
   bool get matchesObservedLayout =>
       observedWordCounts[variantTag] == words.length;
 
