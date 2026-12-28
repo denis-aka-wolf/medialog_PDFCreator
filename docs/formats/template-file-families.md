@@ -32,7 +32,7 @@ Observed HED structures include:
 
 The nested C04B and C04D streams are not guaranteed to be identical. In one fixture they are byte-for-byte copies; in another they contain different record counts and text content. A parser must treat each nested stream as an independent bounded reader.
 
-The large fixture contains 18 C049 and 25 C050 records. Their dispatch paths are associated with HMETAFILE construction. This does not establish whether the underlying bits should be classified as WMF or EMF. Preserve the raw payload until the exact representation is established.
+The large fixture contains two segmented graphic areas: 25 consecutive C050 chunks (1,575,420 payload bytes) and 18 consecutive C049 chunks (1,128,692 payload bytes). Each chunk uses the ordinary WORD-length envelope and the final chunk contains the remainder after 65,535-byte segments. C050 begins with a 40-byte prefix whose final DWORD equals the remaining body length. C049 contains a 40-byte prefix followed by a BITMAPINFOHEADER-shaped structure (32 bpp, BI_BITFIELDS, 577 × 489) and three mask-like DWORDs. Their dispatch paths are associated with HMETAFILE construction, but the complete resource representation and its WMF/EMF classification remain unproven. Preserve raw payloads.
 
 HED is not RTF and must not be sent through an RTF parser or a Word-based RTF conversion path.
 
