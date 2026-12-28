@@ -6,7 +6,7 @@ import 'package:medialog_pdf_creator/src/formats/hed_reader.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('joins all C03E definitions to C041 references in T7593', () {
+  test('связывает все определения C03E со ссылками C041 в T7593', () {
     final bytes = File('docs/T7593.HED').readAsBytesSync();
     final stream = HedReader(bytes, sourceName: 'T7593.HED').read();
     final catalog = HedExpressionDefinitionCatalog.fromStream(stream);
@@ -33,7 +33,7 @@ void main() {
     expect(catalog.definitions.every((item) => item.trailingByte == 0), isTrue);
   });
 
-  test('retains the raw fields of one C03E definition', () {
+  test('сохраняет исходные поля одного определения C03E', () {
     final bytes = File('docs/T7593.HED').readAsBytesSync();
     final stream = HedReader(bytes, sourceName: 'T7593.HED').read();
     final catalog = HedExpressionDefinitionCatalog.fromStream(stream);
