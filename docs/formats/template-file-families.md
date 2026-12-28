@@ -54,7 +54,7 @@ RVF is a separate RichView serialization, not another spelling of RTF. The suppl
 
 The files contain serialized text and paragraph styles, font names, modified-property lists, page dimensions and margins, header/footer-related names, and table/cell properties. The larger fixture contains substantially more table data.
 
-RVF needs its own reader and document adapter. It must not be passed to the RTF parser. Its presence in the fixture corpus does not by itself establish that RVF is a primary template-file option in every workflow.
+RVF needs its own reader and document adapter. It must not be passed to the RTF parser. Its presence in the fixture corpus does not by itself establish that RVF is a primary template-file option in every workflow. The same-basename pair `TEM7200.rvf` and `TEM7200.rtf` contains matching text sections (21.2.5 and 34–37), strongly suggesting alternate serializations or close variants of the same logical document. Treat the pair as a useful cross-format fixture, but do not assume all layout/style data is identical until compared.
 
 ## Filename observations
 
