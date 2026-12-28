@@ -71,15 +71,15 @@ dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 Для вызова из Medialog используйте PowerShell-обёртку `render_pdf.ps1`, которая входит в Release-каталог рядом с EXE. Она ожидает завершения генератора, проверяет код возврата, наличие файла и сигнатуру PDF:
 
 ```powershell
-& ".\\render_pdf.ps1" -TemplateId 7593 -OutputPath "C:\\Temp\\document.pdf"
+& ".\\render_pdf.ps1" -TemplateId 7593 -OutputPath "C:\Temp\document.pdf"
 ```
 
-Если приложение установлено в нестандартном месте, укажите `-AppPath "C:\\Path\\medialog_pdf_creator.exe"`. При необходимости каталоги можно передать явно: `-MedialogDirectory "C:\\Medialog" -BaseFilesDirectory "C:\\BaseFiles"`; совместимый параметр `-ConfigDirectory` задаёт BaseFiles. Учётные данные SQL не передаются в командной строке: сначала откройте приложение, сохраните настройки подключения и проверьте соединение. Командный запуск использует те же сохранённые настройки Windows-пользователя. Для конвертации RTF требуется установленный Microsoft Word.
+Если приложение установлено в нестандартном месте, укажите `-AppPath "C:\Path\medialog_pdf_creator.exe"`. При необходимости каталоги можно передать явно: `-MedialogDirectory "C:\Medialog" -BaseFilesDirectory "C:\BaseFiles"`; совместимый параметр `-ConfigDirectory` задаёт BaseFiles. Учётные данные SQL не передаются в командной строке: сначала откройте приложение, сохраните настройки подключения и проверьте соединение. Командный запуск использует те же сохранённые настройки Windows-пользователя. Для конвертации RTF требуется установленный Microsoft Word.
 
 Пример вызова из другого PowerShell-скрипта:
 
 ```powershell
-& "C:\\Medialog\\modules\\medialog_PDFCreator\\render_pdf.ps1" -TemplateId 7593 -OutputPath "C:\\Temp\\document.pdf" -AppPath "C:\\Medialog\\modules\\medialog_PDFCreator\\medialog_pdf_creator.exe"
+& "C:\Medialog\modules\medialog_PDFCreator\render_pdf.ps1" -TemplateId 7593 -OutputPath "C:\Temp\document.pdf" -AppPath "C:\Medialog\modules\medialog_PDFCreator\medialog_pdf_creator.exe"
 if ($LASTEXITCODE -ne 0) { throw "PDF generation failed: $LASTEXITCODE" }
 ```
 
