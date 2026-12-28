@@ -81,7 +81,7 @@ class SqlServerBridge {
         final rows = await connection.queryRows(
           'SELECT [TEMPLATE_ID], [Descriptor], [FileName], [Type], [N_ORDER], '
           '[IS_GROUP], [PRT_MODE], [TABLENAME], [LOC_REQ_ID], '
-          '[MOTCONSU_FLDR_TYPES_ID], [VIRTUAL_DISKS_ID], [TEMPLATE_PARENT_ID] '
+          '[MOTCONSU_FLD_TYPES_ID], [VIRTUAL_DISKS_ID], [TEMPLATE_PARENT_ID] '
           'FROM [TEMPLATE] WHERE [TEMPLATE_PARENT_ID] = @parentId '
           'ORDER BY [N_ORDER], [TEMPLATE_ID]',
           parameters: {'parentId': parentId},
