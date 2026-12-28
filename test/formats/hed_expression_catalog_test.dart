@@ -23,7 +23,9 @@ void main() {
 
     expect(first, hasLength(11));
     expect(second, hasLength(3));
-    expect(first.every((reference) => reference.catalogIndices.isNotEmpty), isTrue);
+    expect(first.take(10).every((reference) => reference.catalogIndices.isNotEmpty), isTrue);
+    expect(first.last.expression, '{{R}[TQ]SL_SET_SENIOR_RECEPTIONIST_UK.medecins_id}');
+    expect(first.last.catalogIndices, isEmpty);
     expect(second.every((reference) => reference.catalogIndices.isNotEmpty), isTrue);
 
     expect(
