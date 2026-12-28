@@ -38,7 +38,7 @@ HED is not RTF and must not be sent through an RTF parser or a Word-based RTF co
 
 ### RTF
 
-A standard RTF fixture begins with `{\rtf` and uses RTF control words and groups. The supplied `TEM7200.rtf` has the expected `{\rtf1\\ansi\\deff0` prefix, font and color tables, and embedded `header` and `footer` groups.
+A standard RTF fixture begins with `{\rtf` and uses RTF control words and groups. The supplied `TEM7200.rtf` has the expected `{\rtf1\ansi\deff0` prefix, font and color tables, and embedded `header` and `footer` groups.
 
 Embedded RTF header/footer groups are part of that RTF document. They are distinct from separate HED header/footer files.
 
