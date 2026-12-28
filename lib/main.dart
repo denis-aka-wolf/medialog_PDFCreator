@@ -189,6 +189,12 @@ class _HomePageState extends State<HomePage> {
   String? _error;
   Map<String, String> _details = {};
   List<DatPrintableRun> _runs = [];
+  List<TemplateCatalogItem> _templateItems = [];
+  final List<int> _templateParentStack = [0];
+  bool _catalogBusy = false;
+  String _catalogStatus = 'Каталог макетов ещё не загружен';
+  TemplateSourceRecord? _openedTemplate;
+  String? _templateOpenError;
 
   @override
   void initState() {
@@ -335,6 +341,113 @@ class _HomePageState extends State<HomePage> {
     } catch (error) {
       if (mounted) setState(() => _connectionStatus = 'Не удалось сохранить настройки: $error');
       if (propagateError) rethrow;
+    }
+  }
+
+  Future<MedialogInstallConfig> _currentInstallConfig() async {
+    return MedialogInstallConfig.discover(
+      explicitMedialogDirectory: _medialogDirectory,
+      explicitBaseFilesDirectory: _installDirectory,
+      overrideUser: _userController.text.trim(),
+      overridePassword: _passwordController.text,
+      overrideIntegratedSecurity: _integratedSecurity,
+    );
+  }
+
+  Future<void> _loadTemplateCatalog({int? parentId}) async {
+    if (_catalogBusy) return;
+    setState(() {
+      _catalogBusy = true;
+      _catalogStatus = 'Загрузка макетов из таблицы TEMPLATE…';
+      _templateOpenError = null;
+    });
+    try {
+      final config = await _currentInstallConfig();
+      final items = await const TemplateCatalogLoader().load(
+        config: config,
+        parentId: parentId ?? _templateParentStack.last,
+      );
+      if (!mounted) return;
+      setState(() {
+        _templateItems = items;
+        _catalogStatus = items.isEmpty
+            ? 'В этом разделе макетов нет.'
+            : 'Загружено записей: ${items.length}';
+        _openedTemplate = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _catalogItemsClear();
+        _catalogStatus = 'Не удалось загрузить каталог';
+        _templateOpenError = error.toString();
+      });
+    } finally {
+      if (mounted) setState(() => _catalogBusy = false);
+    }
+  }
+
+  void _catalogItemsClear() {
+    _templateItems = [];
+  }
+
+  Future<void> _enterTemplateGroup(TemplateCatalogItem item) async {
+    if (!item.isGroup) {
+      await _openTemplate(item);
+      return;
+    }
+    setState(() {
+      _templateParentStack.add(item.id);
+      _openedTemplate = null;
+    });
+    await _loadTemplateCatalog(parentId: item.id);
+  }
+
+  Future<void> _goToTemplateCatalogRoot() async {
+    setState(() {
+      _templateParentStack
+        ..clear()
+        ..add(0);
+      _openedTemplate = null;
+    });
+    await _loadTemplateCatalog(parentId: 0);
+  }
+
+  Future<void> _goToTemplateCatalogParent() async {
+    if (_templateParentStack.length <= 1) return;
+    setState(() {
+      _templateParentStack.removeLast();
+      _openedTemplate = null;
+    });
+    await _loadTemplateCatalog(parentId: _templateParentStack.last);
+  }
+
+  Future<void> _openTemplate(TemplateCatalogItem item) async {
+    setState(() {
+      _catalogBusy = true;
+      _templateOpenError = null;
+      _catalogStatus = 'Загрузка записи TEMPLATE_ID=${item.id} и поиск файла…';
+    });
+    try {
+      final config = await _currentInstallConfig();
+      final template = await const TemplateSourceLoader().load(
+        templateId: item.id,
+        config: config,
+      );
+      if (!mounted) return;
+      setState(() {
+        _openedTemplate = template;
+        _catalogStatus = 'Макет выбран: ${item.descriptor.isEmpty ? item.fileName : item.descriptor}';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _openedTemplate = null;
+        _templateOpenError = error.toString();
+        _catalogStatus = 'Не удалось открыть выбранный макет';
+      });
+    } finally {
+      if (mounted) setState(() => _catalogBusy = false);
     }
   }
 
@@ -565,6 +678,8 @@ class _HomePageState extends State<HomePage> {
           const Divider(height: 28),
         ],
         _configurationCard(),
+        const SizedBox(height: 18),
+        _templateCatalogCard(),
         const SizedBox(height: 22),
         Text('Входной файл', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
@@ -619,6 +734,100 @@ class _HomePageState extends State<HomePage> {
         const _CapabilityRow(label: 'RTF to PDF', state: 'Требует Microsoft Word, не проверено', good: false),
         const _CapabilityRow(label: 'HED / dynamic fields', state: 'Ещё не поддерживается', good: false),
       ]),
+    ),
+  );
+
+  Widget _templateCatalogCard() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF5F7FA),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFE0E6EE)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          const Icon(Icons.description_outlined, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(
+            'Макеты из базы данных',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          )),
+          if (_catalogBusy)
+            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        const SizedBox(height: 6),
+        Text(_catalogStatus, style: const TextStyle(color: Colors.blueGrey, fontSize: 12)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          FilledButton.tonalIcon(
+            onPressed: _catalogBusy ? null : _goToTemplateCatalogRoot,
+            icon: const Icon(Icons.cloud_download_outlined),
+            label: const Text('Загрузить из базы'),
+          ),
+          OutlinedButton.icon(
+            onPressed: _catalogBusy || _templateParentStack.length <= 1
+                ? null : _goToTemplateCatalogParent,
+            icon: const Icon(Icons.arrow_upward),
+            label: const Text('Назад'),
+          ),
+        ]),
+        if (_templateItems.isNotEmpty) ...[
+          const Divider(height: 20),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 300),
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: _templateItems.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final item = _templateItems[index];
+                final title = item.descriptor.isNotEmpty
+                    ? item.descriptor
+                    : (item.fileName.isNotEmpty ? item.fileName : 'Без названия');
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    item.isGroup ? Icons.folder_outlined : Icons.description_outlined,
+                    color: item.isGroup ? Colors.amber.shade800 : Theme.of(context).colorScheme.primary,
+                  ),
+                  title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  subtitle: Text('ID: ${item.id} · ${item.fileName.isEmpty ? 'имя файла не задано' : item.fileName}'),
+                  trailing: Icon(item.isGroup ? Icons.chevron_right : Icons.visibility_outlined),
+                  onTap: _catalogBusy ? null : () => _enterTemplateGroup(item),
+                );
+              },
+            ),
+          ),
+        ],
+        if (_openedTemplate != null) ...[
+          const Divider(height: 20),
+          Text('Выбранный макет', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          SelectableText('TEMPLATE_ID: ${_openedTemplate!.id}'),
+          SelectableText('Описание: ${_openedTemplate!.descriptor}'),
+          SelectableText('Файл: ${_openedTemplate!.fileName}'),
+          SelectableText('Путь: ${_openedTemplate!.filePath}'),
+          SelectableText('Таблица контекста: ${_openedTemplate!.tableName.isEmpty ? 'не задана' : _openedTemplate!.tableName}'),
+          SelectableText('Локальный запрос: ${_openedTemplate!.localRequestId ?? 0}'),
+          SelectableText('Тип папки: ${_openedTemplate!.folderTypeId ?? 0}'),
+          SelectableText('HEAD/FOOT: ${_openedTemplate!.headFootId ?? 0}'),
+          const SizedBox(height: 8),
+          Text(
+            _openedTemplate!.filePath.toLowerCase().endsWith('.hed')
+                ? 'Файл HED найден и выбран. Визуальный рендерер HED ещё не подключён: сейчас доступен структурный разбор формата, но не восстановлена точная вёрстка.'
+                : 'Файл RTF найден и выбран. Следующий шаг: открыть его в области визуального предпросмотра.',
+            style: const TextStyle(color: Colors.blueGrey, fontSize: 12),
+          ),
+        ],
+        if (_templateOpenError != null) ...[
+          const SizedBox(height: 8),
+          SelectableText(_templateOpenError!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
+        ],
+      ],
     ),
   );
 
