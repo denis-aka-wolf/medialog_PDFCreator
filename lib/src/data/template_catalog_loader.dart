@@ -52,9 +52,9 @@ class TemplateCatalogItem {
       printMode: row['PRT_MODE'] == null ? null : number(row['PRT_MODE']),
       tableName: row['TABLENAME']?.toString(),
       localRequestId: row['LOC_REQ_ID'] == null ? null : number(row['LOC_REQ_ID']),
-      folderTypeId: row['MOTCONSU_FLDR_TYPES_ID'] == null
+      folderTypeId: row['MOTCONSU_FLD_TYPES_ID'] == null
           ? null
-          : number(row['MOTCONSU_FLDR_TYPES_ID']),
+          : number(row['MOTCONSU_FLD_TYPES_ID']),
       virtualDiskId: row['VIRTUAL_DISKS_ID'] == null
           ? null
           : number(row['VIRTUAL_DISKS_ID']),
