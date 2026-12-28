@@ -35,6 +35,9 @@ void main() {
       36, 40, 40, 40, 40, 40, 44, 40,
     ]);
     expect(blocks[0].entries, hasLength(49));
+    expect(blocks[0].entries.first.numericParameters, [0xFFF4, 0, 0, 0x0190, 0]);
+    expect(blocks[0].entries.first.markerByte, 0);
+    expect(blocks[0].entries.first.resourceData, hasLength(40));
     final topLevelC013 = stream.records.where((record) => record.id == 0xC013).toList();
     expect(topLevelC013, hasLength(49));
 
