@@ -1,0 +1,124 @@
+import 'dart:typed_data';
+
+import '../binary/binary_format_exception.dart';
+import 'hed_reader.dart';
+
+/// One 53-byte C013 payload embedded inside a C05C external block.
+class HedC013ResourceEntry {
+  HedC013ResourceEntry._(this.index, this.rawPayload);
+
+  final int index;
+  final Uint8List rawPayload;
+
+  static const payloadLength = 53;
+
+  factory HedC013ResourceEntry.fromBytes(
+    Uint8List bytes, {
+    required int offset,
+    String sourceName = '<memory>',
+  }) {
+    if (bytes.length != payloadLength) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: offset,
+        message: 'Embedded C013 payload must be 53 bytes, got ${bytes.length}',
+      );
+    }
+    return HedC013ResourceEntry._(
+      bytes[0] | (bytes[1] << 8),
+      Uint8List.fromList(bytes),
+    );
+  }
+}
+
+/// Decoded outer structure of a C05C resource block.
+///
+/// Observed layout: 28-byte header (14 WORDs), followed by the number of
+/// 53-byte C013 payloads declared by header WORD 13, followed by opaque tail
+/// bytes. Header fields and tail contents are preserved without interpretation.
+class HedC05CResourceBlock {
+  HedC05CResourceBlock._({
+    required this.headerWords,
+    required this.entries,
+    required this.opaqueTail,
+    required this.rawData,
+  });
+
+  static const recordId = 0xC05C;
+  static const headerLength = 28;
+  static const headerWordCount = 14;
+
+  final List<int> headerWords;
+  final List<HedC013ResourceEntry> entries;
+  final Uint8List opaqueTail;
+  final Uint8List rawData;
+
+  /// The last WORD of the observed 28-byte header declares the C013 count.
+  int get c013EntryCount => headerWords[13];
+
+  factory HedC05CResourceBlock.fromRecord(
+    HedRecord record, {
+    String sourceName = '<memory>',
+  }) {
+    if (record.id != recordId) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: record.offset,
+        message: 'Expected C05C resource block, got 0x${record.id.toRadixString(16).padLeft(4, '0')}',
+      );
+    }
+
+    final data = record.externalData;
+    if (data == null) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: record.offset,
+        message: 'C05C record has no external data block',
+      );
+    }
+    if (data.length < headerLength) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: record.externalDataOffset ?? record.endOffset,
+        message: 'C05C external block is shorter than its 28-byte header',
+      );
+    }
+
+    final headerWords = <int>[];
+    for (var offset = 0; offset < headerLength; offset += 2) {
+      headerWords.add(data[offset] | (data[offset + 1] << 8));
+    }
+
+    final count = headerWords[13];
+    final entriesLength = count * HedC013ResourceEntry.payloadLength;
+    final entriesEnd = headerLength + entriesLength;
+    if (entriesEnd > data.length) {
+      throw BinaryFormatException(
+        sourceName: sourceName,
+        offset: (record.externalDataOffset ?? record.endOffset) + headerLength,
+        message: 'C05C declares $count C013 entries ($entriesLength bytes), but only ${data.length - headerLength} bytes remain',
+      );
+    }
+
+    final entries = <HedC013ResourceEntry>[];
+    for (var index = 0; index < count; index++) {
+      final start = headerLength +
+          index * HedC013ResourceEntry.payloadLength;
+      final payload = Uint8List.fromList(
+        data.sublist(start, start + HedC013ResourceEntry.payloadLength),
+      );
+      entries.add(HedC013ResourceEntry.fromBytes(
+        payload,
+        offset: (record.externalDataOffset ?? record.endOffset) + start,
+        sourceName: sourceName,
+      ));
+    }
+
+    return HedC05CResourceBlock._(
+      headerWords: List.unmodifiable(headerWords),
+      entries: List.unmodifiable(entries),
+      opaqueTail: Uint8List.fromList(data.sublist(entriesEnd)),
+      rawData: Uint8List.fromList(data),
+    );
+  }
+}
