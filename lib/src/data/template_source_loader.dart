@@ -84,9 +84,17 @@ class TemplateSourceLoader {
       );
     }
 
-    final diskPath = disk?['PHYSICAL_PATH']?.toString();
+    // Medialog stores the BaseFiles root in virtual-disk paths as the
+    // symbolic token [basepath]. It must be expanded before path joining and
+    // existence checks; otherwise the token is treated as a literal directory.
+    final diskPathRaw = disk?['PHYSICAL_PATH']?.toString();
+    final diskPath = diskPathRaw == null || diskPathRaw.trim().isEmpty
+        ? null
+        : _expandBasePathToken(diskPathRaw, config.baseFilesDirectory!);
+    final resolvedFileName =
+        _expandBasePathToken(fileName, config.baseFilesDirectory!);
     final virtualDiskId = _asInt(row['VIRTUAL_DISKS_ID']);
-    if (!p.isAbsolute(fileName) &&
+    if (!p.isAbsolute(resolvedFileName) &&
         virtualDiskId != null &&
         (diskPath == null || diskPath.isEmpty)) {
       throw TemplateLoadException(
@@ -94,11 +102,11 @@ class TemplateSourceLoader {
         'could not be resolved.',
       );
     }
-    final basePath = p.isAbsolute(fileName)
-        ? fileName
+    final basePath = p.isAbsolute(resolvedFileName)
+        ? resolvedFileName
         : diskPath == null || diskPath.isEmpty
-            ? p.join(config.installDirectory, fileName)
-            : p.join(diskPath, fileName);
+            ? p.join(config.baseFilesDirectory!, resolvedFileName)
+            : p.join(diskPath, resolvedFileName);
     final resolved = await _resolveTemplateFile(
       basePath,
       useRichLetters: config.useRichLetters,
@@ -128,6 +136,13 @@ class TemplateLoadException implements Exception {
 
   @override
   String toString() => message;
+}
+
+String _expandBasePathToken(String value, String baseFilesDirectory) {
+  return value.replaceAll(
+    RegExp(r'\\[basepath\\]', caseSensitive: false),
+    baseFilesDirectory,
+  );
 }
 
 int? _asInt(Object? value) {
