@@ -66,6 +66,7 @@ class TemplateSourceLoader {
       templateId: templateId,
       encrypt: preferences.getBool('db_encrypt') ?? false,
       trustServerCertificate: preferences.getBool('db_trust_server_certificate') ?? true,
+      allowLegacyTlsLogin: preferences.getBool('db_allow_legacy_tls_login') ?? false,
     );
     final row = (decoded['template'] as Map).cast<String, dynamic>();
     final disk = (decoded['disk'] as Map?)?.cast<String, dynamic>();
