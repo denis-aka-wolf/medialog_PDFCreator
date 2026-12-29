@@ -139,11 +139,9 @@ class HedStateSnapshotAnalyzer {
         expressionIndex: reference?.index,
         expressionParameters: reference?.numericParameters,
         expressionMarker: reference?.markerByte,
-        expressionTrailingBytesHex: reference == null
-            ? null
-            : reference.trailingBytes
-                .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-                .join(),
+        expressionTrailingBytesHex: reference?.trailingBytes
+            .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+            .join(),
       ));
     }
 
