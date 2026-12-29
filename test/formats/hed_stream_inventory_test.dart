@@ -95,6 +95,8 @@ void main() {
     expect(inventory.streams.first.c041References, hasLength(44));
     expect(inventory.streams.first.c03fExpressionCount, 58);
     expect(inventory.streams.first.c001Headers, hasLength(1));
+    expect(inventory.streams.first.c001Headers.single.leadingDword, 292);
+    expect(inventory.streams.first.c042Records, hasLength(291));
     expect(inventory.streams.first.c013FontResources, hasLength(49));
     expect(inventory.streams.first.c01cBoundaries, hasLength(291));
     expect(inventory.streams.first.c05cResourceBlocks, hasLength(2));
