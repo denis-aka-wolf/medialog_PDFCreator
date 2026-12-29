@@ -168,7 +168,7 @@ Future<void> main(List<String> arguments) async {
                   }).toList(),
                   'opaqueTailLength': value.opaqueTail.length,
                 };
-              } on FormatException catch (error) {
+              } on Object catch (error) {
                 item['decodeDiagnostic'] = error.toString();
               }
             }
