@@ -48,6 +48,24 @@ void main() {
     ]);
   });
 
+  test('keeps malformed C05B marker diagnostics without losing inventory', () {
+    final external = <int>[123, 123, 82, 125, 91];
+    final payload = Uint8List(4 + external.length);
+    ByteData.sublistView(payload).setUint32(
+      0,
+      external.length,
+      Endian.little,
+    );
+    payload.setRange(4, payload.length, external);
+    final stream = HedReader(_record(0xC05B, payload)).read();
+
+    final inventory = HedStreamInventory.fromStream(stream);
+
+    expect(inventory.streams.single.recordCounts[0xC05B], 1);
+    expect(inventory.streams.single.externalTextReferences, isEmpty);
+    expect(inventory.streams.single.externalTextDiagnostics, hasLength(1));
+  });
+
   test('keeps C019 variants as raw WORD sequences in the inventory', () {
     final payload = <int>[
       0x03, 0x00,
