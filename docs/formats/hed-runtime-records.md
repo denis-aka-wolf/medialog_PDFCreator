@@ -125,7 +125,7 @@ trailing BYTE. Its field semantics remain unknown.
 
 The WORD values remain opaque and are retained in order. The trailing BYTE is
 now nullable: absence is represented as null, not fabricated as zero. The
-parser accepts only these six structurally consistent sizes. Other lengths
+parser accepts only these five observed sizes. Other lengths
 remain rejected pending binary evidence.
 
 The runtime errors at offsets 0x713 and 0x739 confirm 12- and 14-byte records
