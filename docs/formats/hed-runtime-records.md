@@ -68,7 +68,7 @@ record values. Each candidate retains:
 - the nearest preceding C041 expression reference;
 - the nearest preceding C019 record;
 - the nearest preceding C01C control record;
-- record identifiers between this C042 and the previous C042.
+- record identifiers and zero-region lengths between this C042 and the previous C042.
 
 These are proximity/context links only. They do not prove that the preceding
 record supplies coordinates, font attributes, paragraph properties, or the
