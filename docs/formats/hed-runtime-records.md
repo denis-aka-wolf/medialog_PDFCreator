@@ -108,25 +108,26 @@ bounded reader и ограничения по связи runtime-таблиц д
 [исследовании MyMED: C05E, C013 и полный текстовый поток](https://github.com/denis-aka-wolf/MyMed/blob/main/docs/reverse-engineering/152-hed-c05e-c013-and-complete-text-flow.md).
 
 
-## C03E expression definitions: 13-byte, 17-byte and 21-byte variants
+## C03E expression definitions: optional trailing byte
 
-The repository sample TEM7624 contains ten C03E definitions: eight with a
-13-byte payload and two with a 17-byte payload. A separate template load
-reported a 21-byte C03E payload at offset 0x6C8. The runtime-loaded template
-and the repository sample therefore must not be assumed byte-identical:
-the repository sample has a 17-byte record at that offset.
+Runtime template loading has now exposed a 12-byte C03E payload. This is
+consistent with the same WORD-based structure observed in the 13-, 17- and
+21-byte records, but without a trailing BYTE.
 
-All three observed lengths share the same structural pattern: a WORD index,
-an ordered sequence of WORD values, and one trailing BYTE.
+| Payload size | WORD index | WORD values | Trailing BYTE |
+|---:|---:|---:|---|
+| 12 | 2 bytes | 5 | absent |
+| 13 | 2 bytes | 5 | present |
+| 16 | 2 bytes | 7 | absent |
+| 17 | 2 bytes | 7 | present |
+| 20 | 2 bytes | 9 | absent |
+| 21 | 2 bytes | 9 | present |
 
-| Payload size | WORD index | WORD values | Trailing byte |
-|---:|---:|---:|---:|
-| 13 | 2 bytes | 5 (10 bytes) | 1 byte |
-| 17 | 2 bytes | 7 (14 bytes) | 1 byte |
-| 21 | 2 bytes | 9 (18 bytes) | 1 byte |
+The WORD values remain opaque and are retained in order. The trailing BYTE is
+now nullable: absence is represented as null, not fabricated as zero. The
+parser accepts only these six structurally consistent sizes. Other lengths
+remain rejected pending binary evidence.
 
-The two 17-byte definitions in the repository sample are indices 0x0010 and
-0x000F, associated by C03F with the built-in date and age fields. No semantic
-meaning is assigned to the WORD values in any variant. The parser accepts
-these three observed lengths, retains every WORD in order and preserves the
-complete raw payload. Other lengths remain rejected pending evidence.
+The runtime error at offset 0x713 confirms a 12-byte record in the loaded
+template. As with the earlier 21-byte observation, the loaded template should
+not be assumed byte-identical to the repository copy of TEM7624.HED.
