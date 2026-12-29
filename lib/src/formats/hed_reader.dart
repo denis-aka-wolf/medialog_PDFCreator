@@ -136,7 +136,7 @@ class HedReader {
       // Reverse-engineered C05B/C05C handlers read a DWORD byte count from
       // the four-byte record payload, then consume that many bytes directly
       // from the stream before dispatching the next record.
-      if (id == 0xC05B || id == 0xC05C) {
+      if (id == 0xC05B || id == 0xC05C || id == 0xC05E) {
         if (payload.length != 4) {
           throw BinaryFormatException(
             sourceName: sourceName,
