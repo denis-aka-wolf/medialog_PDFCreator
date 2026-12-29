@@ -13,13 +13,18 @@ void main() {
     final flow = const HedTextFlowAnalyzer().analyze(stream);
 
     expect(flow.fragments, hasLength(5));
-    for (final fragment in flow.fragments) {
+    // The first FOOT79 C042 is a standalone leading fragment. The remaining
+    // four have the observed C040/C019/C01C sequence immediately beforehand.
+    expect(flow.fragments.first.nearestPrecedingC040, isNull);
+    expect(flow.fragments.first.nearestPrecedingC019, isNull);
+    expect(flow.fragments.first.nearestPrecedingC01C, isNull);
+    for (final fragment in flow.fragments.skip(1)) {
       expect(fragment.nearestPrecedingC040, isNotNull);
       expect(fragment.nearestPrecedingC019, isNotNull);
       expect(fragment.nearestPrecedingC01C, isNotNull);
-      expect(fragment.sourceOffset, greaterThan(0));
-      expect(fragment.textRecord.rawCode, greaterThanOrEqualTo(0));
     }
+    expect(flow.fragments.every((fragment) => fragment.sourceOffset > 0), isTrue);
+    expect(flow.fragments.every((fragment) => fragment.textRecord.rawCode >= 0), isTrue);
   });
 
   test('keeps C041 proximity separate from semantic field resolution', () {
