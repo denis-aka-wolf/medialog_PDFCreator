@@ -211,7 +211,7 @@ class HedTextPreviewGenerator {
             ),
           if (item.c041References.isNotEmpty)
             pw.Text(
-              'C041: ${item.c041References.map((record) => 'index=${record.index}; ${record.numericParametersHex.join('/')} ; marker=${record.markerByteHex}').join(' | ')}',
+              'C041: ${item.c041References.map((record) => 'index=${record.index}; ${record.numericParametersHex.join('/')} ; marker=${record.markerByteHex}; tail=[${record.trailingBytesHex}]').join(' | ')}',
               style: const pw.TextStyle(fontSize: 7),
             ),
           if (item.c042Records.isNotEmpty)
