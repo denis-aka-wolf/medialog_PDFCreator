@@ -204,9 +204,9 @@ class HedTextPreviewGenerator {
               'C013 resources: ${item.c013FontResources.map((resource) => 'index=${resource.index}; WORD=[${resource.parameters.map((value) => '0x${value.toRadixString(16).padLeft(4, '0')}').join('/')}]; marker=0x${resource.marker.toRadixString(16).padLeft(2, '0')}; bytes=40; ASCII=[${resource.printableAsciiRuns.join('|')}]').join(' ; ')}',
               style: const pw.TextStyle(fontSize: 7),
             ),
-          if (item.c01cBoundaries.isNotEmpty)
+          if (item.c01cControlRecords.isNotEmpty)
             pw.Text(
-              'C01C state-boundary records: ${item.c01cBoundaries.length}',
+              'C01C control records: ${item.c01cControlRecords.length}',
               style: const pw.TextStyle(fontSize: 7),
             ),
           for (final block in item.c05cResourceBlocks) ...[
