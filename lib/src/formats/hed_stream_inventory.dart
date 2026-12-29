@@ -1,3 +1,4 @@
+import '../binary/binary_format_exception.dart';
 import 'hed_c019_record.dart';
 import 'hed_c040_state_record.dart';
 import 'hed_c041_expression_reference.dart';
@@ -86,7 +87,7 @@ class HedStreamInventory {
               sourceName: stream.sourceName,
             ),
           );
-        } on FormatException catch (error) {
+        } on BinaryFormatException catch (error) {
           externalTextDiagnostics.add(
             'C05B @ 0x${record.offset.toRadixString(16)}: $error',
           );
