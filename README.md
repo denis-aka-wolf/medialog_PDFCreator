@@ -88,7 +88,7 @@ CLI реализован на чистом Dart и не импортирует F
 Пример сохранения HED-макета через консольный CLI (черновой PDF, не точная копия исходной вёрстки):
 
 ```powershell
-.\\medialog_pdf_creator_cli.exe render --source-type TEMPLATE --source-id 7593 --output "D:\\PDF\\template-7593-draft.pdf"
+.\medialog_pdf_creator_cli.exe render --source-type TEMPLATE --source-id 7593 --output "D:\PDF\template-7593-draft.pdf"
 ```
 
 Для статического RTF используется та же команда; на компьютере должен быть установлен Microsoft Word. CLI и приложение используют один и тот же TemplateRenderService, поэтому правила проверки контекста и ограничения форматов одинаковы.
