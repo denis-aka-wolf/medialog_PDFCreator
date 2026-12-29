@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:medialog_pdf_creator/src/formats/hed_expression_definitions.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_expression_catalog.dart';
@@ -75,6 +76,24 @@ void main() {
       catalog.definitions.map((item) => item.index).toSet(),
       expressionCatalog.entries.map((item) => item.index).toSet(),
     );
+  });
+
+  test('разбирает 21-байтовое определение C03E и сохраняет все девять WORD', () {
+    final payload = Uint8List.fromList([
+      0x34, 0x12,
+      1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0, 8, 0, 9, 0,
+      0,
+    ]);
+    final definition = HedExpressionDefinition.fromRecord(
+      HedRecord(id: 0xC03E, offset: 0x6C8, payload: payload),
+      sourceName: 'C03E-21-byte-fixture',
+    );
+
+    expect(definition.index, 0x1234);
+    expect(definition.numericFields, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(definition.trailingByte, 0);
+    expect(definition.rawPayload, payload);
+    expect(definition.rawPayload, hasLength(21));
   });
 
   test('разбирает точные преамбулы C041 и сохраняет хвостовые байты', () {
