@@ -1,4 +1,3 @@
-import 'hed_c019_record.dart';
 import 'hed_c040_state_record.dart';
 import 'hed_c041_expression_reference.dart';
 import 'hed_reader.dart';
