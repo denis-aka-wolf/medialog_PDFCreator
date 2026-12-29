@@ -1,0 +1,84 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
+
+void main() {
+  test('builds a recursive inventory and resolves active C041 indices', () {
+    final nested = _record(0xC040, List<int>.generate(20, (index) => index));
+    final wrapperPayload = Uint8List(4 + nested.length);
+    ByteData.sublistView(wrapperPayload)
+        .setUint32(0, nested.length, Endian.little);
+    wrapperPayload.setRange(4, wrapperPayload.length, nested);
+
+    final c03e = _record(0xC03E, [
+      0x34, 0x12,
+      1, 0, 2, 0, 3, 0, 4, 0, 5,
+    ]);
+    final c03f = _record(0xC03F, [
+      0x34, 0x12, 0x46, 0x49, 0x45, 0x4C, 0x44, 0,
+    ]);
+    final c041 = _record(0xC041, [
+      0x34, 0x12,
+      1, 0, 2, 0, 3, 0, 4, 0, 5, 0,
+      0x7F,
+    ]);
+    final c04b = _record(0xC04B, wrapperPayload);
+    final root = HedReader([
+      ...c03e,
+      ...c03f,
+      ...c041,
+      ...c04b,
+    ], sourceName: 'synthetic').read();
+
+    final inventory = HedStreamInventory.fromStream(root);
+
+    expect(inventory.streams, hasLength(2));
+    expect(inventory.totalRecordCount, 5);
+    expect(inventory.streams.first.c03eDefinitionCount, 1);
+    expect(inventory.streams.first.c03fExpressionCount, 1);
+    expect(inventory.streams.first.c041References.single.index, 0x1234);
+    expect(inventory.streams.first.unresolvedC041Indices, isEmpty);
+    expect(inventory.streams.last.parentWrapper, contains('0xC04B'));
+    expect(inventory.streams.last.c040Records.single.words, [
+      0x0100, 0x0302, 0x0504, 0x0706, 0x0908,
+      0x0B0A, 0x0D0C, 0x0F0E, 0x1110, 0x1312,
+    ]);
+  });
+
+  test('keeps C019 variants as raw WORD sequences in the inventory', () {
+    final payload = <int>[
+      0x03, 0x00,
+      ...List<int>.generate(15, (index) => index + 1),
+    ];
+    // Use a complete even-sized observed 32-byte payload.
+    payload.add(0x00);
+    final stream = HedReader(_record(0xC019, payload)).read();
+    final inventory = HedStreamInventory.fromStream(stream);
+
+    expect(inventory.streams.single.c019Records, hasLength(1));
+    expect(inventory.streams.single.c019Records.single.variantTag, 3);
+    expect(inventory.streams.single.c019Records.single.words, hasLength(16));
+    expect(inventory.streams.single.c019Records.single.matchesObservedLayout, isTrue);
+  });
+
+  test('inventories the real FOOT79 state and paragraph records', () async {
+    final bytes = await File('docs/FOOT79.HED').readAsBytes();
+    final stream = HedReader(bytes, sourceName: 'FOOT79.HED').read();
+    final inventory = HedStreamInventory.fromStream(stream);
+
+    expect(inventory.streams, hasLength(1));
+    expect(inventory.streams.single.c040Records, hasLength(12));
+    expect(inventory.streams.single.c019Records, hasLength(5));
+    expect(inventory.streams.single.c042Records, hasLength(5));
+  });
+}
+
+Uint8List _record(int id, List<int> payload) {
+  final bytes = Uint8List(4 + payload.length);
+  final data = ByteData.sublistView(bytes);
+  data.setUint16(0, id, Endian.little);
+  data.setUint16(2, payload.length, Endian.little);
+  bytes.setRange(4, bytes.length, payload);
+  return bytes;
+}
