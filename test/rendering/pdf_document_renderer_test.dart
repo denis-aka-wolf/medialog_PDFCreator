@@ -146,6 +146,83 @@ void main() {
       expect(await File(output).exists(), isFalse);
     });
 
+
+    test('reports an invalid raster image and does not leave a partial PDF', () async {
+      final directory = await Directory.systemTemp.createTemp('pdf-bad-image-');
+      addTearDown(() => directory.delete(recursive: true));
+      final output = '${directory.path}/bad-image.pdf';
+
+      final result = await PdfDocumentRenderer(outputPath: output).render(
+        RenderDocument(
+          pages: [
+            RenderPage(
+              size: const PageSize(
+                width: PdfPoints(200),
+                height: PdfPoints(200),
+              ),
+              elements: [
+                RenderImage(
+                  bounds: const RectPoints(
+                    left: PdfPoints(10),
+                    top: PdfPoints(10),
+                    width: PdfPoints(80),
+                    height: PdfPoints(80),
+                  ),
+                  bytes: [0, 1, 2, 3],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      expect(result.hasErrors, isTrue);
+      expect(result.pageCount, 0);
+      expect(
+        result.diagnostics.any((item) =>
+            item.code == 'PDF_ELEMENT_RENDER_FAILED' ||
+            item.code == 'PDF_SERIALIZATION_FAILED'),
+        isTrue,
+      );
+      expect(await File(output).exists(), isFalse);
+    });
+
+    test('rejects invalid text metrics before PDF serialization', () async {
+      final directory = await Directory.systemTemp.createTemp('pdf-text-style-');
+      addTearDown(() => directory.delete(recursive: true));
+      final output = '${directory.path}/bad-text.pdf';
+
+      final result = await PdfDocumentRenderer(outputPath: output).render(
+        RenderDocument(
+          pages: [
+            RenderPage(
+              size: const PageSize(
+                width: PdfPoints(200),
+                height: PdfPoints(200),
+              ),
+              elements: const [
+                RenderText(
+                  bounds: RectPoints(
+                    left: PdfPoints(10),
+                    top: PdfPoints(10),
+                    width: PdfPoints(80),
+                    height: PdfPoints(30),
+                  ),
+                  text: 'Bad metrics',
+                  fontSize: double.nan,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      expect(result.hasErrors, isTrue);
+      expect(result.pageCount, 0);
+      expect(result.diagnostics.single.code, 'PDF_INVALID_TEXT_STYLE');
+      expect(await File(output).exists(), isFalse);
+    });
+
     test('does not claim an empty document was rendered', () async {
       final directory = await Directory.systemTemp.createTemp('pdf-empty-');
       addTearDown(() => directory.delete(recursive: true));
