@@ -224,7 +224,7 @@ class HedTextPreviewGenerator {
           if (item.parentWrapper != null)
             for (final record in item.c042Records) ...[
               pw.Text(
-                'C042 text: ${decodeWindows1251(record.textBytes).replaceAll('\\u0000', '').trim()}',
+                'C042 text: ${decodeWindows1251(record.textBytes).replaceAll('\u0000', '').trim()}',
                 style: const pw.TextStyle(fontSize: 8),
               ),
               pw.SizedBox(height: 3),
