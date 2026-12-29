@@ -305,7 +305,7 @@ class HedTextPreviewGenerator {
               if (fragment.textRecord.textBytes.isNotEmpty)
                 pw.Text(
                   decodeWindows1251(fragment.textRecord.textBytes)
-                      .replaceAll('\\u0000', '')
+                      .replaceAll('\u0000', '')
                       .trim(),
                   style: const pw.TextStyle(fontSize: 7),
                 ),
