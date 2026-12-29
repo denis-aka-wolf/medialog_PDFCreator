@@ -52,7 +52,7 @@ class SqlServerBridge {
         'parentId': parentId,
       });
       return (result['templates'] as List? ?? const [])
-          .whereType<Map>()
+          .whereType<Map<Object?, Object?>>()
           .map((row) => Map<String, dynamic>.from(row))
           .toList(growable: false);
     } catch (error) {
