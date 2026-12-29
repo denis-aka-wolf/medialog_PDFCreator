@@ -6,6 +6,7 @@ import 'hed_c01c_boundary.dart';
 import 'hed_c040_state_record.dart';
 import 'hed_c041_expression_reference.dart';
 import 'hed_c042_text_record.dart';
+import 'hed_c05c_resource_block.dart';
 import 'hed_expression_catalog.dart';
 import 'hed_expression_definitions.dart';
 import 'hed_graphic_resources.dart';
@@ -99,6 +100,25 @@ class HedStreamInventory {
                 sourceName: stream.sourceName,
               ))
           .toList(growable: false);
+      final c05cResourceBlocks = <HedC05CResourceBlock>[];
+      final c05cDiagnostics = <String>[];
+      for (final record in records.where(
+        (item) => item.id == HedC05CResourceBlock.recordId && item.externalData != null,
+      )) {
+        try {
+          c05cResourceBlocks.add(
+            HedC05CResourceBlock.fromRecord(
+              record,
+              sourceName: stream.sourceName,
+            ),
+          );
+        } on BinaryFormatException catch (error) {
+          c05cDiagnostics.add(
+            'C05C @ 0x${record.offset.toRadixString(16)}: $error',
+          );
+        }
+      }
+
       final externalReferences = <HedExternalTextReference>[];
       final externalTextDiagnostics = <String>[];
       for (final record in records.where(
@@ -128,6 +148,8 @@ class HedStreamInventory {
         c001Headers: List.unmodifiable(headers),
         c013FontResources: List.unmodifiable(fontResources),
         c01cBoundaries: List.unmodifiable(boundaries),
+        c05cResourceBlocks: List.unmodifiable(c05cResourceBlocks),
+        c05cDiagnostics: List.unmodifiable(c05cDiagnostics),
         zeroRegionLengths: List.unmodifiable(
           stream.zeroRegions.map((region) => region.length),
         ),
@@ -191,6 +213,8 @@ class HedStreamInventoryEntry {
     required this.c001Headers,
     required this.c013FontResources,
     required this.c01cBoundaries,
+    required this.c05cResourceBlocks,
+    required this.c05cDiagnostics,
     required this.zeroRegionLengths,
     required this.c019Records,
     required this.c040Records,
@@ -213,6 +237,8 @@ class HedStreamInventoryEntry {
   final List<HedC001Header> c001Headers;
   final List<HedC013FontResource> c013FontResources;
   final List<HedC01cBoundary> c01cBoundaries;
+  final List<HedC05CResourceBlock> c05cResourceBlocks;
+  final List<String> c05cDiagnostics;
   final List<int> zeroRegionLengths;
   final List<HedC019Record> c019Records;
   final List<HedC040StateRecord> c040Records;
