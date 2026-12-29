@@ -194,6 +194,42 @@ class HedTextPreviewGenerator {
             style: const pw.TextStyle(fontSize: 8),
           ),
           pw.SizedBox(height: 5),
+          if (item.c001Headers.isNotEmpty)
+            pw.Text(
+              'C001 leading DWORD values: ${item.c001Headers.map((header) => '0x${header.leadingDword.toRadixString(16).padLeft(8, '0').toUpperCase()}').join(', ')}',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          if (item.c013FontResources.isNotEmpty)
+            pw.Text(
+              'C013 resources: ${item.c013FontResources.map((resource) => 'index=${resource.index}; WORD=[${resource.parameters.map((value) => '0x${value.toRadixString(16).padLeft(4, '0')}').join('/')}]; marker=0x${resource.marker.toRadixString(16).padLeft(2, '0')}; bytes=40; ASCII=[${resource.printableAsciiRuns.join('|')}]').join(' ; ')}',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          if (item.c01cBoundaries.isNotEmpty)
+            pw.Text(
+              'C01C state-boundary records: ${item.c01cBoundaries.length}',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          for (final block in item.c05cResourceBlocks) ...[
+            pw.Text(
+              'C05C resource catalog: ${block.c013EntryCount} entries; opaque tail ${block.opaqueTail.length} bytes',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+            for (final resource in block.entries)
+              pw.Text(
+                '  embedded C013 index=${resource.index}; WORD=[${resource.numericParameters.map((value) => '0x${value.toRadixString(16).padLeft(4, '0')}').join('/')}]; marker=0x${resource.markerByte.toRadixString(16).padLeft(2, '0')}',
+                style: const pw.TextStyle(fontSize: 6),
+              ),
+          ],
+          for (final diagnostic in item.c05cDiagnostics)
+            pw.Text(
+              'C05C diagnostic: $diagnostic',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          if (item.externalDataBlocks.isNotEmpty)
+            pw.Text(
+              'Length-prefixed external blocks: ${item.externalDataBlocks.map((block) => '0x${block.recordId.toRadixString(16).toUpperCase()} @0x${block.recordOffset.toRadixString(16)} → ${block.length} bytes at 0x${block.dataOffset.toRadixString(16)}').join(' ; ')}',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
           for (final entry in item.recordCounts.entries.toList()
             ..sort((a, b) => a.key.compareTo(b.key)))
             pw.Text(
