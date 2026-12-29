@@ -102,6 +102,18 @@ class PdfDocumentRenderer implements DocumentRenderer {
           ));
           continue;
         }
+        if (element is RenderText &&
+            (!_isPositiveFinite(element.fontSize) ||
+                !_isPositiveFinite(element.lineSpacing) ||
+                !_isFinite(element.letterSpacing))) {
+          diagnostics.add(Diagnostic(
+            code: 'PDF_INVALID_TEXT_STYLE',
+            message: 'Text font size and line spacing must be positive finite values; letter spacing must be finite.',
+            severity: DiagnosticSeverity.error,
+            details: {'page': pageIndex + 1, 'element': elementIndex + 1},
+          ));
+          continue;
+        }
 
         try {
           final widget = _buildElement(element, fontSet);
@@ -142,9 +154,25 @@ class PdfDocumentRenderer implements DocumentRenderer {
       );
     }
 
+    final Uint8List pdfBytes;
+    try {
+      pdfBytes = await pdf.save();
+    } catch (error) {
+      diagnostics.add(Diagnostic(
+        code: 'PDF_SERIALIZATION_FAILED',
+        message: 'Could not serialize the PDF document: $error',
+        severity: DiagnosticSeverity.fatal,
+      ));
+      return RenderResult(
+        outputPath: outputPath,
+        pageCount: 0,
+        diagnostics: List.unmodifiable(diagnostics),
+      );
+    }
+
     final output = File(outputPath);
     await output.parent.create(recursive: true);
-    await output.writeAsBytes(await pdf.save(), flush: true);
+    await output.writeAsBytes(pdfBytes, flush: true);
 
     return RenderResult(
       outputPath: output.absolute.path,
@@ -220,6 +248,7 @@ class PdfDocumentRenderer implements DocumentRenderer {
                 font: font,
                 fontSize: element.fontSize,
                 lineSpacing: element.lineSpacing,
+                letterSpacing: element.letterSpacing,
                 color: pdfColorFromArgb(element.color),
                 decoration: decorations.isEmpty
                     ? null
