@@ -42,6 +42,7 @@ void main() {
     expect(inventory.streams.first.c041References.single.index, 0x1234);
     expect(inventory.streams.first.unresolvedC041Indices, isEmpty);
     expect(inventory.streams.last.parentWrapper, contains('0xC04B'));
+    expect(inventory.streams.last.textFlow.fragments, isNotEmpty);
     expect(inventory.streams.last.c040Records.single.words, [
       0x0100, 0x0302, 0x0504, 0x0706, 0x0908,
       0x0B0A, 0x0D0C, 0x0F0E, 0x1110, 0x1312,
@@ -97,6 +98,7 @@ void main() {
     expect(inventory.streams.first.c001Headers, hasLength(1));
     expect(inventory.streams.first.c001Headers.single.leadingDword, 292);
     expect(inventory.streams.first.c042Records, hasLength(291));
+    expect(inventory.streams.first.textFlow.fragments, hasLength(291));
     expect(inventory.streams.first.c013FontResources, hasLength(49));
     expect(inventory.streams.first.c01cBoundaries, hasLength(291));
     expect(inventory.streams.first.c05cResourceBlocks, hasLength(2));
