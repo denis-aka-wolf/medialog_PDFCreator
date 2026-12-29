@@ -477,6 +477,12 @@ class _HomePageState extends State<HomePage> {
                     'Предпросмотр макета',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   )),
+                  FilledButton.tonalIcon(
+                    onPressed: () => _savePreviewPdf(bytes, template.id),
+                    icon: const Icon(Icons.save_alt_outlined),
+                    label: const Text('Сохранить PDF'),
+                  ),
+                  const SizedBox(width: 8),
                   IconButton(
                     tooltip: 'Закрыть',
                     onPressed: () => Navigator.of(dialogContext).pop(),
@@ -522,6 +528,43 @@ class _HomePageState extends State<HomePage> {
         } catch (_) {}
       }
       if (mounted) setState(() => _previewBusy = false);
+    }
+  }
+
+  Future<void> _savePreviewPdf(Uint8List bytes, int templateId) async {
+    try {
+      final selectedPath = await FilePicker.platform.saveFile(
+        dialogTitle: 'Сохранить PDF макета',
+        fileName: 'template-$templateId.pdf',
+        type: FileType.custom,
+        allowedExtensions: const ['pdf'],
+      );
+      if (selectedPath == null || selectedPath.trim().isEmpty) return;
+      final outputPath = selectedPath.toLowerCase().endsWith('.pdf')
+          ? selectedPath
+          : '$selectedPath.pdf';
+      final output = File(outputPath);
+      await output.parent.create(recursive: true);
+      await output.writeAsBytes(bytes, flush: true);
+      final check = await output.openRead(0, 5).fold<List<int>>(
+        <int>[],
+        (all, part) => all..addAll(part),
+      );
+      if (String.fromCharCodes(check) != '%PDF-') {
+        throw const FormatException('Сохранённый файл не прошёл проверку сигнатуры PDF.');
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF сохранён: ${output.absolute.path}')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Не удалось сохранить PDF: $error'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
     }
   }
 
