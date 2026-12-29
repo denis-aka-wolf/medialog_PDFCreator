@@ -41,7 +41,7 @@ class RenderText extends RenderElement {
     this.strikeThrough = false,
     this.alignment = RenderTextAlignment.left,
     this.verticalAlignment = RenderTextVerticalAlignment.top,
-    this.lineSpacing = 1,
+    this.lineSpacing = 0,
     this.letterSpacing = 0,
     this.backgroundColor,
   }) : super(bounds);
@@ -59,13 +59,13 @@ class RenderText extends RenderElement {
   final RenderTextAlignment alignment;
   final RenderTextVerticalAlignment verticalAlignment;
 
-  /// Multiplier applied to the font's natural line height.
+  /// Additional line spacing in PDF points.
   final double lineSpacing;
 
   /// Additional spacing between glyphs, in PDF points.
   final double letterSpacing;
 
-  /// Optional ARGB background, clipped to [bounds].
+  /// Optional ARGB background for the element's box.
   final int? backgroundColor;
 }
 
