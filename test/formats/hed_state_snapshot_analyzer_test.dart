@@ -12,8 +12,7 @@ HedRecord _record(int id, int offset, List<int> payload) => HedRecord(
     );
 
 List<int> _words(List<int> values) => [
-      for (final value in values) value & 0xFF,
-      for (final value in values) (value >> 8) & 0xFF,
+      for (final value in values) ...[value & 0xFF, (value >> 8) & 0xFF],
     ];
 
 void main() {
@@ -22,7 +21,7 @@ void main() {
     final c041Words = [283, 0, 2, 1, 42, 40];
     final stream = HedStream(
       sourceName: 'synthetic',
-      length: 64 + 4 + 20 + 4 + 13 + 4,
+      length: 115,
       entries: [
         _record(0xC042, 0, [0x90, 0x00]),
         HedZeroRegion(offset: 6, bytes: Uint8List(64)),
