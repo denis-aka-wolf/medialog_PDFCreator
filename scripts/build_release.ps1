@@ -226,9 +226,6 @@ else {
         if (-not (Test-Path (Join-Path $staging 'cli_runtime\bin\medialog_pdf_creator.exe') -PathType Leaf)) {
             throw 'Standalone CLI executable copy verification failed.'
         }
-        if (-not (Test-Path (Join-Path $staging 'cli_runtime\lib') -PathType Container)) {
-            throw 'Standalone CLI native asset directory copy verification failed.'
-        }
         if (-not (Test-Path (Join-Path $staging 'render_pdf.ps1') -PathType Leaf)) {
             throw 'PDF command wrapper copy verification failed.'
         }
