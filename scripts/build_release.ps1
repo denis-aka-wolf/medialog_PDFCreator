@@ -116,6 +116,29 @@ else {
     
     Invoke-Checked 'flutter' @('clean') 'Clean previous build artifacts'
     Invoke-Checked 'flutter' @('pub', 'get') 'Resolve dependencies'
+
+    # Compile a standalone CLI that has no Flutter imports. It is shipped beside
+    # the GUI executable and handles inspect commands on deployment machines.
+    $dartCommand = Get-Command dart -ErrorAction SilentlyContinue
+    if ($null -eq $dartCommand) {
+        $flutterBin = Split-Path (Get-Command flutter).Source -Parent
+        $candidateDart = Join-Path $flutterBin 'dart.bat'
+        if (-not (Test-Path $candidateDart -PathType Leaf)) {
+            $candidateDart = Join-Path $flutterBin 'cache\dart-sdk\bin\dart.exe'
+        }
+        if (-not (Test-Path $candidateDart -PathType Leaf)) {
+            throw 'Dart SDK executable was not found beside Flutter.'
+        }
+        $dartExecutable = $candidateDart
+    }
+    else {
+        $dartExecutable = $dartCommand.Source
+    }
+    $cliBuildDirectory = Join-Path $build 'cli'
+    New-Item -ItemType Directory -Force -Path $cliBuildDirectory | Out-Null
+    $cliExecutable = Join-Path $cliBuildDirectory 'medialog_pdf_creator_cli.exe'
+    Invoke-Checked $dartExecutable @('compile', 'exe', (Join-Path $root 'bin\medialog_pdf_creator.dart'), '-o', $cliExecutable) 'Build standalone pure Dart CLI'
+
     Invoke-Checked 'dotnet' @('publish', (Join-Path $root 'tools\sql_server_bridge\PdfCreator.SqlBridge.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true') 'Build bundled SQL Server bridge'
     
     if (-not $SkipAnalyze) {
@@ -161,6 +184,7 @@ else {
         throw ('SQL Server bridge publish output is missing: ' + $bridgeExe)
     }
     Copy-Item -LiteralPath $bridgeExe -Destination (Join-Path $release 'PdfCreator.SqlBridge.exe') -Force
+    Copy-Item -LiteralPath $cliExecutable -Destination (Join-Path $release 'medialog_pdf_creator_cli.exe') -Force
     Copy-Item -LiteralPath (Join-Path $root 'scripts\render_pdf.ps1') -Destination (Join-Path $release 'render_pdf.ps1') -Force
 
     $expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
@@ -189,6 +213,9 @@ else {
         }
         if (-not (Test-Path (Join-Path $staging 'PdfCreator.SqlBridge.exe') -PathType Leaf)) {
             throw 'SQL Server bridge copy verification failed. The release must contain both executables.'
+        }
+        if (-not (Test-Path (Join-Path $staging 'medialog_pdf_creator_cli.exe') -PathType Leaf)) {
+            throw 'Standalone CLI copy verification failed.'
         }
         if (-not (Test-Path (Join-Path $staging 'render_pdf.ps1') -PathType Leaf)) {
             throw 'PDF command wrapper copy verification failed.'
