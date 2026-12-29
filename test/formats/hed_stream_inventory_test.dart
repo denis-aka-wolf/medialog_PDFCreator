@@ -69,8 +69,13 @@ void main() {
     expect(inventory.streams, hasLength(3));
     expect(inventory.streams.first.recordCount, 1142);
     expect(inventory.streams.skip(1).every((item) => item.parentWrapper != null), isTrue);
+    expect(
+      inventory.streams.map((item) => item.parentWrapper ?? '').join(' '),
+      allOf(contains('0xC04B'), contains('0xC04D')),
+    );
+    expect(inventory.streams.first.c041References, hasLength(44));
+    expect(inventory.streams.first.c03fExpressionCount, 58);
     expect(inventory.totalRecordCount, greaterThan(1142));
-    expect(inventory.totalGraphicResourceCount, greaterThanOrEqualTo(0));
   });
 
   test('inventories the real FOOT79 state and paragraph records', () async {
