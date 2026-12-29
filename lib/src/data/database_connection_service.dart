@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:mssql_native/mssql_native.dart' as legacy_sql;
-
 import 'sql_server_bridge.dart';
 
 /// Windows DPAPI-backed credential protection and SQL Server connectivity.
@@ -54,7 +52,6 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
     String password = '',
     bool encrypt = false,
     bool trustServerCertificate = true,
-    bool allowLegacyTlsLogin = false,
   }) async {
     if (server.trim().isEmpty || database.trim().isEmpty) {
       throw const DatabaseConnectionException(
@@ -86,84 +83,6 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
         throw DatabaseConnectionException(
           'SQL Server подключил базу "$actualDatabase" вместо "${database.trim()}".',
         );
-      }
-    } catch (error) {
-      if (!allowLegacyTlsLogin || !_isLegacyTlsLoginFailure(error)) rethrow;
-      if (encrypt) {
-        throw DatabaseConnectionException(
-          'Режим совместимости старого TLS login handshake нельзя использовать '
-          'при включённом шифровании соединения. Отключи «Шифровать соединение» '
-          'или используй современную конфигурацию TLS на SQL Server. Исходная ошибка: $error',
-        );
-      }
-      await _testWithLegacyTls(
-        server: server.trim(),
-        database: database.trim(),
-        integratedSecurity: integratedSecurity,
-        user: user,
-        password: password,
-      );
-    }
-  }
-
-  bool _isLegacyTlsLoginFailure(Object error) {
-    final message = error.toString().toLowerCase();
-    final sslFailure = message.contains('ssl provider') ||
-        message.contains('поставщик ssl');
-    final resetDuringLogin = message.contains('win32exception (233)') ||
-        message.contains('error number: 233') ||
-        message.contains('error number: 10054') ||
-        message.contains('10054');
-    return sslFailure && resetDuringLogin;
-  }
-
-  Future<void> _testWithLegacyTls({
-    required String server,
-    required String database,
-    required bool integratedSecurity,
-    required String user,
-    required String password,
-  }) async {
-    final runtime = legacy_sql.MssqlRuntime.instance;
-    legacy_sql.MssqlConnection? connection;
-    try {
-      await runtime.initialize(allowLegacyTlsLogin: true);
-      final host = server.split(r'\').first;
-      connection = integratedSecurity
-          ? await legacy_sql.MssqlConnection.connectIntegrated(
-              host: host,
-              port: 1433,
-              database: database,
-              applicationName: 'PDF Creator (legacy TLS login)',
-            )
-          : await legacy_sql.MssqlConnection.connect(
-              host: host,
-              port: 1433,
-              database: database,
-              username: user,
-              password: password,
-              applicationName: 'PDF Creator (legacy TLS login)',
-            );
-      final rows = await connection.queryRows('SELECT DB_NAME() AS database_name');
-      final actualDatabase = rows.isEmpty
-          ? ''
-          : rows.first['database_name']?.toString() ?? '';
-      if (actualDatabase.toLowerCase() != database.toLowerCase()) {
-        throw DatabaseConnectionException(
-          'SQL Server подключил базу "$actualDatabase" вместо "$database".',
-        );
-      }
-    } catch (legacyError) {
-      throw DatabaseConnectionException(
-        'Обычное подключение Microsoft.Data.SqlClient завершилось ошибкой SSL/TLS. '
-        'Режим совместимости старого SQL Server также не сработал: $legacyError',
-      );
-    } finally {
-      if (connection != null) {
-        try { await connection.close(); } catch (_) {}
-      }
-      if (runtime.isInitialized) {
-        try { await runtime.shutdown(); } catch (_) {}
       }
     }
   }
