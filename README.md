@@ -75,7 +75,7 @@ flutter run -d windows
 ```bash
 dart run bin/medialog_pdf_creator.dart inspect --input path/to/query.req --typed
 dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
-dart run bin/medialog_pdf_creator.dart inspect-hed-state --input path/to/template.HED
+dart run bin/inspect_hed_state.dart --input path/to/template.HED
 ```
 
 Команда `inspect` поддерживает REQ и R<ID> с оболочкой TDBREQUEST. Флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. `inspect-hed-state` выводит JSON-сводку HED и полный контекст каждой C040/C041: десять WORD C040, индекс и пять WORD C041, соседние ID, длины payload и нулевые области до/после. Команда не присваивает числовым полям смысл и не строит визуальную геометрию. Схема вывода описана в [hed-state-snapshot-inspection.md](docs/formats/hed-state-snapshot-inspection.md). Команда `render` загружает `TEMPLATE` и виртуальный диск, затем конвертирует статический RTF в PDF через Microsoft Word. Для макетов с динамическими полями, HED/RVF, отдельным заголовком/подвалом или привязкой к записи пациента команда завершится диагностической ошибкой без выдачи неполного PDF.
