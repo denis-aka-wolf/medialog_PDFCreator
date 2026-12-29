@@ -4,9 +4,11 @@ import '../binary/binary_format_exception.dart';
 import 'hed_reader.dart';
 import 'hed_c041_expression_reference.dart';
 
-/// Наблюдавшаяся 13-байтовая запись определения C03E.
+/// Наблюдавшиеся варианты записи определения C03E.
 ///
-/// Пять числовых полей WORD сохраняются без назначения им семантики.
+/// Подтверждены payload длиной 13 байт (пять WORD-полей) и 17 байт
+/// (семь WORD-полей). Все числовые поля сохраняются без назначения им
+/// семантики; исходный payload доступен целиком.
 class HedExpressionDefinition {
   HedExpressionDefinition._({
     required this.index,
@@ -33,24 +35,25 @@ class HedExpressionDefinition {
         message: 'Expected C03E definition record, got 0x${record.id.toRadixString(16).padLeft(4, '0')}',
       );
     }
-    if (record.payload.length != 13) {
+    final payloadLength = record.payload.length;
+    if (payloadLength != 13 && payloadLength != 17) {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: record.offset,
-        message: 'Observed C03E definition payload is 13 bytes, got ${record.payload.length}',
+        message: 'Unsupported C03E definition payload length $payloadLength; observed variants are 13 and 17 bytes',
       );
     }
 
     final index = record.payload[0] | (record.payload[1] << 8);
     final fields = <int>[];
-    for (var offset = 2; offset < 12; offset += 2) {
+    for (var offset = 2; offset < payloadLength - 1; offset += 2) {
       fields.add(record.payload[offset] | (record.payload[offset + 1] << 8));
     }
 
     return HedExpressionDefinition._(
       index: index,
       numericFields: List.unmodifiable(fields),
-      trailingByte: record.payload[12],
+      trailingByte: record.payload[payloadLength - 1],
       rawPayload: Uint8List.fromList(record.payload),
     );
   }
