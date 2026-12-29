@@ -24,6 +24,14 @@ HedRecordTransition _find(
           item.zeroBytesBetween == zeroBytes,
     );
 
+int _incoming(List<HedRecordTransition> transitions, int id) => transitions
+    .where((item) => item.nextRecordId == id)
+    .fold<int>(0, (sum, item) => sum + item.count);
+
+int _outgoing(List<HedRecordTransition> transitions, int id) => transitions
+    .where((item) => item.previousRecordId == id)
+    .fold<int>(0, (sum, item) => sum + item.count);
+
 void main() {
   test('группирует соседние записи и сохраняет нулевой участок отдельно', () {
     final stream = HedStream(
@@ -45,7 +53,7 @@ void main() {
     expect(_find(transitions, 0xC040, 0xC042, zeroBytes: 64).count, 1);
     expect(_find(transitions, 0xC042, 0xC040).count, 1);
     expect(_find(transitions, 0xC040, 0xC019).count, 1);
-    expect(_find(transitions, 0xC019, 0xC01C).count, 1);\n\n    final c040Incoming = transitions\n        .where((item) => item.nextRecordId == 0xC040)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    final c040Outgoing = transitions\n        .where((item) => item.previousRecordId == 0xC040)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    final c041Incoming = transitions\n        .where((item) => item.nextRecordId == 0xC041)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    final c041Outgoing = transitions\n        .where((item) => item.previousRecordId == 0xC041)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    expect(c040Incoming, 326);\n    expect(c040Outgoing, 326);\n    expect(c041Incoming, 44);\n    expect(c041Outgoing, 44);
+    expect(_find(transitions, 0xC019, 0xC01C).count, 1);
     expect(
       _find(transitions, 0xC040, 0xC042, zeroBytes: 64)
           .offsetPairs.single.previousOffset,
@@ -63,7 +71,9 @@ void main() {
     expect(_find(transitions, 0xC01C, 0xC042).count, 4);
     expect(_find(transitions, 0xC01C, 0xC002).count, 1);
     expect(_find(transitions, 0xC042, 0xC040, zeroBytes: 64).count, 5);
-    expect(_find(transitions, 0xC040, 0xC040).count, 7);\n    final c040Incoming = transitions\n        .where((item) => item.nextRecordId == 0xC040)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    final c040Outgoing = transitions\n        .where((item) => item.previousRecordId == 0xC040)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    expect(c040Incoming, 12);\n    expect(c040Outgoing, 12);
+    expect(_find(transitions, 0xC040, 0xC040).count, 7);
+    expect(_incoming(transitions, 0xC040), 12);
+    expect(_outgoing(transitions, 0xC040), 12);
   });
 
   test('T7593: сохраняет фактические связи C040/C041/C01C/C042', () {
@@ -79,5 +89,10 @@ void main() {
     expect(_find(transitions, 0xC042, 0xC041, zeroBytes: 64).count, 2);
     expect(_find(transitions, 0xC041, 0xC019).count, 1);
     expect(_find(transitions, 0xC019, 0xC01C).count, 1);
+
+    expect(_incoming(transitions, 0xC040), 326);
+    expect(_outgoing(transitions, 0xC040), 326);
+    expect(_incoming(transitions, 0xC041), 44);
+    expect(_outgoing(transitions, 0xC041), 44);
   });
 }
