@@ -27,7 +27,7 @@ void main() {
 
   test('does not assign a semantic name to printable resource bytes', () {
     final resource = List<int>.filled(40, 0);
-    resource.setRange(8, 12, 'Arial'.codeUnits);
+    resource.setRange(8, 13, 'Arial'.codeUnits);
     final parsed = HedC013FontResource.fromRecord(_record([
       1, 0,
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
