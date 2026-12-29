@@ -22,6 +22,7 @@ void main() {
       expect(fragment.nearestPrecedingC040, isNotNull);
       expect(fragment.nearestPrecedingC019, isNotNull);
       expect(fragment.nearestPrecedingC01C, isNotNull);
+      expect(fragment.interveningZeroRegionLengths, [64]);
     }
     expect(flow.fragments.every((fragment) => fragment.sourceOffset > 0), isTrue);
     expect(flow.fragments.every((fragment) => fragment.textRecord.rawCode >= 0), isTrue);
