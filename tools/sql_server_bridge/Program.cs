@@ -22,6 +22,11 @@ internal static class Program
             var request = JsonSerializer.Deserialize<Request>(input, JsonOptions)
                 ?? throw new InvalidOperationException("Request payload is empty.");
             operation = request.Operation;
+            // Keep compatibility inside this single SqlClient bridge. Managed SNI
+            // is an alternate networking implementation of the same provider.
+            AppContext.SetSwitch(
+                "Switch.Microsoft.Data.SqlClient.UseManagedNetworkingOnWindows",
+                request.UseManagedNetworkingOnWindows);
             var builder = new SqlConnectionStringBuilder
             {
                 DataSource = Required(request.Server, "server"),
@@ -165,6 +170,7 @@ WHERE [VIRTUAL_DISKS_ID] = @diskId;";
         public bool IntegratedSecurity { get; set; }
         public bool Encrypt { get; set; }
         public bool TrustServerCertificate { get; set; } = true;
+        public bool UseManagedNetworkingOnWindows { get; set; }
         public int TemplateId { get; set; }
         public int ParentId { get; set; }
     }
