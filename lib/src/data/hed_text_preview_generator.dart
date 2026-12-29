@@ -7,7 +7,6 @@ import 'package:pdf/widgets.dart' as pw;
 import '../formats/hed_expression_catalog.dart';
 import '../formats/hed_c041_expression_reference.dart';
 import '../formats/hed_c042_text_record.dart';
-import '../formats/hed_graphic_resources.dart';
 import '../formats/hed_reader.dart';
 import '../formats/hed_stream_inventory.dart';
 
@@ -29,7 +28,7 @@ class HedTextPreviewGenerator {
       for (final entry in expressionCatalog.entries) entry.index: entry.expression,
     };
     final inventory = HedStreamInventory.fromStream(stream);
-    final graphicResources = const HedGraphicResourceReader().read(stream);
+    final graphicResources = inventory.streams.first.graphicResources;
     final previewableGraphics = graphicResources
         .where((item) => item.pngBytes != null)
         .toList(growable: false);
