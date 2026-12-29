@@ -1,7 +1,7 @@
 import 'hed_c019_record.dart';
 import 'hed_c040_state_record.dart';
 import 'hed_c041_expression_reference.dart';
-import 'hed_c01c_boundary.dart';
+import 'hed_c01c_control_record.dart';
 import 'hed_c042_text_record.dart';
 import 'hed_reader.dart';
 
@@ -18,7 +18,7 @@ class HedTextFlowAnalyzer {
     HedC040StateRecord? precedingC040;
     HedC041ExpressionReference? precedingC041;
     HedC019Record? precedingC019;
-    HedC01cBoundary? precedingC01C;
+    HedC01cControlRecord? precedingC01C;
     var recordsSincePreviousText = <int>[];
     final fragments = <HedTextFlowFragment>[];
 
@@ -41,8 +41,8 @@ class HedTextFlowAnalyzer {
           record,
           sourceName: stream.sourceName,
         );
-      } else if (record.id == HedC01cBoundary.recordId) {
-        precedingC01C = HedC01cBoundary.fromRecord(
+      } else if (record.id == HedC01cControlRecord.recordId) {
+        precedingC01C = HedC01cControlRecord.fromRecord(
           record,
           sourceName: stream.sourceName,
         );
@@ -100,7 +100,7 @@ class HedTextFlowFragment {
   final HedC040StateRecord? nearestPrecedingC040;
   final HedC041ExpressionReference? nearestPrecedingC041;
   final HedC019Record? nearestPrecedingC019;
-  final HedC01cBoundary? nearestPrecedingC01C;
+  final HedC01cControlRecord? nearestPrecedingC01C;
 
   /// Record identifiers since the previous C042 in original stream order.
   /// This is deliberately not collapsed into semantic paragraph boundaries.
