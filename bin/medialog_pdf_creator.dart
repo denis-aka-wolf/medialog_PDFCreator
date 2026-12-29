@@ -262,7 +262,7 @@ Future<void> _render(ArgResults arguments) async {
   };
   for (final pair in forwardedOptions.entries) {
     if (pair.value?.trim().isNotEmpty == true) {
-      forwarded.addAll(['--\${pair.key}', pair.value!.trim()]);
+      forwarded.addAll(['--${pair.key}', pair.value!.trim()]);
     }
   }
 
@@ -282,14 +282,14 @@ Future<void> _render(ArgResults arguments) async {
 
 String? _findGuiApplication() {
   final executableDirectory = File(Platform.resolvedExecutable).parent;
-  final bundled = File('\${executableDirectory.path}\${Platform.pathSeparator}medialog_pdf_creator.exe');
+  final bundled = File('${executableDirectory.path}${Platform.pathSeparator}medialog_pdf_creator.exe');
   if (bundled.existsSync()) return bundled.path;
 
   // При запуске через dart run ищем GUI-сборку в стандартном каталоге Flutter.
   final current = Directory.current;
   final candidates = [
-    File('\${current.path}\${Platform.pathSeparator}build\${Platform.pathSeparator}windows\${Platform.pathSeparator}x64\${Platform.pathSeparator}runner\${Platform.pathSeparator}Release\${Platform.pathSeparator}medialog_pdf_creator.exe'),
-    File('\${current.path}\${Platform.pathSeparator}build\${Platform.pathSeparator}windows\${Platform.pathSeparator}runner\${Platform.pathSeparator}Release\${Platform.pathSeparator}medialog_pdf_creator.exe'),
+    File('${current.path}${Platform.pathSeparator}build${Platform.pathSeparator}windows${Platform.pathSeparator}x64${Platform.pathSeparator}runner${Platform.pathSeparator}Release${Platform.pathSeparator}medialog_pdf_creator.exe'),
+    File('${current.path}${Platform.pathSeparator}build${Platform.pathSeparator}windows${Platform.pathSeparator}runner${Platform.pathSeparator}Release${Platform.pathSeparator}medialog_pdf_creator.exe'),
   ];
   for (final candidate in candidates) {
     if (candidate.existsSync()) return candidate.path;
@@ -301,7 +301,7 @@ String _hex(List<int> bytes) =>
     bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join(' ');
 
 String _hexWord(int value) =>
-    '0x\${value.toRadixString(16).padLeft(4, '0').toUpperCase()}';
+    '0x${value.toRadixString(16).padLeft(4, '0').toUpperCase()}';
 
 Object? _jsonValue(Object? value) {
   if (value == null || value is bool || value is num || value is String) return value;
