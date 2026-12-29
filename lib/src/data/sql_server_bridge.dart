@@ -37,8 +37,7 @@ class SqlServerBridge {
     bool encrypt = false,
     bool trustServerCertificate = true,
   }) async {
-    try {
-      final result = await _invoke({
+    final result = await _invoke({
         'operation': 'listTemplates',
         'server': server,
         'database': database,
@@ -48,12 +47,11 @@ class SqlServerBridge {
         'encrypt': encrypt,
         'trustServerCertificate': trustServerCertificate,
         'parentId': parentId,
-      });
-      return (result['templates'] as List? ?? const [])
-          .whereType<Map<Object?, Object?>>()
-          .map((row) => Map<String, dynamic>.from(row))
-          .toList(growable: false);
-    }
+    });
+    return (result['templates'] as List? ?? const [])
+        .whereType<Map<Object?, Object?>>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
   }
 
   Future<Map<String, dynamic>> loadTemplate({
@@ -66,8 +64,7 @@ class SqlServerBridge {
     bool encrypt = false,
     bool trustServerCertificate = true,
   }) async {
-    try {
-      return await _invoke({
+    return _invoke({
         'operation': 'loadTemplate',
         'server': server,
         'database': database,
@@ -77,8 +74,7 @@ class SqlServerBridge {
         'encrypt': encrypt,
         'trustServerCertificate': trustServerCertificate,
         'templateId': templateId,
-      });
-    }
+    });
   }
 
   Future<Map<String, dynamic>> _invoke(Map<String, Object?> request) async {
