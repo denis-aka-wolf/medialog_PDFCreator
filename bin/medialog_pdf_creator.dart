@@ -281,9 +281,18 @@ Future<void> _render(ArgResults arguments) async {
 }
 
 String? _findGuiApplication() {
-  final executableDirectory = File(Platform.resolvedExecutable).parent;
-  final bundled = File('${executableDirectory.path}${Platform.pathSeparator}medialog_pdf_creator.exe');
-  if (bundled.existsSync()) return bundled.path;
+  // CLI build bundle lives under <release>/cli_runtime/bin. Walk upward
+  // so the GUI executable can remain at the release root.
+  var directory = File(Platform.resolvedExecutable).parent;
+  for (var depth = 0; depth < 5; depth++) {
+    final bundled = File(
+      '${directory.path}${Platform.pathSeparator}medialog_pdf_creator.exe',
+    );
+    if (bundled.existsSync()) return bundled.path;
+    final parent = directory.parent;
+    if (parent.path == directory.path) break;
+    directory = parent;
+  }
 
   // При запуске через dart run ищем GUI-сборку в стандартном каталоге Flutter.
   final current = Directory.current;
