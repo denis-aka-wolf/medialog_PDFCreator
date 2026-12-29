@@ -73,6 +73,10 @@ Golden fixture должен быть воспроизводим. Сетевые/
 В коде присутствуют базовые типы геометрии, диагностик и контракт renderer-а, PDF backend для текста/прямоугольников, оболочка TDBREQUEST, generic TPF0 reader, typed TDBRequest mapper, DAT byte probe и первый TEMPLATE → static RTF → PDF pipeline. Для HED реализованы ограниченный структурный reader, разбор вложенных/внешних блоков, каталоги C03E/C03F, текстовый черновой PDF и извлечение подтверждённого графического варианта C050; C049 пока проходит только структурную проверку DIB. Полный HED renderer, RVF, полный импорт DAT, SQL runtime статических запросов, динамические поля, RPTGEN, FastReport и расширенные графические объекты ещё не реализованы.
 
 
+## Консольный CLI и GUI
+
+Консольный интерфейс находится в `bin/medialog_pdf_creator.dart` и не импортирует Flutter, SharedPreferences, SQL bridge или сервис рендеринга. Поэтому REQ/TPF0, DAT probe и HED state inspection запускаются как обычные Dart-команды и могут быть скомпилированы в самостоятельный Windows console executable. Release-сборка публикует `medialog_pdf_creator_cli.exe` рядом с GUI-приложением и SQL bridge. Команда `render` в CLI передаёт параметры GUI-приложению `medialog_pdf_creator.exe`, которое использует сохранённые настройки и существующий render pipeline. Таким образом, инспекция бинарных форматов не зависит от Flutter runtime, а PDF-рендеринг сохраняет текущую архитектуру приложения.
+
 ## Самостоятельный движок PDF
 
 Целевая архитектура и порядок реализации описаны в [документе о самостоятельном движке](standalone-rendering-engine.md). Принципиальное требование: выпуск Windows x64 не должен зависеть от установленного Microsoft Word или 32-разрядного ActiveX. Текущий Word COM-конвертер остаётся временным способом обработки статического RTF, а не конечным backend.
