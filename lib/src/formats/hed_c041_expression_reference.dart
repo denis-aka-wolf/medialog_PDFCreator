@@ -26,6 +26,23 @@ class HedC041ExpressionReference {
   final Uint8List trailingBytes;
   final Uint8List rawPayload;
 
+  /// Hexadecimal view of the five observed WORD parameters, in stream order.
+  /// Values are exposed without assigning them undocumented meanings.
+  List<String> get numericParametersHex => List.unmodifiable(
+        numericParameters.map(
+          (value) => '0x${value.toRadixString(16).padLeft(4, '0').toUpperCase()}',
+        ),
+      );
+
+  /// Hexadecimal view of the observed marker byte.
+  String get markerByteHex =>
+      '0x${markerByte.toRadixString(16).padLeft(2, '0').toUpperCase()}';
+
+  /// Hexadecimal view of bytes following the 13-byte observed preamble.
+  String get trailingBytesHex => trailingBytes
+      .map((value) => value.toRadixString(16).padLeft(2, '0').toUpperCase())
+      .join(' ');
+
   factory HedC041ExpressionReference.fromRecord(
     HedRecord record, {
     String sourceName = '<memory>',
