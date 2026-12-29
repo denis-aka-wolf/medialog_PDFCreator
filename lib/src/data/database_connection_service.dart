@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:mssql_native/mssql_native.dart' as legacy_sql;
 
 import 'sql_server_bridge.dart';
+import 'sql_server_instance_resolver.dart';
 
 /// Windows DPAPI-backed credential protection and SQL Server connectivity.
 class DatabaseConnectionService {
@@ -128,17 +129,17 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
     legacy_sql.MssqlConnection? connection;
     try {
       await runtime.initialize(allowLegacyTlsLogin: true);
-      final host = server.split(r'\').first;
+      final endpoint = await SqlServerInstanceResolver.resolve(server);
       connection = integratedSecurity
           ? await legacy_sql.MssqlConnection.connectIntegrated(
-              host: host,
-              port: 1433,
+              host: endpoint.host,
+              port: endpoint.port,
               database: database,
               applicationName: 'PDF Creator (legacy TLS login)',
             )
           : await legacy_sql.MssqlConnection.connect(
-              host: host,
-              port: 1433,
+              host: endpoint.host,
+              port: endpoint.port,
               database: database,
               username: user,
               password: password,
