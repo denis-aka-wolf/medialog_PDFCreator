@@ -45,7 +45,7 @@ void main() {
     expect(_find(transitions, 0xC040, 0xC042, zeroBytes: 64).count, 1);
     expect(_find(transitions, 0xC042, 0xC040).count, 1);
     expect(_find(transitions, 0xC040, 0xC019).count, 1);
-    expect(_find(transitions, 0xC019, 0xC01C).count, 1);
+    expect(_find(transitions, 0xC019, 0xC01C).count, 1);\n\n    final c040Incoming = transitions\n        .where((item) => item.nextRecordId == 0xC040)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    final c040Outgoing = transitions\n        .where((item) => item.previousRecordId == 0xC040)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    final c041Incoming = transitions\n        .where((item) => item.nextRecordId == 0xC041)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    final c041Outgoing = transitions\n        .where((item) => item.previousRecordId == 0xC041)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    expect(c040Incoming, 326);\n    expect(c040Outgoing, 326);\n    expect(c041Incoming, 44);\n    expect(c041Outgoing, 44);
     expect(
       _find(transitions, 0xC040, 0xC042, zeroBytes: 64)
           .offsetPairs.single.previousOffset,
@@ -63,7 +63,7 @@ void main() {
     expect(_find(transitions, 0xC01C, 0xC042).count, 4);
     expect(_find(transitions, 0xC01C, 0xC002).count, 1);
     expect(_find(transitions, 0xC042, 0xC040, zeroBytes: 64).count, 5);
-    expect(_find(transitions, 0xC040, 0xC040).count, 7);
+    expect(_find(transitions, 0xC040, 0xC040).count, 7);\n    final c040Incoming = transitions\n        .where((item) => item.nextRecordId == 0xC040)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    final c040Outgoing = transitions\n        .where((item) => item.previousRecordId == 0xC040)\n        .fold<int>(0, (sum, item) => sum + item.count);\n    expect(c040Incoming, 12);\n    expect(c040Outgoing, 12);
   });
 
   test('T7593: сохраняет фактические связи C040/C041/C01C/C042', () {
