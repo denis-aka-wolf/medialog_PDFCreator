@@ -9,6 +9,7 @@ import '../formats/hed_c041_expression_reference.dart';
 import '../formats/hed_c042_text_record.dart';
 import '../formats/hed_graphic_resources.dart';
 import '../formats/hed_reader.dart';
+import '../formats/hed_stream_inventory.dart';
 
 /// Создаёт черновой текстовый PDF из подтверждённых текстовых записей HED.
 ///
@@ -27,6 +28,7 @@ class HedTextPreviewGenerator {
     final expressionByIndex = <int, String>{
       for (final entry in expressionCatalog.entries) entry.index: entry.expression,
     };
+    final inventory = HedStreamInventory.fromStream(stream);
     final graphicResources = const HedGraphicResourceReader().read(stream);
     final previewableGraphics = graphicResources
         .where((item) => item.pngBytes != null)
@@ -162,6 +164,79 @@ class HedTextPreviewGenerator {
           ),
         ),
         ...content,
+        pw.NewPage(),
+        pw.Text(
+          'Структурный отчёт HED',
+          style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+        ),
+        pw.SizedBox(height: 5),
+        pw.Text(
+          'Обнаружено потоков: ${inventory.streams.length}; '
+          'записей во всех потоках: ${inventory.totalRecordCount}; '
+          'графических ресурсов: ${inventory.totalGraphicResourceCount}. '
+          'Вложенные потоки C04B/C04D анализируются отдельно. '
+          'Отчёт не приписывает неизвестным полям неподтверждённую семантику.',
+          style: const pw.TextStyle(fontSize: 8),
+        ),
+        pw.SizedBox(height: 12),
+        for (final item in inventory.streams) ...[
+          pw.Text(
+            item.parentWrapper == null
+                ? 'Основной поток: ${item.sourceName}'
+                : 'Вложенный поток: ${item.parentWrapper}',
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.Text(
+            '${item.byteLength} байт · ${item.recordCount} записей · '
+            '${item.zeroRegionLengths.length} нулевых областей '
+            '(${item.zeroRegionLengths.join(', ')} байт)',
+            style: const pw.TextStyle(fontSize: 8),
+          ),
+          pw.SizedBox(height: 5),
+          for (final entry in item.recordCounts.entries.toList()
+            ..sort((a, b) => a.key.compareTo(b.key)))
+            pw.Text(
+              '0x${entry.key.toRadixString(16).padLeft(4, '0').toUpperCase()}: ${entry.value}',
+              style: const pw.TextStyle(fontSize: 8),
+            ),
+          pw.SizedBox(height: 5),
+          if (item.c019Records.isNotEmpty)
+            pw.Text(
+              'C019: ${item.c019Records.map((record) => 'tag=0x${record.variantTag.toRadixString(16).toUpperCase()} words=[${record.words.map((word) => word.toRadixString(16).padLeft(4, '0').toUpperCase()).join(' ')}]').join('; ')}',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          if (item.c040Records.isNotEmpty)
+            pw.Text(
+              'C040: ${item.c040Records.map((record) => record.words.map((word) => word.toRadixString(16).padLeft(4, '0').toUpperCase()).join(' ')).join(' | ')}',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          if (item.c041References.isNotEmpty)
+            pw.Text(
+              'C041: ${item.c041References.map((record) => 'index=${record.index}; ${record.numericParametersHex.join('/')} ; marker=${record.markerByteHex}').join(' | ')}',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          if (item.c042Records.isNotEmpty)
+            pw.Text(
+              'C042 codes: ${item.c042Records.map((record) => '0x${record.rawCode.toRadixString(16).padLeft(4, '0')}→0x${record.handlerAdjustedCode.toRadixString(16).padLeft(4, '0')}').join(', ')}',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          pw.Text(
+            'C03E: ${item.c03eDefinitionCount}; C03F: ${item.c03fExpressionCount}; '
+            'C05B references: ${item.externalTextReferences.length}; '
+            'unresolved C041: ${item.unresolvedC041Indices.isEmpty ? 'нет' : item.unresolvedC041Indices.join(', ')}; '
+            'unreferenced C03E: ${item.unreferencedC03eIndices.isEmpty ? 'нет' : item.unreferencedC03eIndices.join(', ')}',
+            style: const pw.TextStyle(fontSize: 7),
+          ),
+          for (final resource in item.graphicResources)
+            pw.Text(
+              'Graphic 0x${resource.recordId.toRadixString(16).toUpperCase()} @0x${resource.firstOffset.toRadixString(16)}: '
+              '${resource.width ?? '?'}×${resource.height ?? '?'}; '
+              '${resource.chunkCount} chunks; ${resource.payload.length} bytes; '
+              '${resource.hasPreview ? 'decoded' : resource.decodeError ?? 'opaque'}',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          pw.SizedBox(height: 12),
+        ],
         if (referenceDiagnostics.isNotEmpty) ...[
           pw.SizedBox(height: 18),
           pw.NewPage(),
