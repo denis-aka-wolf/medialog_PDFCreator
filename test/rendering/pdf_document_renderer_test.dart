@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
@@ -168,7 +169,7 @@ void main() {
                     width: PdfPoints(80),
                     height: PdfPoints(80),
                   ),
-                  bytes: [0, 1, 2, 3],
+                  bytes: Uint8List.fromList([0, 1, 2, 3]),
                 ),
               ],
             ),
