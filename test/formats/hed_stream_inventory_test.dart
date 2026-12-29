@@ -6,7 +6,9 @@ import 'package:medialog_pdf_creator/medialog_pdf_creator.dart';
 
 void main() {
   test('builds a recursive inventory and resolves active C041 indices', () {
-    final nested = _record(0xC040, List<int>.generate(20, (index) => index));
+    final nestedState = _record(0xC040, List<int>.generate(20, (index) => index));
+    final nestedText = _record(0xC042, [0x03, 0x00, 0x41, 0x42]);
+    final nested = Uint8List.fromList([...nestedState, ...nestedText]);
     final wrapperPayload = Uint8List(4 + nested.length);
     ByteData.sublistView(wrapperPayload)
         .setUint32(0, nested.length, Endian.little);
