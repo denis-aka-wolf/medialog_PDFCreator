@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'diagnostic.dart';
 import 'document_geometry.dart';
 
@@ -34,18 +36,38 @@ class RenderText extends RenderElement {
     this.fontSize = 10,
     this.color = 0xFF000000,
     this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.strikeThrough = false,
     this.alignment = RenderTextAlignment.left,
+    this.verticalAlignment = RenderTextVerticalAlignment.top,
+    this.lineSpacing = 1,
+    this.backgroundColor,
   }) : super(bounds);
 
   final String text;
   final double fontSize;
+
   /// ARGB color.
   final int color;
+
   final bool bold;
+  final bool italic;
+  final bool underline;
+  final bool strikeThrough;
   final RenderTextAlignment alignment;
+  final RenderTextVerticalAlignment verticalAlignment;
+
+  /// Multiplier applied to the font's natural line height.
+  final double lineSpacing;
+
+  /// Optional ARGB background, clipped to [bounds].
+  final int? backgroundColor;
 }
 
 enum RenderTextAlignment { left, center, right }
+
+enum RenderTextVerticalAlignment { top, center, bottom }
 
 /// Filled and/or outlined rectangle.
 class RenderRectangle extends RenderElement {
@@ -58,10 +80,29 @@ class RenderRectangle extends RenderElement {
 
   /// ARGB color. Null means transparent.
   final int? fillColor;
+
   /// ARGB color. Null means no border.
   final int? borderColor;
+
   final double borderWidth;
 }
+
+/// A raster image whose source bytes are retained by the IR.
+///
+/// The adapter that creates this element is responsible for decoding the
+/// source format or supplying an image format supported by the PDF backend.
+class RenderImage extends RenderElement {
+  const RenderImage({
+    required RectPoints bounds,
+    required this.bytes,
+    this.fit = RenderImageFit.contain,
+  }) : super(bounds);
+
+  final Uint8List bytes;
+  final RenderImageFit fit;
+}
+
+enum RenderImageFit { contain, cover, fill }
 
 class RenderResult {
   const RenderResult({
