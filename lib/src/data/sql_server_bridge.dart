@@ -17,6 +17,7 @@ class SqlServerBridge {
     required String password,
     bool encrypt = false,
     bool trustServerCertificate = true,
+    bool useManagedNetworkingOnWindows = false,
   }) => _invoke({
     'operation': 'test',
     'server': server,
@@ -26,6 +27,7 @@ class SqlServerBridge {
     'password': password,
     'encrypt': encrypt,
     'trustServerCertificate': trustServerCertificate,
+    'useManagedNetworkingOnWindows': useManagedNetworkingOnWindows,
   });
 
   Future<List<Map<String, dynamic>>> listTemplates({
@@ -37,6 +39,7 @@ class SqlServerBridge {
     required int parentId,
     bool encrypt = false,
     bool trustServerCertificate = true,
+    bool useManagedNetworkingOnWindows = false,
   }) async {
     final result = await _invoke({
       'operation': 'listTemplates',
