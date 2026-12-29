@@ -100,6 +100,16 @@ class HedStreamInventory {
                 sourceName: stream.sourceName,
               ))
           .toList(growable: false);
+      final externalDataBlocks = records
+          .where((record) => record.externalData != null)
+          .map((record) => HedExternalDataBlock(
+                recordId: record.id,
+                recordOffset: record.offset,
+                dataOffset: record.externalDataOffset!,
+                length: record.externalData!.length,
+              ))
+          .toList(growable: false);
+
       final c05cResourceBlocks = <HedC05CResourceBlock>[];
       final c05cDiagnostics = <String>[];
       for (final record in records.where(
@@ -150,6 +160,7 @@ class HedStreamInventory {
         c01cBoundaries: List.unmodifiable(boundaries),
         c05cResourceBlocks: List.unmodifiable(c05cResourceBlocks),
         c05cDiagnostics: List.unmodifiable(c05cDiagnostics),
+        externalDataBlocks: List.unmodifiable(externalDataBlocks),
         zeroRegionLengths: List.unmodifiable(
           stream.zeroRegions.map((region) => region.length),
         ),
@@ -215,6 +226,7 @@ class HedStreamInventoryEntry {
     required this.c01cBoundaries,
     required this.c05cResourceBlocks,
     required this.c05cDiagnostics,
+    required this.externalDataBlocks,
     required this.zeroRegionLengths,
     required this.c019Records,
     required this.c040Records,
@@ -239,6 +251,7 @@ class HedStreamInventoryEntry {
   final List<HedC01cBoundary> c01cBoundaries;
   final List<HedC05CResourceBlock> c05cResourceBlocks;
   final List<String> c05cDiagnostics;
+  final List<HedExternalDataBlock> externalDataBlocks;
   final List<int> zeroRegionLengths;
   final List<HedC019Record> c019Records;
   final List<HedC040StateRecord> c040Records;
@@ -251,4 +264,22 @@ class HedStreamInventoryEntry {
   final List<HedExternalTextReference> externalTextReferences;
   final List<String> externalTextDiagnostics;
   final List<HedGraphicResource> graphicResources;
+}
+
+
+/// Location and size of an external byte range consumed by HedReader.
+/// The record-specific meaning of the block remains independent of this
+/// envelope-level metadata.
+class HedExternalDataBlock {
+  const HedExternalDataBlock({
+    required this.recordId,
+    required this.recordOffset,
+    required this.dataOffset,
+    required this.length,
+  });
+
+  final int recordId;
+  final int recordOffset;
+  final int dataOffset;
+  final int length;
 }
