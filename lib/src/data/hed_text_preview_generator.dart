@@ -285,6 +285,33 @@ class HedTextPreviewGenerator {
               '${resource.hasPreview ? 'decoded' : resource.decodeError ?? 'opaque'}',
               style: const pw.TextStyle(fontSize: 7),
             ),
+          if (item.textFlow.fragments.isNotEmpty) ...[
+            pw.SizedBox(height: 8),
+            pw.Text(
+              'C042 ordered text-flow context: ${item.textFlow.fragments.length} fragments',
+              style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+            ),
+            for (final fragment in item.textFlow.fragments) ...[
+              pw.Text(
+                'C042 @0x${fragment.sourceOffset.toRadixString(16)}; '
+                'raw=0x${fragment.textRecord.rawCode.toRadixString(16).padLeft(4, '0')}; '
+                'adjusted=0x${fragment.textRecord.handlerAdjustedCode.toRadixString(16).padLeft(4, '0')}; '
+                'C040=[${fragment.nearestPrecedingC040?.words.map((word) => word.toRadixString(16).padLeft(4, '0')).join(' ') ?? 'none'}]; '
+                'C041=${fragment.nearestPrecedingC041?.index ?? 'none'}; '
+                'C019=${fragment.nearestPrecedingC019?.variantTag ?? 'none'}; '
+                'C01C=${fragment.nearestPrecedingC01C == null ? 'none' : 'present'}',
+                style: const pw.TextStyle(fontSize: 6),
+              ),
+              if (fragment.textRecord.textBytes.isNotEmpty)
+                pw.Text(
+                  decodeWindows1251(fragment.textRecord.textBytes)
+                      .replaceAll('\\u0000', '')
+                      .trim(),
+                  style: const pw.TextStyle(fontSize: 7),
+                ),
+              pw.SizedBox(height: 3),
+            ],
+          ],
           pw.SizedBox(height: 12),
         ],
         if (referenceDiagnostics.isNotEmpty) ...[
