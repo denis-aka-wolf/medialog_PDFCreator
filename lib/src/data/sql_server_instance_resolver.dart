@@ -30,13 +30,13 @@ class SqlServerInstanceResolver {
         throw FormatException('Invalid SQL Server TCP port in "$server".');
       }
       final hostAndInstance = value.substring(0, comma).trim();
-      final slash = hostAndInstance.lastIndexOf(r'\\');
+      final slash = hostAndInstance.lastIndexOf(String.fromCharCode(92));
       final host = slash < 0 ? hostAndInstance : hostAndInstance.substring(0, slash);
       if (host.isEmpty) throw FormatException('Invalid SQL Server host in "$server".');
       return SqlServerEndpoint(host: host, port: explicitPort);
     }
 
-    final slash = value.lastIndexOf(r'\\');
+    final slash = value.lastIndexOf(String.fromCharCode(92));
     if (slash < 0) {
       return SqlServerEndpoint(host: value, port: 1433);
     }
