@@ -11,6 +11,7 @@ import 'hed_expression_catalog.dart';
 import 'hed_expression_definitions.dart';
 import 'hed_graphic_resources.dart';
 import 'hed_nested_stream.dart';
+import 'hed_text_flow_analyzer.dart';
 import 'hed_reader.dart';
 
 /// Immutable, recursive structural inventory of an HED document.
@@ -160,6 +161,7 @@ class HedStreamInventory {
         c01cControlRecords: List.unmodifiable(boundaries),
         c05cResourceBlocks: List.unmodifiable(c05cResourceBlocks),
         c05cDiagnostics: List.unmodifiable(c05cDiagnostics),
+        textFlow: const HedTextFlowAnalyzer().analyze(stream),
         externalDataBlocks: List.unmodifiable(externalDataBlocks),
         zeroRegionLengths: List.unmodifiable(
           stream.zeroRegions.map((region) => region.length),
@@ -226,6 +228,7 @@ class HedStreamInventoryEntry {
     required this.c01cControlRecords,
     required this.c05cResourceBlocks,
     required this.c05cDiagnostics,
+    required this.textFlow,
     required this.externalDataBlocks,
     required this.zeroRegionLengths,
     required this.c019Records,
@@ -251,6 +254,7 @@ class HedStreamInventoryEntry {
   final List<HedC01cControlRecord> c01cControlRecords;
   final List<HedC05CResourceBlock> c05cResourceBlocks;
   final List<String> c05cDiagnostics;
+  final HedTextFlow textFlow;
   final List<HedExternalDataBlock> externalDataBlocks;
   final List<int> zeroRegionLengths;
   final List<HedC019Record> c019Records;
