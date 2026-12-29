@@ -161,7 +161,7 @@ void _inspectHedState(ArgResults arguments) {
     final records = stream.records.toList(growable: false);
     final counts = <String, int>{};
     for (final record in records) {
-      final id = '0x\${record.id.toRadixString(16).padLeft(4, '0').toUpperCase()}';
+      final id = '0x${record.id.toRadixString(16).padLeft(4, '0').toUpperCase()}';
       counts.update(id, (value) => value + 1, ifAbsent: () => 1);
     }
 
@@ -175,7 +175,7 @@ void _inspectHedState(ArgResults arguments) {
     final c019Variants = <String, int>{};
     for (final record in records.where((item) => item.id == HedC019Record.recordId)) {
       final item = HedC019Record.fromRecord(record, sourceName: input);
-      final key = '0x\${item.variantTag.toRadixString(16).padLeft(4, '0').toUpperCase()}';
+      final key = '0x${item.variantTag.toRadixString(16).padLeft(4, '0').toUpperCase()}';
       c019Variants.update(key, (value) => value + 1, ifAbsent: () => 1);
     }
 
