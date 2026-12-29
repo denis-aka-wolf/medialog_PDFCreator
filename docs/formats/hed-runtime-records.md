@@ -106,3 +106,23 @@ tables, dynamic expression evaluation, and HEAD/FOOT composition.
 Машинный код H5KRNL32, таблица dispatch, обработчики C013/C040/C041/C042,
 bounded reader и ограничения по связи runtime-таблиц документированы в
 [исследовании MyMED: C05E, C013 и полный текстовый поток](https://github.com/denis-aka-wolf/MyMed/blob/main/docs/reverse-engineering/152-hed-c05e-c013-and-complete-text-flow.md).
+
+
+## C03E expression definitions: 13-byte and 17-byte variants
+
+The TEM7624 sample contains ten C03E definitions. Eight have a 13-byte
+payload and two have a 17-byte payload. Both variants begin with a WORD index
+and end with a one-byte trailing value. The bytes between them form,
+respectively, five or seven WORD values:
+
+| Payload size | WORD index | WORD values | Trailing byte |
+|---:|---:|---:|---:|
+| 13 | 2 bytes | 5 (10 bytes) | 1 byte |
+| 17 | 2 bytes | 7 (14 bytes) | 1 byte |
+
+The two 17-byte definitions are indices 0x0010 and 0x000F, which the
+associated C03F entries identify as the editor's built-in date and age fields.
+The seven WORD values are retained in order and are not assigned semantic
+names. The parser accepts exactly these two observed lengths, preserves the
+complete payload, and continues to reject other lengths rather than guessing
+at their layout. The 13-byte T7593 variant remains unchanged.
