@@ -39,6 +39,36 @@ void main() {
   });
 
 
+
+  test('разбирает оба наблюдаемых варианта C03E в TEM7624', () {
+    final bytes = File('docs/TEM7624.HED').readAsBytesSync();
+    final stream = HedReader(bytes, sourceName: 'TEM7624.HED').read();
+    final catalog = HedExpressionDefinitionCatalog.fromStream(stream);
+
+    expect(catalog.definitions, hasLength(10));
+    expect(
+      catalog.definitions.where((item) => item.rawPayload.length == 17),
+      hasLength(2),
+    );
+    expect(
+      catalog.definitions.where((item) => item.rawPayload.length == 13),
+      hasLength(8),
+    );
+
+    final date = catalog.definitionsFor(16).single;
+    expect(date.numericFields, [0x3ff8, 7, 0x3ff8, 5, 0x3f3f, 0x3f3f, 0x3f3f]);
+    expect(date.trailingByte, 0);
+    expect(date.rawPayload, hasLength(17));
+
+    final age = catalog.definitionsFor(15).single;
+    expect(age.numericFields, [0x3ff8, 3, 0x01b2, 1, 0x3f3f, 0x3f3f, 0x3f3f]);
+    expect(age.trailingByte, 0);
+    expect(age.rawPayload, hasLength(17));
+
+    expect(catalog.definitions.every((item) => item.trailingByte == 0), isTrue);
+    expect(catalog.unresolvedActiveIndices, isEmpty);
+  });
+
   test('разбирает точные преамбулы C041 и сохраняет хвостовые байты', () {
     final bytes = File('docs/T7593.HED').readAsBytesSync();
     final stream = HedReader(bytes, sourceName: 'T7593.HED').read();
