@@ -78,7 +78,7 @@ dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 dart run bin/medialog_pdf_creator.dart inspect-hed-state --input path/to/template.HED
 
 # В готовом Release-комплекте, без Dart SDK:
-.\medialog_pdf_creator_cli.exe inspect-hed-state --input "D:\Templates\TEM7593.HED" > "D:\Templates\TEM7593-state.json"
+.\cli_runtime\bin\medialog_pdf_creator.exe inspect-hed-state --input "D:\Templates\TEM7593.HED" > "D:\Templates\TEM7593-state.json"
 ```
 
 CLI реализован на чистом Dart и не импортирует Flutter. Команда `inspect` разбирает REQ и R<ID> с оболочкой TDBREQUEST; флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. `inspect-hed-state` выводит JSON-сводку и полный контекст каждой C040/C041: десять WORD C040, индекс и пять WORD C041, соседние ID, длины payload и нулевые области до/после. Числовым полям не присваивается недоказанный смысл. Схема вывода описана в [hed-state-snapshot-inspection.md](docs/formats/hed-state-snapshot-inspection.md). Команда `render` делегирует работу GUI-приложению `medialog_pdf_creator.exe`, загружает `TEMPLATE` и виртуальный диск. Статический RTF преобразуется в PDF через Microsoft Word. Для HED создаётся черновой PDF из подтверждённого текстового подмножества C042/C05B/C041 и распознанных графических ресурсов C050; в журнал и вывод добавляется предупреждение `HED_DRAFT_PREVIEW_ONLY`. Если задан `HeadFoot_ID`, добавляется отдельное предупреждение `HED_HEADFOOT_OMITTED`. Это позволяет открыть и сохранить результат уже сейчас, но не означает точного воспроизведения исходной геометрии. RVF, динамические поля и контекст записи пациента пока не поддерживаются; такие сценарии отклоняются. В Release-комплект входит автономный Dart CLI bundle `cli_runtime/` (исполняемый файл находится в `cli_runtime\\bin\\medialog_pdf_creator.exe`, возможные нативные библиотеки в `cli_runtime\\lib`). Переносить нужно весь каталог `cli_runtime`, а не один EXE. На целевом компьютере не требуются Dart или Flutter.
@@ -88,7 +88,7 @@ CLI реализован на чистом Dart и не импортирует F
 Пример сохранения HED-макета через консольный CLI (черновой PDF, не точная копия исходной вёрстки):
 
 ```powershell
-.\medialog_pdf_creator_cli.exe render --source-type TEMPLATE --source-id 7593 --output "D:\PDF\template-7593-draft.pdf"
+.\cli_runtime\bin\medialog_pdf_creator.exe render --source-type TEMPLATE --source-id 7593 --output "D:\PDF\template-7593-draft.pdf"
 ```
 
 Для статического RTF используется та же команда; на компьютере должен быть установлен Microsoft Word. CLI и приложение используют один и тот же TemplateRenderService, поэтому правила проверки контекста и ограничения форматов одинаковы.
