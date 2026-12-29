@@ -66,7 +66,15 @@ void main() {
     expect(age.rawPayload, hasLength(17));
 
     expect(catalog.definitions.every((item) => item.trailingByte == 0), isTrue);
+    expect(catalog.references, hasLength(10));
     expect(catalog.unresolvedActiveIndices, isEmpty);
+
+    final expressionCatalog = HedExpressionCatalog.fromStream(stream);
+    expect(expressionCatalog.entries, hasLength(10));
+    expect(
+      catalog.definitions.map((item) => item.index).toSet(),
+      expressionCatalog.entries.map((item) => item.index).toSet(),
+    );
   });
 
   test('разбирает точные преамбулы C041 и сохраняет хвостовые байты', () {
