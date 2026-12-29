@@ -62,7 +62,7 @@ flutter run -d windows
 .\scripts\build_release.ps1
 ```
 
-Скрипт проверяет чистоту Git, получает зависимости, публикует автономный `PdfCreator.SqlBridge.exe` на базе `Microsoft.Data.SqlClient` командой `dotnet publish`, запускает `flutter analyze` и `flutter test`, собирает Windows Release и копирует bridge непосредственно рядом с EXE приложения, а полный Dart CLI bundle размещает в `cli_runtime/`. В результате каталог выпуска содержит GUI-приложение, отдельный консольный CLI-комплект и SQL bridge. Если Windows runner ещё отсутствует, скрипт генерирует его во временном Flutter-проекте и переносит каталог `windows/` в проект. Для отладочного запуска `flutter run -d windows` использует тот же опубликованный bridge из `tools/sql_server_bridge/bin/Release/.../publish`, созданный Release-сборкой.
+Скрипт проверяет чистоту Git, получает зависимости, публикует автономный `PdfCreator.SqlBridge.exe` на базе `Microsoft.Data.SqlClient`, запускает `flutter analyze` и `flutter test`, собирает Windows Release и копирует bridge рядом с Flutter EXE. Один `medialog_pdf_creator.exe` запускает GUI без аргументов и выполняет фоновую генерацию PDF с аргументами `render`. Старый каталог `cli_runtime/` от предыдущей сборки удаляется.
 
 Готовая папка приложения (EXE вместе с необходимыми DLL и каталогом data) копируется в `out\medialog_pdf_creator_v<версия>\`. Например, для версии `0.1.13` результат будет в `out\medialog_pdf_creator_v0.1.13\`.
 
@@ -78,22 +78,22 @@ dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 dart run bin/medialog_pdf_creator.dart inspect-hed-state --input path/to/template.HED
 
 # В готовом Release-комплекте, без Dart SDK:
-.\cli_runtime\bin\medialog_pdf_creator.exe inspect-hed-state --input "D:\Templates\TEM7593.HED" > "D:\Templates\TEM7593-state.json"
+dart run bin/inspect_hed_state.dart --input "docs\T7593.HED" > "docs\T7593-state.json"
 ```
 
-CLI реализован на чистом Dart и не импортирует Flutter. Команда `inspect` разбирает REQ и R<ID> с оболочкой TDBREQUEST; флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. `inspect-hed-state` выводит JSON-сводку и полный контекст каждой C040/C041: десять WORD C040, индекс и пять WORD C041, соседние ID, длины payload и нулевые области до/после. Числовым полям не присваивается недоказанный смысл. Схема вывода описана в [hed-state-snapshot-inspection.md](docs/formats/hed-state-snapshot-inspection.md). Команда `render` делегирует работу GUI-приложению `medialog_pdf_creator.exe`, загружает `TEMPLATE` и виртуальный диск. Статический RTF преобразуется в PDF через Microsoft Word. Для HED создаётся черновой PDF из подтверждённого текстового подмножества C042/C05B/C041 и распознанных графических ресурсов C050; в журнал и вывод добавляется предупреждение `HED_DRAFT_PREVIEW_ONLY`. Если задан `HeadFoot_ID`, добавляется отдельное предупреждение `HED_HEADFOOT_OMITTED`. Это позволяет открыть и сохранить результат уже сейчас, но не означает точного воспроизведения исходной геометрии. RVF, динамические поля и контекст записи пациента пока не поддерживаются; такие сценарии отклоняются. В Release-комплект входит автономный Dart CLI bundle `cli_runtime/` (консольный исполняемый файл называется `medialog_pdf_creator_cli.exe` и находится в `cli_runtime\\bin`, возможные нативные библиотеки в `cli_runtime\\lib`). Переносить нужно весь каталог `cli_runtime`, а не один EXE. На целевом компьютере не требуются Dart или Flutter.
+Диагностические команды `inspect`, `inspect-dat` и `inspect-hed-state` остаются инструментами разработки и запускаются через `dart run`. Пользовательский фоновый `render` выполняется тем же `medialog_pdf_creator.exe`, который предоставляет GUI. Для HED создаётся черновой PDF из подтверждённого подмножества, это не точное воспроизведение исходной геометрии.
 
 
 
 Пример сохранения HED-макета через консольный CLI (черновой PDF, не точная копия исходной вёрстки):
 
 ```powershell
-.\cli_runtime\bin\medialog_pdf_creator.exe render --source-type TEMPLATE --source-id 7593 --output "D:\PDF\template-7593-draft.pdf"
+.\medialog_pdf_creator.exe render --source-type TEMPLATE --source-id 7593 --output "D:\PDF\template-7593-draft.pdf"
 ```
 
 Для статического RTF используется та же команда; на компьютере должен быть установлен Microsoft Word. CLI и приложение используют один и тот же TemplateRenderService, поэтому правила проверки контекста и ограничения форматов одинаковы.
 
-Сборка создаёт самостоятельный переносимый комплект `out\\medialog_pdf_creator_v<VERSION>` и ZIP-архив `out\\medialog_pdf_creator_v<VERSION>_win-x64.zip`. На сервер переносится ZIP целиком и распаковывается в постоянный каталог. На сервере не нужны Git, Flutter SDK, Dart SDK или исходный код проекта. Внутри комплекта находятся GUI-приложение, каталог `cli_runtime` с консольным `medialog_pdf_creator_cli.exe` и необходимыми нативными библиотеками, SQL bridge, Flutter runtime/assets и PowerShell-обёртка. Не переносите один EXE отдельно. На сервере нужен Windows x64 и установленный Microsoft Word для текущего RTF-конвертера. Для SQL-аутентификации сначала один раз откройте приложение на сервере под тем же Windows-пользователем, который будет выполнять команду, задайте каталоги и SQL-подключение, сохраните настройки и проверьте соединение. Настройки и DPAPI-защита пароля привязаны к профилю этого Windows-пользователя. Если команда будет запускаться из службы или планировщика, настройте тот же профиль/учётные данные запуска.
+Сборка создаёт переносимый комплект `out\\medialog_pdf_creator_v<VERSION>` и ZIP-архив `out\\medialog_pdf_creator_v<VERSION>_win-x64.zip`. Внутри находятся одно Flutter-приложение `medialog_pdf_creator.exe` (GUI и фоновый `render`), необходимые Flutter runtime/assets, SQL bridge и PowerShell-обёртка. Не переносите один EXE отдельно. На сервере нужен Windows x64 и установленный Microsoft Word для текущего RTF-конвертера. Для SQL-аутентификации сначала один раз откройте приложение на сервере под тем же Windows-пользователем, который будет выполнять команду, задайте каталоги и SQL-подключение, сохраните настройки и проверьте соединение. Настройки и DPAPI-защита пароля привязаны к профилю этого Windows-пользователя.
 
 Для вызова из Medialog используйте PowerShell-обёртку `render_pdf.ps1`, которая находится внутри перенесённого Release-комплекта рядом с EXE. Она ожидает завершения генератора, проверяет код возврата, наличие файла и сигнатуру PDF:
 
