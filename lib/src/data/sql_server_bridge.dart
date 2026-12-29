@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:mssql_native/mssql_native.dart' as legacy_sql;
 
+import 'sql_server_instance_resolver.dart';
+
 /// Executes SQL operations through the bundled Microsoft.Data.SqlClient bridge.
 class SqlServerBridge {
   const SqlServerBridge();
@@ -67,14 +69,14 @@ class SqlServerBridge {
       legacy_sql.MssqlConnection? connection;
       try {
         await runtime.initialize(allowLegacyTlsLogin: true);
-        final host = server.split(r'\').first;
+        final endpoint = await SqlServerInstanceResolver.resolve(server);
         connection = integratedSecurity
             ? await legacy_sql.MssqlConnection.connectIntegrated(
-                host: host, port: 1433, database: database,
+                host: endpoint.host, port: endpoint.port, database: database,
                 applicationName: 'PDF Creator template catalog (legacy TLS)',
               )
             : await legacy_sql.MssqlConnection.connect(
-                host: host, port: 1433, database: database,
+                host: endpoint.host, port: endpoint.port, database: database,
                 username: user, password: password,
                 applicationName: 'PDF Creator template catalog (legacy TLS)',
               );
@@ -164,17 +166,17 @@ class SqlServerBridge {
     legacy_sql.MssqlConnection? connection;
     try {
       await runtime.initialize(allowLegacyTlsLogin: true);
-      final host = server.split(r'\').first;
+      final endpoint = await SqlServerInstanceResolver.resolve(server);
       connection = integratedSecurity
           ? await legacy_sql.MssqlConnection.connectIntegrated(
-              host: host,
-              port: 1433,
+              host: endpoint.host,
+              port: endpoint.port,
               database: database,
               applicationName: 'PDF Creator (legacy TLS login)',
             )
           : await legacy_sql.MssqlConnection.connect(
-              host: host,
-              port: 1433,
+              host: endpoint.host,
+              port: endpoint.port,
               database: database,
               username: user,
               password: password,
