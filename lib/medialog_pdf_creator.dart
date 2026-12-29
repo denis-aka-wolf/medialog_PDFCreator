@@ -19,6 +19,9 @@ export 'src/formats/tdb_request_envelope.dart';
 export 'src/formats/tpf0_reader.dart';
 
 export 'src/formats/hed_reader.dart';
+export 'src/formats/hed_c001_header.dart';
+export 'src/formats/hed_c013_font_resource.dart';
+export 'src/formats/hed_c01c_boundary.dart';
 export 'src/formats/hed_record_transition_analyzer.dart';
 export 'src/formats/hed_c040_state_record.dart';
 export 'src/formats/hed_c041_expression_reference.dart';
