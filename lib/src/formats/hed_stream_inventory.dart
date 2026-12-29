@@ -16,10 +16,27 @@ import 'hed_reader.dart';
 class HedStreamInventory {
   const HedStreamInventory._({required this.streams});
 
+  static const maxNestedDepth = 32;
+  static const maxStreamCount = 256;
+
   factory HedStreamInventory.fromStream(HedStream root) {
     final result = <HedStreamInventoryEntry>[];
 
-    void visit(HedStream stream, {String? parentWrapper}) {
+    void visit(
+      HedStream stream, {
+      String? parentWrapper,
+      int depth = 0,
+    }) {
+      if (depth > maxNestedDepth) {
+        throw const FormatException(
+          'HED nested-stream depth exceeds the safe inventory limit.',
+        );
+      }
+      if (result.length >= maxStreamCount) {
+        throw const FormatException(
+          'HED nested-stream count exceeds the safe inventory limit.',
+        );
+      }
       final records = stream.records.toList(growable: false);
       final counts = <int, int>{};
       for (final record in records) {
@@ -103,6 +120,7 @@ class HedStreamInventory {
           nested.stream,
           parentWrapper:
               '0x${wrapper.id.toRadixString(16).toUpperCase()} @ 0x${wrapper.offset.toRadixString(16)}',
+          depth: depth + 1,
         );
       }
     }
