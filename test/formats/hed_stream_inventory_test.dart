@@ -100,6 +100,12 @@ void main() {
     expect(inventory.streams.first.c05cResourceBlocks, hasLength(2));
     expect(inventory.streams.first.c05cResourceBlocks.map((block) => block.c013EntryCount), [49, 49]);
     expect(inventory.streams.first.c05cResourceBlocks.map((block) => block.opaqueTail.length), [816, 504]);
+    expect(
+      inventory.streams.first.externalDataBlocks
+          .where((block) => block.recordId == 0xC05E)
+          .map((block) => block.length),
+      [1312, 968],
+    );
     expect(inventory.totalRecordCount, greaterThan(1142));
   });
 
