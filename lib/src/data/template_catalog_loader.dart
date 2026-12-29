@@ -90,6 +90,8 @@ class TemplateCatalogLoader {
       encrypt: preferences.getBool('db_encrypt') ?? false,
       trustServerCertificate:
           preferences.getBool('db_trust_server_certificate') ?? true,
+      allowLegacyTlsLogin:
+          preferences.getBool('db_allow_legacy_tls_login') ?? false,
     );
     return rows
         .map(TemplateCatalogItem.fromRow)
