@@ -5,9 +5,9 @@ import 'hed_reader.dart';
 import 'hed_c041_expression_reference.dart';
 
 /// Наблюдавшиеся варианты записи определения C03E.
-/// Подтверждены payload длиной 12, 13, 17 и 21 байт:
-/// WORD-индекс, соответственно пять, семь или девять WORD-полей и
-/// необязательный завершающий BYTE. Числовые поля сохраняются без назначения
+/// Подтверждены payload длиной 12, 13, 14, 17 и 21 байт:
+/// WORD-индекс, пять, шесть, семь или девять WORD-полей и, в нечётных
+/// вариантах, завершающий BYTE. Числовые поля сохраняются без назначения
 /// им семантики; исходный payload доступен целиком.
 class HedExpressionDefinition {
   HedExpressionDefinition._({
@@ -36,11 +36,11 @@ class HedExpressionDefinition {
       );
     }
     final payloadLength = record.payload.length;
-    if (![12, 13, 17, 21].contains(payloadLength)) {
+    if (![12, 13, 14, 17, 21].contains(payloadLength)) {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: record.offset,
-        message: 'Unsupported C03E definition payload length $payloadLength; supported observed variants are 12, 13, 17 and 21 bytes',
+        message: 'Unsupported C03E definition payload length $payloadLength; supported observed variants are 12, 13, 14, 17 and 21 bytes',
       );
     }
 
