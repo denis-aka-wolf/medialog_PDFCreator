@@ -73,14 +73,25 @@ class HedStreamInventory {
                 sourceName: stream.sourceName,
               ))
           .toList(growable: false);
-      final externalReferences = records
-          .where((record) => record.id == 0xC05B && record.externalData != null)
-          .expand((record) => const HedExternalTextReader().read(
-                record,
-                expressionCatalog,
-                sourceName: stream.sourceName,
-              ))
-          .toList(growable: false);
+      final externalReferences = <HedExternalTextReference>[];
+      final externalTextDiagnostics = <String>[];
+      for (final record in records.where(
+        (item) => item.id == 0xC05B && item.externalData != null,
+      )) {
+        try {
+          externalReferences.addAll(
+            const HedExternalTextReader().read(
+              record,
+              expressionCatalog,
+              sourceName: stream.sourceName,
+            ),
+          );
+        } on FormatException catch (error) {
+          externalTextDiagnostics.add(
+            'C05B @ 0x${record.offset.toRadixString(16)}: $error',
+          );
+        }
+      }
 
       result.add(HedStreamInventoryEntry(
         sourceName: stream.sourceName,
@@ -104,6 +115,7 @@ class HedStreamInventory {
           definitions.unreferencedDefinitions.map((item) => item.index).toSet().toList()..sort(),
         ),
         externalTextReferences: List.unmodifiable(externalReferences),
+        externalTextDiagnostics: List.unmodifiable(externalTextDiagnostics),
         graphicResources: List.unmodifiable(
           const HedGraphicResourceReader().read(stream),
         ),
@@ -157,6 +169,7 @@ class HedStreamInventoryEntry {
     required this.unresolvedC041Indices,
     required this.unreferencedC03eIndices,
     required this.externalTextReferences,
+    required this.externalTextDiagnostics,
     required this.graphicResources,
   });
 
@@ -175,5 +188,6 @@ class HedStreamInventoryEntry {
   final List<int> unresolvedC041Indices;
   final List<int> unreferencedC03eIndices;
   final List<HedExternalTextReference> externalTextReferences;
+  final List<String> externalTextDiagnostics;
   final List<HedGraphicResource> graphicResources;
 }
