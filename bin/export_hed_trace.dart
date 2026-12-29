@@ -94,6 +94,7 @@ Future<void> main(List<String> arguments) async {
               'leadingDword': value.leadingDword,
               'rawPayloadHex': _hexBytes(value.rawPayload),
             };
+            break;
           case HedC013FontResource.recordId:
             final value = HedC013FontResource.fromRecord(record, sourceName: stream.sourceName);
             item['decoded'] = {
@@ -103,6 +104,7 @@ Future<void> main(List<String> arguments) async {
               'resourceBlockHex': _hexBytes(value.resourceBlock),
               'printableAsciiRuns': value.printableAsciiRuns,
             };
+            break;
           case HedC019Record.recordId:
             final value = HedC019Record.fromRecord(record, sourceName: stream.sourceName);
             item['decoded'] = {
@@ -110,9 +112,11 @@ Future<void> main(List<String> arguments) async {
               'words': value.words,
               'matchesObservedLayout': value.matchesObservedLayout,
             };
+            break;
           case HedC040StateRecord.recordId:
             final value = HedC040StateRecord.fromRecord(record, sourceName: stream.sourceName);
             item['decoded'] = {'words': value.words};
+            break;
           case HedC041ExpressionReference.recordId:
             final value = HedC041ExpressionReference.fromRecord(record, sourceName: stream.sourceName);
             item['decoded'] = {
@@ -126,6 +130,7 @@ Future<void> main(List<String> arguments) async {
                   .map((entry) => entry.expression)
                   .toList(),
             };
+            break;
           case HedC042TextRecord.recordId:
             final value = HedC042TextRecord.fromRecord(record, sourceName: stream.sourceName);
             final fragment = flowByOffset[record.offset];
@@ -148,6 +153,7 @@ Future<void> main(List<String> arguments) async {
                 'association': 'nearest-preceding context only; not proven ownership',
               },
             };
+            break;
           case HedC05CResourceBlock.recordId:
             if (record.externalData != null) {
               try {
@@ -166,6 +172,7 @@ Future<void> main(List<String> arguments) async {
                 item['decodeDiagnostic'] = error.toString();
               }
             }
+            break;
         }
         records.add(item);
       }
