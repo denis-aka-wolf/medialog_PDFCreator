@@ -51,6 +51,7 @@ class SqlServerBridge {
       'encrypt': encrypt,
       'trustServerCertificate': trustServerCertificate,
       'parentId': parentId,
+      'useManagedNetworkingOnWindows': useManagedNetworkingOnWindows,
     });
     return (result['templates'] as List? ?? const [])
         .whereType<Map<Object?, Object?>>()
@@ -67,6 +68,7 @@ class SqlServerBridge {
     required int templateId,
     bool encrypt = false,
     bool trustServerCertificate = true,
+    bool useManagedNetworkingOnWindows = false,
   }) => _invoke({
     'operation': 'loadTemplate',
     'server': server,
@@ -77,6 +79,7 @@ class SqlServerBridge {
     'encrypt': encrypt,
     'trustServerCertificate': trustServerCertificate,
     'templateId': templateId,
+    'useManagedNetworkingOnWindows': useManagedNetworkingOnWindows,
   });
 
   Future<Map<String, dynamic>> _invoke(Map<String, Object?> request) async {
