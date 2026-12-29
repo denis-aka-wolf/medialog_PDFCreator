@@ -5,10 +5,10 @@
 Из корня проекта:
 
 ```powershell
-dart run bin/inspect_hed_state.dart --input "D:\\Templates\\TEM7593.HED"
+dart run bin/medialog_pdf_creator.dart inspect-hed-state --input "D:\\Templates\\TEM7593.HED"
 ```
 
-Изолированная команда не импортирует Flutter UI или PDF-конвертер. Она читает HED через `HedReader` и выводит JSON в stdout. Для неё не требуется компиляция Flutter-приложения. Ошибки разбора выводятся в stderr; код завершения 64 означает ошибку аргументов, 65 — ошибку чтения/структуры файла.
+Подкоманда общего CLI реализована на чистом Dart и не импортирует Flutter UI, PDF-конвертер или SQL runtime. Она читает HED через `HedReader` и выводит JSON в stdout. В Release-комплекте поставляется готовый `medialog_pdf_creator_cli.exe`, поэтому на целевом компьютере не нужны Dart и Flutter SDK. Ошибки разбора выводятся в stderr; код завершения 64 означает ошибку аргументов, 65 — ошибку чтения/структуры файла.
 
 ## Верхний уровень JSON
 
