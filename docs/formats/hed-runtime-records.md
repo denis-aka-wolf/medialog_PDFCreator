@@ -108,21 +108,25 @@ bounded reader и ограничения по связи runtime-таблиц д
 [исследовании MyMED: C05E, C013 и полный текстовый поток](https://github.com/denis-aka-wolf/MyMed/blob/main/docs/reverse-engineering/152-hed-c05e-c013-and-complete-text-flow.md).
 
 
-## C03E expression definitions: 13-byte and 17-byte variants
+## C03E expression definitions: 13-byte, 17-byte and 21-byte variants
 
-The TEM7624 sample contains ten C03E definitions. Eight have a 13-byte
-payload and two have a 17-byte payload. Both variants begin with a WORD index
-and end with a one-byte trailing value. The bytes between them form,
-respectively, five or seven WORD values:
+The repository sample TEM7624 contains ten C03E definitions: eight with a
+13-byte payload and two with a 17-byte payload. A separate template load
+reported a 21-byte C03E payload at offset 0x6C8. The runtime-loaded template
+and the repository sample therefore must not be assumed byte-identical:
+the repository sample has a 17-byte record at that offset.
+
+All three observed lengths share the same structural pattern: a WORD index,
+an ordered sequence of WORD values, and one trailing BYTE.
 
 | Payload size | WORD index | WORD values | Trailing byte |
 |---:|---:|---:|---:|
 | 13 | 2 bytes | 5 (10 bytes) | 1 byte |
 | 17 | 2 bytes | 7 (14 bytes) | 1 byte |
+| 21 | 2 bytes | 9 (18 bytes) | 1 byte |
 
-The two 17-byte definitions are indices 0x0010 and 0x000F, which the
-associated C03F entries identify as the editor's built-in date and age fields.
-The seven WORD values are retained in order and are not assigned semantic
-names. The parser accepts exactly these two observed lengths, preserves the
-complete payload, and continues to reject other lengths rather than guessing
-at their layout. The 13-byte T7593 variant remains unchanged.
+The two 17-byte definitions in the repository sample are indices 0x0010 and
+0x000F, associated by C03F with the built-in date and age fields. No semantic
+meaning is assigned to the WORD values in any variant. The parser accepts
+these three observed lengths, retains every WORD in order and preserves the
+complete raw payload. Other lengths remain rejected pending evidence.
