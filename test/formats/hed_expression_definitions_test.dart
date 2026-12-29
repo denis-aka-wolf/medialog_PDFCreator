@@ -95,6 +95,23 @@ void main() {
     expect(definition.rawPayload, hasLength(12));
   });
 
+  test('разбирает 14-байтовое определение C03E как индекс и шесть WORD', () {
+    final payload = Uint8List.fromList([
+      0x34, 0x12,
+      1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0,
+    ]);
+    final definition = HedExpressionDefinition.fromRecord(
+      HedRecord(id: 0xC03E, offset: 0x739, payload: payload),
+      sourceName: 'C03E-14-byte-fixture',
+    );
+
+    expect(definition.index, 0x1234);
+    expect(definition.numericFields, [1, 2, 3, 4, 5, 6]);
+    expect(definition.trailingByte, isNull);
+    expect(definition.rawPayload, payload);
+    expect(definition.rawPayload, hasLength(14));
+  });
+
   test('разбирает 21-байтовое определение C03E и сохраняет все девять WORD', () {
     final payload = Uint8List.fromList([
       0x34, 0x12,
