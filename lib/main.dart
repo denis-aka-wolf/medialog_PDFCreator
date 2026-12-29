@@ -614,7 +614,8 @@ class _HomePageState extends State<HomePage> {
         password: _passwordController.text,
         encrypt: _encryptConnection,
         trustServerCertificate: _trustServerCertificate,
-        );
+        useManagedNetworkingOnWindows: _allowLegacyTlsLogin,
+      );
       await _saveConnectionSettings(propagateError: true);
       if (mounted) setState(() => _connectionStatus = 'Подключение успешно. Сервер: ${_serverController.text.trim()}, база: ${_databaseController.text.trim()}.');
     } catch (error) {
@@ -1028,7 +1029,7 @@ class _HomePageState extends State<HomePage> {
         value: _allowLegacyTlsLogin,
         onChanged: (value) => setState(() => _allowLegacyTlsLogin = value ?? false),
         title: const Text('Совместимость со старым SQL Server'),
-        subtitle: const Text('Сохраняет настройку совместимости для старых SQL Server. Не включает второй драйвер и не переключает SQL Bridge.'),
+        subtitle: const Text('Включает Managed SNI внутри того же Microsoft.Data.SqlClient и SQL Bridge. Может помочь при сбоях сетевого TLS на Windows; не включает TLS 1.0, если он запрещён политикой Windows.'),
         controlAffinity: ListTileControlAffinity.leading,
       ),
       CheckboxListTile(
