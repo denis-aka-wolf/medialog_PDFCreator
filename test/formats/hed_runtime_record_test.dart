@@ -17,13 +17,13 @@ void main() {
   });
 
   test('requires the observed zero-payload C01C control record', () {
-    final valid = HedC01cBoundary.fromRecord(
+    final valid = HedC01cControlRecord.fromRecord(
       HedRecord(id: 0xC01C, offset: 12, payload: Uint8List(0)),
     );
     expect(valid.rawPayload, isEmpty);
 
     expect(
-      () => HedC01cBoundary.fromRecord(
+      () => HedC01cControlRecord.fromRecord(
         HedRecord(
           id: 0xC01C,
           offset: 12,
