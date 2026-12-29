@@ -5,10 +5,10 @@
 Из корня проекта:
 
 ```powershell
-dart run bin/medialog_pdf_creator.dart inspect-hed-state --input "D:\\Templates\\TEM7593.HED"
+dart run bin/inspect_hed_state.dart --input "D:\\Templates\\TEM7593.HED"
 ```
 
-Команда читает HED через `HedReader` и выводит JSON в stdout. Ошибки разбора выводятся в stderr; код завершения 64 означает ошибку аргументов, 65 — ошибку чтения/структуры файла.
+Изолированная команда не импортирует Flutter UI или PDF-конвертер. Она читает HED через `HedReader` и выводит JSON в stdout. Для неё не требуется компиляция Flutter-приложения. Ошибки разбора выводятся в stderr; код завершения 64 означает ошибку аргументов, 65 — ошибку чтения/структуры файла.
 
 ## Верхний уровень JSON
 
