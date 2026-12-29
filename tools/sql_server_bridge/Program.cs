@@ -15,11 +15,13 @@ internal static class Program
         Console.InputEncoding = new System.Text.UTF8Encoding(false);
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
 
+        var operation = "unknown";
         try
         {
             var input = await Console.In.ReadToEndAsync();
             var request = JsonSerializer.Deserialize<Request>(input, JsonOptions)
                 ?? throw new InvalidOperationException("Request payload is empty.");
+            operation = request.Operation;
             var builder = new SqlConnectionStringBuilder
             {
                 DataSource = Required(request.Server, "server"),
@@ -132,9 +134,18 @@ WHERE [VIRTUAL_DISKS_ID] = @diskId;";
             Console.Out.Write(JsonSerializer.Serialize(new { ok = true, template, disk }, JsonOptions));
             return 0;
         }
+        catch (SqlException error)
+        {
+            Console.Error.Write(
+                $"SQL operation '{operation}' failed. " +
+                $"Number={error.Number}, State={error.State}, Class={error.Class}, " +
+                $"ClientConnectionId={error.ClientConnectionId}. " +
+                error);
+            return 1;
+        }
         catch (Exception error)
         {
-            Console.Error.Write(error.ToString());
+            Console.Error.Write($"SQL operation '{operation}' failed. {error}");
             return 1;
         }
     }
