@@ -104,11 +104,11 @@ class PdfDocumentRenderer implements DocumentRenderer {
         }
         if (element is RenderText &&
             (!_isPositiveFinite(element.fontSize) ||
-                !_isPositiveFinite(element.lineSpacing) ||
+                !_isFinite(element.lineSpacing) ||
                 !_isFinite(element.letterSpacing))) {
           diagnostics.add(Diagnostic(
             code: 'PDF_INVALID_TEXT_STYLE',
-            message: 'Text font size and line spacing must be positive finite values; letter spacing must be finite.',
+            message: 'Text font size must be positive and all spacing values must be finite.',
             severity: DiagnosticSeverity.error,
             details: {'page': pageIndex + 1, 'element': elementIndex + 1},
           ));
