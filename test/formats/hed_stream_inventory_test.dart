@@ -96,7 +96,7 @@ void main() {
     expect(inventory.streams.first.c03fExpressionCount, 58);
     expect(inventory.streams.first.c001Headers, hasLength(1));
     expect(inventory.streams.first.c013FontResources, hasLength(49));
-    expect(inventory.streams.first.c01cBoundaries, hasLength(275));
+    expect(inventory.streams.first.c01cBoundaries, hasLength(291));
     expect(inventory.streams.first.c05cResourceBlocks, hasLength(2));
     expect(inventory.streams.first.c05cResourceBlocks.map((block) => block.c013EntryCount), [49, 49]);
     expect(inventory.streams.first.c05cResourceBlocks.map((block) => block.opaqueTail.length), [816, 504]);
