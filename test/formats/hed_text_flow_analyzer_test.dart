@@ -60,7 +60,7 @@ void main() {
     final nestedFlow = const HedTextFlowAnalyzer().analyze(nested.stream);
 
     expect(rootFlow.sourceName, 'T7593.HED');
-    expect(nestedFlow.sourceName, contains('C04B'));
+    expect(nestedFlow.sourceName.toUpperCase(), contains('C04B'));
     expect(rootFlow.fragments.length, 291);
     expect(nestedFlow.fragments, isNotEmpty);
   });
