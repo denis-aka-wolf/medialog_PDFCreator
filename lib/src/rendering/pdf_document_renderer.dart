@@ -114,6 +114,26 @@ class PdfDocumentRenderer implements DocumentRenderer {
           ));
           continue;
         }
+        if (element is RenderText) {
+          if (fontSet == null && _requiresUnicodeFont(element.text)) {
+            diagnostics.add(Diagnostic(
+              code: 'PDF_UNICODE_FONT_REQUIRED',
+              message: 'Text contains non-Latin-1 characters; supply a TrueType font set instead of the built-in PDF fonts.',
+              severity: DiagnosticSeverity.error,
+              details: {'page': pageIndex + 1, 'element': elementIndex + 1},
+            ));
+            continue;
+          }
+          if (fontSet != null && !_hasRequestedFontVariant(element, fontSet)) {
+            diagnostics.add(Diagnostic(
+              code: 'PDF_FONT_VARIANT_MISSING',
+              message: 'The supplied TrueType font set does not contain the requested text style variant.',
+              severity: DiagnosticSeverity.error,
+              details: {'page': pageIndex + 1, 'element': elementIndex + 1},
+            ));
+            continue;
+          }
+        }
 
         try {
           final widget = _buildElement(element, fontSet);
@@ -310,6 +330,16 @@ class PdfDocumentRenderer implements DocumentRenderer {
 
     return null;
   }
+
+  bool _hasRequestedFontVariant(RenderText text, _LoadedFonts fontSet) {
+    if (text.bold && text.italic) return fontSet.boldItalic != null;
+    if (text.bold) return fontSet.bold != null;
+    if (text.italic) return fontSet.italic != null;
+    return true;
+  }
+
+  bool _requiresUnicodeFont(String text) =>
+      text.runes.any((codePoint) => codePoint > 0xFF);
 
   pw.Font _selectFont(RenderText text, _LoadedFonts? fontSet) {
     if (fontSet != null) {
