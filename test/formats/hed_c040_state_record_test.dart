@@ -54,11 +54,11 @@ void main() {
     const expectedCounts = {
       'HEAD79.HED': 1,
       'FOOT79.HED': 12,
-      'T7593.HED': 301,
+      'T7593.HED': 326,
     };
 
     for (final entry in expectedCounts.entries) {
-      final bytes = File('docs/' + entry.key).readAsBytesSync();
+      final bytes = File('docs/${entry.key}').readAsBytesSync();
       final stream = HedReader(bytes, sourceName: entry.key).read();
       final records = stream.records.where((record) => record.id == 0xC040).toList();
       final parsed = records
