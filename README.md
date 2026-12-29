@@ -107,7 +107,8 @@ if ($LASTEXITCODE -ne 0) { throw "PDF generation failed: $LASTEXITCODE" }
 - [Шаблон manifest](fixtures/manifest.template.yaml)
 - [Форматы и состояние реализации](docs/formats/status.md)
 - [Спецификация статических запросов](docs/formats/static-request.md)
-- [Семейства файлов шаблонов HED/RTF/RVF](docs/formats/template-file-families.md)\n- [Последовательности записей HED](docs/formats/hed-record-sequences.md)
+- [Семейства файлов шаблонов HED/RTF/RVF](docs/formats/template-file-families.md)
+- [Последовательности записей HED](docs/formats/hed-record-sequences.md)
 - [Формат ClientDataSet DAT](docs/formats/client-dataset-dat.md)
 - [Архитектурные решения](docs/adr/)
 
