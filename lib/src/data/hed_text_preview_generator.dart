@@ -226,6 +226,11 @@ class HedTextPreviewGenerator {
             'unreferenced C03E: ${item.unreferencedC03eIndices.isEmpty ? 'нет' : item.unreferencedC03eIndices.join(', ')}',
             style: const pw.TextStyle(fontSize: 7),
           ),
+          for (final diagnostic in item.externalTextDiagnostics)
+            pw.Text(
+              'C05B diagnostic: $diagnostic',
+              style: const pw.TextStyle(fontSize: 7),
+            ),
           for (final resource in item.graphicResources)
             pw.Text(
               'Graphic 0x${resource.recordId.toRadixString(16).toUpperCase()} @0x${resource.firstOffset.toRadixString(16)}: '
