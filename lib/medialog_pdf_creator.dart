@@ -26,6 +26,7 @@ export 'src/formats/hed_record_transition_analyzer.dart';
 export 'src/formats/hed_c040_state_record.dart';
 export 'src/formats/hed_c041_expression_reference.dart';
 export 'src/formats/hed_c042_text_record.dart';
+export 'src/formats/hed_text_flow_analyzer.dart';
 
 export 'src/formats/hed_nested_stream.dart';
 export 'src/formats/hed_graphic_resources.dart';
