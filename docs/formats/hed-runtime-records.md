@@ -118,9 +118,7 @@ consistent with the same WORD-based structure observed in the 13-, 17- and
 |---:|---:|---:|---|
 | 12 | 2 bytes | 5 | absent |
 | 13 | 2 bytes | 5 | present |
-| 16 | 2 bytes | 7 | absent |
 | 17 | 2 bytes | 7 | present |
-| 20 | 2 bytes | 9 | absent |
 | 21 | 2 bytes | 9 | present |
 
 The WORD values remain opaque and are retained in order. The trailing BYTE is
