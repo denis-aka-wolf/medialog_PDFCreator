@@ -20,9 +20,14 @@ class HedTextFlowAnalyzer {
     HedC019Record? precedingC019;
     HedC01cControlRecord? precedingC01C;
     var recordsSincePreviousText = <int>[];
+    var zeroRegionLengthsSincePreviousText = <int>[];
     final fragments = <HedTextFlowFragment>[];
 
     for (final entry in stream.entries) {
+      if (entry is HedZeroRegion) {
+        zeroRegionLengthsSincePreviousText.add(entry.length);
+        continue;
+      }
       if (entry is! HedRecord) continue;
       final record = entry;
 
@@ -60,8 +65,10 @@ class HedTextFlowAnalyzer {
           nearestPrecedingC019: precedingC019,
           nearestPrecedingC01C: precedingC01C,
           interveningRecordIds: List.unmodifiable(recordsSincePreviousText),
+          interveningZeroRegionLengths: List.unmodifiable(zeroRegionLengthsSincePreviousText),
         ));
         recordsSincePreviousText = <int>[];
+        zeroRegionLengthsSincePreviousText = <int>[];
       } else {
         recordsSincePreviousText.add(record.id);
       }
@@ -93,6 +100,7 @@ class HedTextFlowFragment {
     required this.nearestPrecedingC019,
     required this.nearestPrecedingC01C,
     required this.interveningRecordIds,
+    required this.interveningZeroRegionLengths,
   });
 
   final int sourceOffset;
@@ -105,4 +113,5 @@ class HedTextFlowFragment {
   /// Record identifiers since the previous C042 in original stream order.
   /// This is deliberately not collapsed into semantic paragraph boundaries.
   final List<int> interveningRecordIds;
+  final List<int> interveningZeroRegionLengths;
 }
