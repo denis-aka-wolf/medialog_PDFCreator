@@ -118,7 +118,7 @@ class PdfDocumentRenderer implements DocumentRenderer {
           if (fontSet == null && _requiresUnicodeFont(element.text)) {
             diagnostics.add(Diagnostic(
               code: 'PDF_UNICODE_FONT_REQUIRED',
-              message: 'Text contains non-Latin-1 characters; supply a TrueType font set instead of the built-in PDF fonts.',
+              message: 'Text contains glyphs outside the built-in WinAnsi font encoding; supply a TrueType font set.',
               severity: DiagnosticSeverity.error,
               details: {'page': pageIndex + 1, 'element': elementIndex + 1},
             ));
@@ -338,8 +338,17 @@ class PdfDocumentRenderer implements DocumentRenderer {
     return true;
   }
 
-  bool _requiresUnicodeFont(String text) =>
-      text.runes.any((codePoint) => codePoint > 0xFF);
+  static const _winAnsiSupplementary = <int>{
+    0x0192, 0x02C6, 0x02DC, 0x0152, 0x0153, 0x0160, 0x0161,
+    0x0178, 0x017D, 0x017E, 0x20AC, 0x2013, 0x2014, 0x201A,
+    0x201C, 0x201D, 0x201E, 0x2020, 0x2021, 0x2022, 0x2026,
+    0x2030, 0x2039, 0x203A, 0x2122,
+  };
+
+  bool _requiresUnicodeFont(String text) => text.runes.any(
+        (codePoint) =>
+            codePoint > 0xFF && !_winAnsiSupplementary.contains(codePoint),
+      );
 
   pw.Font _selectFont(RenderText text, _LoadedFonts? fontSet) {
     if (fontSet != null) {
