@@ -114,6 +114,27 @@ void main() {
     expect(inventory.totalRecordCount, greaterThan(1142));
   });
 
+
+  test('builds the complete structural inventory for TEM7624', () async {
+    final bytes = await File('docs/TEM7624.HED').readAsBytes();
+    final stream = HedReader(bytes, sourceName: 'TEM7624.HED').read();
+    final inventory = HedStreamInventory.fromStream(stream);
+
+    expect(inventory.streams, hasLength(3));
+    final root = inventory.streams.first;
+    expect(root.c03eDefinitionCount, 10);
+    expect(root.c03fExpressionCount, 10);
+    expect(root.c041References, hasLength(10));
+    expect(root.unresolvedC041Indices, isEmpty);
+    expect(root.c042Records, hasLength(72));
+    expect(root.textFlow.fragments, hasLength(72));
+    expect(root.c040Records, hasLength(82));
+    expect(root.c019Records, hasLength(9));
+    expect(root.c013FontResources, hasLength(27));
+    expect(root.c01cControlRecords, hasLength(72));
+    expect(inventory.totalRecordCount, greaterThan(250));
+  });
+
   test('inventories the real FOOT79 state and paragraph records', () async {
     final bytes = await File('docs/FOOT79.HED').readAsBytes();
     final stream = HedReader(bytes, sourceName: 'FOOT79.HED').read();
