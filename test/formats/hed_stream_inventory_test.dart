@@ -61,6 +61,18 @@ void main() {
     expect(inventory.streams.single.c019Records.single.matchesObservedLayout, isTrue);
   });
 
+  test('recursively inventories both nested streams in T7593', () async {
+    final bytes = await File('docs/T7593.HED').readAsBytes();
+    final stream = HedReader(bytes, sourceName: 'T7593.HED').read();
+    final inventory = HedStreamInventory.fromStream(stream);
+
+    expect(inventory.streams, hasLength(3));
+    expect(inventory.streams.first.recordCount, 1142);
+    expect(inventory.streams.skip(1).every((item) => item.parentWrapper != null), isTrue);
+    expect(inventory.totalRecordCount, greaterThan(1142));
+    expect(inventory.totalGraphicResourceCount, greaterThanOrEqualTo(0));
+  });
+
   test('inventories the real FOOT79 state and paragraph records', () async {
     final bytes = await File('docs/FOOT79.HED').readAsBytes();
     final stream = HedReader(bytes, sourceName: 'FOOT79.HED').read();
