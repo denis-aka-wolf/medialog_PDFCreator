@@ -1,7 +1,7 @@
 import 'hed_c019_record.dart';
+import 'hed_c01c_control_record.dart';
 import 'hed_c040_state_record.dart';
 import 'hed_c041_expression_reference.dart';
-import 'hed_c01c_control_record.dart';
 import 'hed_c042_text_record.dart';
 import 'hed_reader.dart';
 
@@ -65,7 +65,8 @@ class HedTextFlowAnalyzer {
           nearestPrecedingC019: precedingC019,
           nearestPrecedingC01C: precedingC01C,
           interveningRecordIds: List.unmodifiable(recordsSincePreviousText),
-          interveningZeroRegionLengths: List.unmodifiable(zeroRegionLengthsSincePreviousText),
+          interveningZeroRegionLengths:
+              List.unmodifiable(zeroRegionLengthsSincePreviousText),
         ));
         recordsSincePreviousText = <int>[];
         zeroRegionLengthsSincePreviousText = <int>[];
