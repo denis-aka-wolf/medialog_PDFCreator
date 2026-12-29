@@ -1,7 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
-
 import 'package:medialog_pdf_creator/src/formats/hed_c001_header.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_c013_font_resource.dart';
 import 'package:medialog_pdf_creator/src/formats/hed_c019_record.dart';
@@ -100,8 +98,8 @@ Future<void> main(List<String> arguments) async {
             final value = HedC013FontResource.fromRecord(record, sourceName: stream.sourceName);
             item['decoded'] = {
               'index': value.index,
-              'numericParameters': value.numericParameters,
-              'markerByte': value.markerByte,
+              'parameters': value.parameters,
+              'markerByte': value.marker,
               'resourceBlockHex': _hexBytes(value.resourceBlock),
               'printableAsciiRuns': value.printableAsciiRuns,
             };
@@ -160,7 +158,7 @@ Future<void> main(List<String> arguments) async {
                     'index': entry.index,
                     'numericParameters': entry.numericParameters,
                     'markerByte': entry.markerByte,
-                    'resourceBlockHex': _hexBytes(entry.resourceBlock),
+                    'resourceDataHex': _hexBytes(entry.resourceData),
                   }).toList(),
                   'opaqueTailLength': value.opaqueTail.length,
                 };
