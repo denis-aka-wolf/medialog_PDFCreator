@@ -68,8 +68,7 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
         'Для SQL-аутентификации необходимо указать пароль.',
       );
     }
-    try {
-      final result = await const SqlServerBridge().testConnection(
+    final result = await const SqlServerBridge().testConnection(
         server: server.trim(),
         database: database.trim(),
         integratedSecurity: integratedSecurity,
@@ -77,13 +76,12 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
         password: password,
         encrypt: encrypt,
         trustServerCertificate: trustServerCertificate,
+    );
+    final actualDatabase = result['database']?.toString() ?? '';
+    if (actualDatabase.toLowerCase() != database.trim().toLowerCase()) {
+      throw DatabaseConnectionException(
+        'SQL Server подключил базу "$actualDatabase" вместо "${database.trim()}".',
       );
-      final actualDatabase = result['database']?.toString() ?? '';
-      if (actualDatabase.toLowerCase() != database.trim().toLowerCase()) {
-        throw DatabaseConnectionException(
-          'SQL Server подключил базу "$actualDatabase" вместо "${database.trim()}".',
-        );
-      }
     }
   }
 
