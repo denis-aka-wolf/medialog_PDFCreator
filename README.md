@@ -79,6 +79,9 @@ dart run bin/medialog_pdf_creator.dart inspect-hed-state --input path/to/templat
 
 # В готовом Release-комплекте, без Dart SDK:
 dart run bin/inspect_hed_state.dart --input "docs\T7593.HED" > "docs\T7593-state.json"
+dart run bin/export_hed_trace.dart --input "docs\T7593.HED" --output "docs\T7593-trace.json"
+# Полный экспорт с исходными байтами (может быть очень большим):
+dart run bin/export_hed_trace.dart --input "docs\T7593.HED" --output "docs\T7593-full-trace.json" --include-payload
 ```
 
 Диагностические команды `inspect`, `inspect-dat` и `inspect-hed-state` остаются инструментами разработки и запускаются через `dart run`. Пользовательский фоновый `render` выполняется тем же `medialog_pdf_creator.exe`, который предоставляет GUI. Для HED создаётся черновой PDF из подтверждённого подмножества, это не точное воспроизведение исходной геометрии.
