@@ -53,15 +53,12 @@ void main() {
   test('keeps malformed C05C catalog as a diagnostic instead of losing stream inventory', () {
     final external = Uint8List(28);
     ByteData.sublistView(external).setUint16(26, 1, Endian.little);
-    final payload = Uint8List(4 + external.length);
-    ByteData.sublistView(payload).setUint32(0, external.length, Endian.little);
-    payload.setRange(4, payload.length, external);
-
-    final recordBytes = Uint8List(4 + payload.length);
+    final recordBytes = Uint8List(8 + external.length);
     final recordData = ByteData.sublistView(recordBytes);
     recordData.setUint16(0, 0xC05C, Endian.little);
-    recordData.setUint16(2, payload.length, Endian.little);
-    recordBytes.setRange(4, recordBytes.length, payload);
+    recordData.setUint16(2, 4, Endian.little);
+    recordData.setUint32(4, external.length, Endian.little);
+    recordBytes.setRange(8, recordBytes.length, external);
 
     final stream = HedReader(recordBytes).read();
     final inventory = HedStreamInventory.fromStream(stream);
