@@ -37,7 +37,7 @@ C05C decoder validates the 28-byte header, uses its last WORD as the number of
 
 C01C has an empty payload in the inspected samples. It is not a no-op: the
 H5KRNL32 handler updates internal element/document state. PDF Creator now
-represents it as a typed state-boundary record and does not silently discard
+represents it as a typed control record and does not silently discard
 it. This name describes its role as a control point in the observed stream,
 not a claim that it always starts or ends a visual paragraph.
 
