@@ -3,10 +3,10 @@
 /build/
 /pubspec.lock
 *.log
-*.pdf
-*.png
-*.jpg
-*.jpeg
+#*.pdf
+#*.png
+#*.jpg
+#*.jpeg
 *.bmp
 .env
 *.pfx
