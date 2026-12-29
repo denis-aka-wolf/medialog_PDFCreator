@@ -63,7 +63,7 @@ void main() {
       final output = '${directory.path}/image.pdf';
       // A valid 1x1 PNG. The test exercises the real PDF image embedding path.
       final png = base64Decode(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pWQAAAAASUVORK5CYII=',
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
       );
 
       final result = await PdfDocumentRenderer(outputPath: output).render(
