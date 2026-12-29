@@ -154,6 +154,27 @@ Future<void> main(List<String> arguments) async {
               },
             };
             break;
+          case 0xC05B:
+            if (record.externalData != null) {
+              try {
+                final references = const HedExternalTextReader().read(
+                  record,
+                  expressionCatalog,
+                  sourceName: stream.sourceName,
+                );
+                item['decoded'] = {
+                  'referenceCount': references.length,
+                  'references': references.map((reference) => {
+                    'expression': reference.expression,
+                    'externalBlockOffset': reference.offset,
+                    'catalogIndices': reference.catalogIndices,
+                  }).toList(),
+                };
+              } on Object catch (error) {
+                item['decodeDiagnostic'] = error.toString();
+              }
+            }
+            break;
           case HedC05CResourceBlock.recordId:
             if (record.externalData != null) {
               try {
