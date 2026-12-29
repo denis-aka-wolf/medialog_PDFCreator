@@ -122,7 +122,7 @@ if ($LASTEXITCODE -ne 0) { throw "PDF generation failed: $LASTEXITCODE" }
 - [Форматы и состояние реализации](docs/formats/status.md)
 - [Спецификация статических запросов](docs/formats/static-request.md)
 - [Семейства файлов шаблонов HED/RTF/RVF](docs/formats/template-file-families.md)
-- [Последовательности записей HED](docs/formats/hed-record-sequences.md)
+- [Последовательности записей HED](docs/formats/hed-record-sequences.md)\n- [Рекурсивный экспорт трассы HED](docs/formats/hed-trace-export.md)
 - [Формат ClientDataSet DAT](docs/formats/client-dataset-dat.md)
 - [Архитектурные решения](docs/adr/)
 
