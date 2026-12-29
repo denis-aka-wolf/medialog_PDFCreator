@@ -135,6 +135,28 @@ void main() {
     );
   });
 
+
+  test('consumes the declared external byte block after C05E', () {
+    final result = HedReader([
+      0x5E, 0xC0, 0x04, 0x00, // C05E
+      0x02, 0x00, 0x00, 0x00, // two external bytes
+      0xA1, 0xB2,
+      0x02, 0xC0, 0x00, 0x00,
+    ]).read();
+
+    expect(result.records.first.id, 0xC05E);
+    expect(result.records.first.externalData, [0xA1, 0xB2]);
+    expect(result.records.first.externalDataOffset, 8);
+    expect(result.records.last.offset, 10);
+  });
+
+  test('rejects C05E without a four-byte external length field', () {
+    expect(
+      () => HedReader([0x5E, 0xC0, 0x02, 0x00, 0x01, 0x00]).read(),
+      throwsA(isA<BinaryFormatException>()),
+    );
+  });
+
   test('rejects an external block that extends beyond the input', () {
     expect(
       () => HedReader([
@@ -157,10 +179,13 @@ void main() {
 
     final c05b = result.records.where((record) => record.id == 0xC05B).toList();
     final c05c = result.records.where((record) => record.id == 0xC05C).toList();
+    final c05e = result.records.where((record) => record.id == 0xC05E).toList();
     expect(c05b, hasLength(2));
     expect(c05b.map((record) => record.externalData!.length), [489, 444]);
     expect(c05c, hasLength(2));
     expect(c05c.map((record) => record.externalData!.length), [3441, 3129]);
+    expect(c05e, hasLength(2));
+    expect(c05e.map((record) => record.externalData!.length), [1312, 968]);
     expect(result.records.any((record) => record.externalDataOffset != null), isTrue);
   });
 
