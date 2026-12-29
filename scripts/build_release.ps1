@@ -117,39 +117,6 @@ else {
     Invoke-Checked 'flutter' @('clean') 'Clean previous build artifacts'
     Invoke-Checked 'flutter' @('pub', 'get') 'Resolve dependencies'
 
-    # Dart 3.10+ build hooks are not supported by "dart compile exe".
-    # "dart build cli" emits a bundle with bin/ and lib/; keep the whole bundle
-    # together in the release package because the executable may need native assets.
-    $flutterBin = Split-Path (Get-Command flutter).Source -Parent
-    $candidateDart = Join-Path $flutterBin 'dart.bat'
-    if (-not (Test-Path $candidateDart -PathType Leaf)) {
-        $candidateDart = Join-Path $flutterBin 'cache\dart-sdk\bin\dart.exe'
-    }
-    if (Test-Path $candidateDart -PathType Leaf) {
-        $dartExecutable = $candidateDart
-    }
-    else {
-        $dartCommand = Get-Command dart -ErrorAction SilentlyContinue
-        if ($null -eq $dartCommand) {
-            throw 'Dart SDK executable was not found beside Flutter or in PATH.'
-        }
-        $dartExecutable = $dartCommand.Source
-    }
-    $cliBuildDirectory = Join-Path $build 'cli'
-    if (Test-Path $cliBuildDirectory) {
-        Remove-Item -LiteralPath $cliBuildDirectory -Recurse -Force
-    }
-    New-Item -ItemType Directory -Force -Path $cliBuildDirectory | Out-Null
-    $cliTarget = Join-Path $root 'bin\medialog_pdf_creator.dart'
-    Invoke-Checked $dartExecutable @('build', 'cli', '--target', $cliTarget, '--output', $cliBuildDirectory) 'Build standalone CLI with Dart build hooks'
-    $cliBundle = Join-Path $cliBuildDirectory 'bundle'
-    $cliExecutable = Join-Path $cliBundle 'bin\medialog_pdf_creator.exe'
-    if (-not (Test-Path $cliExecutable -PathType Leaf)) {
-        throw ('Dart CLI bundle executable was not found: ' + $cliExecutable)
-    }
-    $cliNamedExecutable = Join-Path $cliBundle 'bin\medialog_pdf_creator_cli.exe'
-    Rename-Item -LiteralPath $cliExecutable -NewName 'medialog_pdf_creator_cli.exe'
-
     Invoke-Checked 'dotnet' @('publish', (Join-Path $root 'tools\sql_server_bridge\PdfCreator.SqlBridge.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true') 'Build bundled SQL Server bridge'
     
     if (-not $SkipAnalyze) {
@@ -195,7 +162,11 @@ else {
         throw ('SQL Server bridge publish output is missing: ' + $bridgeExe)
     }
     Copy-Item -LiteralPath $bridgeExe -Destination (Join-Path $release 'PdfCreator.SqlBridge.exe') -Force
-    Copy-Item -LiteralPath $cliBundle -Destination (Join-Path $release 'cli_runtime') -Recurse -Force
+    # Remove leftovers from older releases: render mode is hosted by the Flutter EXE.
+    $legacyCliRuntime = Join-Path $release 'cli_runtime'
+    if (Test-Path -LiteralPath $legacyCliRuntime -PathType Container) {
+        Remove-Item -LiteralPath $legacyCliRuntime -Recurse -Force
+    }
     Copy-Item -LiteralPath (Join-Path $root 'scripts\render_pdf.ps1') -Destination (Join-Path $release 'render_pdf.ps1') -Force
 
     $expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
@@ -224,9 +195,6 @@ else {
         }
         if (-not (Test-Path (Join-Path $staging 'PdfCreator.SqlBridge.exe') -PathType Leaf)) {
             throw 'SQL Server bridge copy verification failed. The release must contain both executables.'
-        }
-        if (-not (Test-Path (Join-Path $staging 'cli_runtime\bin\medialog_pdf_creator_cli.exe') -PathType Leaf)) {
-            throw 'Standalone CLI executable copy verification failed.'
         }
         if (-not (Test-Path (Join-Path $staging 'render_pdf.ps1') -PathType Leaf)) {
             throw 'PDF command wrapper copy verification failed.'
