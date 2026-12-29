@@ -1,5 +1,8 @@
 import '../binary/binary_format_exception.dart';
+import 'hed_c001_header.dart';
+import 'hed_c013_font_resource.dart';
 import 'hed_c019_record.dart';
+import 'hed_c01c_boundary.dart';
 import 'hed_c040_state_record.dart';
 import 'hed_c041_expression_reference.dart';
 import 'hed_c042_text_record.dart';
@@ -43,6 +46,28 @@ class HedStreamInventory {
       for (final record in records) {
         counts.update(record.id, (value) => value + 1, ifAbsent: () => 1);
       }
+
+      final headers = records
+          .where((record) => record.id == HedC001Header.recordId)
+          .map((record) => HedC001Header.fromRecord(
+                record,
+                sourceName: stream.sourceName,
+              ))
+          .toList(growable: false);
+      final fontResources = records
+          .where((record) => record.id == HedC013FontResource.recordId)
+          .map((record) => HedC013FontResource.fromRecord(
+                record,
+                sourceName: stream.sourceName,
+              ))
+          .toList(growable: false);
+      final boundaries = records
+          .where((record) => record.id == HedC01cBoundary.recordId)
+          .map((record) => HedC01cBoundary.fromRecord(
+                record,
+                sourceName: stream.sourceName,
+              ))
+          .toList(growable: false);
 
       final definitions = HedExpressionDefinitionCatalog.fromStream(stream);
       final expressionCatalog = HedExpressionCatalog.fromStream(stream);
@@ -100,6 +125,9 @@ class HedStreamInventory {
         byteLength: stream.length,
         recordCount: records.length,
         recordCounts: Map.unmodifiable(counts),
+        c001Headers: List.unmodifiable(headers),
+        c013FontResources: List.unmodifiable(fontResources),
+        c01cBoundaries: List.unmodifiable(boundaries),
         zeroRegionLengths: List.unmodifiable(
           stream.zeroRegions.map((region) => region.length),
         ),
@@ -160,6 +188,9 @@ class HedStreamInventoryEntry {
     required this.byteLength,
     required this.recordCount,
     required this.recordCounts,
+    required this.c001Headers,
+    required this.c013FontResources,
+    required this.c01cBoundaries,
     required this.zeroRegionLengths,
     required this.c019Records,
     required this.c040Records,
@@ -179,6 +210,9 @@ class HedStreamInventoryEntry {
   final int byteLength;
   final int recordCount;
   final Map<int, int> recordCounts;
+  final List<HedC001Header> c001Headers;
+  final List<HedC013FontResource> c013FontResources;
+  final List<HedC01cBoundary> c01cBoundaries;
   final List<int> zeroRegionLengths;
   final List<HedC019Record> c019Records;
   final List<HedC040StateRecord> c040Records;
