@@ -97,6 +97,9 @@ void main() {
     expect(inventory.streams.first.c001Headers, hasLength(1));
     expect(inventory.streams.first.c013FontResources, hasLength(49));
     expect(inventory.streams.first.c01cBoundaries, hasLength(275));
+    expect(inventory.streams.first.c05cResourceBlocks, hasLength(2));
+    expect(inventory.streams.first.c05cResourceBlocks.map((block) => block.c013EntryCount), [49, 49]);
+    expect(inventory.streams.first.c05cResourceBlocks.map((block) => block.opaqueTail.length), [816, 504]);
     expect(inventory.totalRecordCount, greaterThan(1142));
   });
 
@@ -112,6 +115,7 @@ void main() {
     expect(inventory.streams.single.c013FontResources, hasLength(3));
     expect(inventory.streams.single.c01cBoundaries, hasLength(5));
     expect(inventory.streams.single.c001Headers.single.leadingDword, 5);
+    expect(inventory.streams.single.c05cResourceBlocks, isEmpty);
   });
 }
 
