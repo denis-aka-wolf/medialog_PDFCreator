@@ -73,14 +73,15 @@ class TemplateRenderService {
         'or MOTCONSU_FLDR_TYPES_ID). TEMPLATE_ID alone is insufficient.',
       );
     }
-    if ((template.headFootId ?? 0) > 0) {
+    final extension = template.filePath.toLowerCase();
+    final isHed = extension.endsWith('.hed');
+    if ((template.headFootId ?? 0) > 0 && !isHed) {
       throw const TemplateRenderException(
         'This template references a separate header/footer resource '
         '(HeadFoot_ID), which is not yet rendered.',
       );
     }
-    final extension = template.filePath.toLowerCase();
-    if (extension.endsWith('.hed')) {
+    if (isHed) {
       final sourceBytes = await File(template.filePath).readAsBytes();
       final temporaryPath =
           '$outputPath.${DateTime.now().microsecondsSinceEpoch}.tmp.pdf';
@@ -97,12 +98,18 @@ class TemplateRenderService {
         return RenderResult(
           outputPath: File(outputPath).absolute.path,
           pageCount: _countPages(pdfBytes),
-          diagnostics: const [
-            Diagnostic(
+          diagnostics: [
+            const Diagnostic(
               code: 'HED_DRAFT_PREVIEW_ONLY',
-              message: 'PDF создан из подтверждённых текстовых и графических ресурсов HED. Геометрия, исходные стили, точное расположение графики, колонтитулы и вычисляемые поля не восстановлены; результат является черновым просмотром, а не точной копией оригинала.',
+              message: 'PDF создан из подтверждённых текстовых и графических ресурсов HED. Геометрия, исходные стили, точное расположение графики и вычисляемые поля не восстановлены; результат является черновым просмотром, а не точной копией оригинала.',
               severity: DiagnosticSeverity.warning,
             ),
+            if ((template.headFootId ?? 0) > 0)
+              Diagnostic(
+                code: 'HED_HEADFOOT_OMITTED',
+                message: 'У шаблона задан HeadFoot_ID=${template.headFootId}. Отдельные ресурсы верхнего/нижнего колонтитула пока не включены в черновой PDF.',
+                severity: DiagnosticSeverity.warning,
+              ),
           ],
         );
       } finally {
