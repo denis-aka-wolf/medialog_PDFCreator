@@ -2,7 +2,7 @@ import '../binary/binary_format_exception.dart';
 import 'hed_c001_header.dart';
 import 'hed_c013_font_resource.dart';
 import 'hed_c019_record.dart';
-import 'hed_c01c_boundary.dart';
+import 'hed_c01c_control_record.dart';
 import 'hed_c040_state_record.dart';
 import 'hed_c041_expression_reference.dart';
 import 'hed_c042_text_record.dart';
@@ -63,8 +63,8 @@ class HedStreamInventory {
               ))
           .toList(growable: false);
       final boundaries = records
-          .where((record) => record.id == HedC01cBoundary.recordId)
-          .map((record) => HedC01cBoundary.fromRecord(
+          .where((record) => record.id == HedC01cControlRecord.recordId)
+          .map((record) => HedC01cControlRecord.fromRecord(
                 record,
                 sourceName: stream.sourceName,
               ))
@@ -157,7 +157,7 @@ class HedStreamInventory {
         recordCounts: Map.unmodifiable(counts),
         c001Headers: List.unmodifiable(headers),
         c013FontResources: List.unmodifiable(fontResources),
-        c01cBoundaries: List.unmodifiable(boundaries),
+        c01cControlRecords: List.unmodifiable(boundaries),
         c05cResourceBlocks: List.unmodifiable(c05cResourceBlocks),
         c05cDiagnostics: List.unmodifiable(c05cDiagnostics),
         externalDataBlocks: List.unmodifiable(externalDataBlocks),
@@ -223,7 +223,7 @@ class HedStreamInventoryEntry {
     required this.recordCounts,
     required this.c001Headers,
     required this.c013FontResources,
-    required this.c01cBoundaries,
+    required this.c01cControlRecords,
     required this.c05cResourceBlocks,
     required this.c05cDiagnostics,
     required this.externalDataBlocks,
@@ -248,7 +248,7 @@ class HedStreamInventoryEntry {
   final Map<int, int> recordCounts;
   final List<HedC001Header> c001Headers;
   final List<HedC013FontResource> c013FontResources;
-  final List<HedC01cBoundary> c01cBoundaries;
+  final List<HedC01cControlRecord> c01cControlRecords;
   final List<HedC05CResourceBlock> c05cResourceBlocks;
   final List<String> c05cDiagnostics;
   final List<HedExternalDataBlock> externalDataBlocks;
