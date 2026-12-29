@@ -137,7 +137,7 @@ class HedTextPreviewGenerator {
     final font = pw.Font.ttf(ByteData.sublistView(await fontFile.readAsBytes()));
     final pdf = pw.Document();
     pdf.addPage(pw.MultiPage(
-      
+      maxPages: 200,
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(48, 48, 48, 48),
       theme: pw.ThemeData.withFont(base: font, bold: font, italic: font),
