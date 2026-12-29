@@ -221,6 +221,14 @@ class HedTextPreviewGenerator {
               'C042 codes: ${item.c042Records.map((record) => '0x${record.rawCode.toRadixString(16).padLeft(4, '0')}→0x${record.handlerAdjustedCode.toRadixString(16).padLeft(4, '0')}').join(', ')}',
               style: const pw.TextStyle(fontSize: 7),
             ),
+          if (item.parentWrapper != null)
+            for (final record in item.c042Records) ...[
+              pw.Text(
+                'C042 text: ${decodeWindows1251(record.textBytes).replaceAll('\\u0000', '').trim()}',
+                style: const pw.TextStyle(fontSize: 8),
+              ),
+              pw.SizedBox(height: 3),
+            ],
           pw.Text(
             'C03E: ${item.c03eDefinitionCount}; C03F: ${item.c03fExpressionCount}; '
             'C05B references: ${item.externalTextReferences.length}; '
