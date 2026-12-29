@@ -184,6 +184,7 @@ class _HomePageState extends State<HomePage> {
   bool _integratedSecurity = false;
   bool _encryptConnection = false;
   bool _trustServerCertificate = true;
+  bool _allowLegacyTlsLogin = false;
   bool _connectionBusy = false;
   String _connectionStatus = 'Параметры подключения не проверены';
   bool _busy = false;
@@ -228,6 +229,7 @@ class _HomePageState extends State<HomePage> {
       _integratedSecurity = preferences.getBool('db_integrated_security') ?? false;
       _encryptConnection = preferences.getBool('db_encrypt') ?? false;
       _trustServerCertificate = preferences.getBool('db_trust_server_certificate') ?? true;
+      _allowLegacyTlsLogin = preferences.getBool('db_allow_legacy_tls_login') ?? false;
       try {
         _passwordController.text = await (const DatabaseConnectionService()).unprotectPassword(
           preferences.getString('db_password_protected') ?? '',
@@ -342,6 +344,7 @@ class _HomePageState extends State<HomePage> {
       await preferences.setBool('db_integrated_security', _integratedSecurity);
       await preferences.setBool('db_encrypt', _encryptConnection);
       await preferences.setBool('db_trust_server_certificate', _trustServerCertificate);
+      await preferences.setBool('db_allow_legacy_tls_login', _allowLegacyTlsLogin);
       if (mounted) setState(() => _connectionStatus = 'Настройки сохранены. Пароль защищён средствами Windows DPAPI.');
     } catch (error) {
       if (mounted) setState(() => _connectionStatus = 'Не удалось сохранить настройки: $error');
@@ -1020,6 +1023,14 @@ class _HomePageState extends State<HomePage> {
         TextField(controller: _passwordController, obscureText: !_showPassword, decoration: InputDecoration(labelText: 'Пароль SQL Server', prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(tooltip: _showPassword ? 'Скрыть пароль' : 'Показать пароль', onPressed: () => setState(() => _showPassword = !_showPassword), icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility)))),
       ],
       const Divider(height: 24),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _allowLegacyTlsLogin,
+        onChanged: (value) => setState(() => _allowLegacyTlsLogin = value ?? false),
+        title: const Text('Совместимость со старым SQL Server'),
+        subtitle: const Text('Сохраняет настройку совместимости для старых SQL Server. Не включает второй драйвер и не переключает SQL Bridge.'),
+        controlAffinity: ListTileControlAffinity.leading,
+      ),
       CheckboxListTile(
         contentPadding: EdgeInsets.zero,
         value: _encryptConnection,
