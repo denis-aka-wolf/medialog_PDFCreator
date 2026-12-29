@@ -22,7 +22,7 @@ class HedRecord {
   /// Exact record payload bytes.
   final Uint8List payload;
 
-  /// Bytes consumed immediately after the record envelope by C05B/C05C.
+  /// Bytes consumed immediately after the record envelope by C05B/C05C/C05E.
   /// Null means that the record does not declare an external data block.
   final Uint8List? externalData;
 
@@ -75,7 +75,7 @@ class HedStream {
 /// Reads the observed HED top-level record envelope:
 /// WORD record ID, WORD payload length, payload bytes.
 ///
-/// Unknown records are preserved. C05B and C05C are handled as observed
+/// Unknown records are preserved. C05B, C05C and C05E are handled as observed
 /// external-block envelopes: a four-byte DWORD length in the record payload,
 /// followed by that many bytes outside the record envelope. Consecutive zero
 /// bytes at record boundaries are retained as opaque zero regions. External
@@ -133,7 +133,7 @@ class HedReader {
       Uint8List? externalData;
       int? externalDataOffset;
 
-      // Reverse-engineered C05B/C05C handlers read a DWORD byte count from
+      // Reverse-engineered C05B/C05C/C05E handlers read a DWORD byte count from
       // the four-byte record payload, then consume that many bytes directly
       // from the stream before dispatching the next record.
       if (id == 0xC05B || id == 0xC05C || id == 0xC05E) {
