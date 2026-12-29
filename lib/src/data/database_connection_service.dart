@@ -52,6 +52,7 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
     String password = '',
     bool encrypt = false,
     bool trustServerCertificate = true,
+    bool useManagedNetworkingOnWindows = false,
   }) async {
     if (server.trim().isEmpty || database.trim().isEmpty) {
       throw const DatabaseConnectionException(
@@ -76,6 +77,7 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
       password: password,
       encrypt: encrypt,
       trustServerCertificate: trustServerCertificate,
+      useManagedNetworkingOnWindows: useManagedNetworkingOnWindows,
     );
     final actualDatabase = result['database']?.toString() ?? '';
     if (actualDatabase.toLowerCase() != database.trim().toLowerCase()) {
