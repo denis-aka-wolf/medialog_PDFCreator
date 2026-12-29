@@ -60,7 +60,9 @@ are not assigned a semantic type.
 ## Ordered C042 fragment context
 
 `HedTextFlowAnalyzer` produces an ordered candidate for each C042 record in
-one HED stream. Each candidate retains:
+one HED stream. Each recursive stream inventory now includes this flow index,
+and the diagnostic PDF prints the per-fragment context alongside the raw
+record values. Each candidate retains:
 - the complete typed C042 payload;
 - the nearest preceding C040 state record;
 - the nearest preceding C041 expression reference;
