@@ -15,6 +15,12 @@ internal static class Program
         Console.InputEncoding = new System.Text.UTF8Encoding(false);
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
 
+        // stdout is the machine-readable JSON protocol. SqlClient may emit
+        // informational TLS compatibility warnings through Console.WriteLine;
+        // keep those diagnostics off stdout so they cannot corrupt the response.
+        var protocolOutput = Console.Out;
+        Console.SetOut(Console.Error);
+
         var operation = "unknown";
         try
         {
@@ -57,7 +63,7 @@ internal static class Program
                 await using var command = connection.CreateCommand();
                 command.CommandText = "SELECT DB_NAME()";
                 var database = Convert.ToString(await command.ExecuteScalarAsync());
-                Console.Out.Write(JsonSerializer.Serialize(new { ok = true, database }, JsonOptions));
+                protocolOutput.Write(JsonSerializer.Serialize(new { ok = true, database }, JsonOptions));
                 return 0;
             }
 
@@ -85,7 +91,7 @@ ORDER BY [N_ORDER], [TEMPLATE_ID];";
                     }
                     templates.Add(item);
                 }
-                Console.Out.Write(JsonSerializer.Serialize(new { ok = true, templates }, JsonOptions));
+                protocolOutput.Write(JsonSerializer.Serialize(new { ok = true, templates }, JsonOptions));
                 return 0;
             }
 
@@ -136,7 +142,7 @@ WHERE [VIRTUAL_DISKS_ID] = @diskId;";
                 }
             }
 
-            Console.Out.Write(JsonSerializer.Serialize(new { ok = true, template, disk }, JsonOptions));
+            protocolOutput.Write(JsonSerializer.Serialize(new { ok = true, template, disk }, JsonOptions));
             return 0;
         }
         catch (SqlException error)
