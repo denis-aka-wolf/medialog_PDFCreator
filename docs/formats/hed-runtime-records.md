@@ -110,14 +110,16 @@ bounded reader и ограничения по связи runtime-таблиц д
 
 ## C03E expression definitions: optional trailing byte
 
-Runtime template loading has now exposed a 12-byte C03E payload. This is
-consistent with the same WORD-based structure observed in the 13-, 17- and
-21-byte records, but without a trailing BYTE.
+Runtime template loading has now exposed 12- and 14-byte C03E payloads. The
+14-byte record at runtime offset 0x739 is structurally consistent with the
+WORD-based variants: a WORD index followed by six WORD values, without a
+trailing BYTE. Its field semantics remain unknown.
 
 | Payload size | WORD index | WORD values | Trailing BYTE |
 |---:|---:|---:|---|
 | 12 | 2 bytes | 5 | absent |
 | 13 | 2 bytes | 5 | present |
+| 14 | 2 bytes | 6 | absent |
 | 17 | 2 bytes | 7 | present |
 | 21 | 2 bytes | 9 | present |
 
@@ -126,6 +128,7 @@ now nullable: absence is represented as null, not fabricated as zero. The
 parser accepts only these six structurally consistent sizes. Other lengths
 remain rejected pending binary evidence.
 
-The runtime error at offset 0x713 confirms a 12-byte record in the loaded
-template. As with the earlier 21-byte observation, the loaded template should
-not be assumed byte-identical to the repository copy of TEM7624.HED.
+The runtime errors at offsets 0x713 and 0x739 confirm 12- and 14-byte records
+in the loaded template. As with the earlier 21-byte observation, the loaded
+template should not be assumed byte-identical to the repository copy of
+TEM7624.HED.
