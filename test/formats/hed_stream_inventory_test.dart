@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -49,10 +50,8 @@ void main() {
   test('keeps C019 variants as raw WORD sequences in the inventory', () {
     final payload = <int>[
       0x03, 0x00,
-      ...List<int>.generate(15, (index) => index + 1),
+      ...List<int>.generate(30, (index) => index + 1),
     ];
-    // Use a complete even-sized observed 32-byte payload.
-    payload.add(0x00);
     final stream = HedReader(_record(0xC019, payload)).read();
     final inventory = HedStreamInventory.fromStream(stream);
 
