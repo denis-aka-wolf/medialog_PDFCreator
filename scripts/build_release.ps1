@@ -89,6 +89,18 @@ if (Test-Path $destination) {
 }
 
 $windows = Join-Path $root 'windows'
+
+# Purge the obsolete standalone Dart CLI from prior local builds immediately.
+foreach ($legacyRelease in @(
+    (Join-Path $build 'windows\x64\runner\Release'),
+    (Join-Path $build 'windows\runner\Release')
+)) {
+    $legacyCliRuntime = Join-Path $legacyRelease 'cli_runtime'
+    if (Test-Path -LiteralPath $legacyCliRuntime -PathType Container) {
+        Remove-Item -LiteralPath $legacyCliRuntime -Recurse -Force
+        Write-Host ('Removed obsolete directory: ' + $legacyCliRuntime) -ForegroundColor Yellow
+    }
+}
 $reuseExistingBuild = Test-Path $destination
 if ($reuseExistingBuild) {
     Write-Host ('==> Verify existing release output: ' + $destination) -ForegroundColor Cyan
