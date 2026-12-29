@@ -6,10 +6,10 @@ import 'hed_c041_expression_reference.dart';
 
 /// Наблюдавшиеся варианты записи определения C03E.
 ///
-/// Подтверждены payload длиной 13, 17 и 21 байт: после WORD-индекса
-/// следуют соответственно пять, семь или девять WORD-полей и завершающий
-/// BYTE. Числовые поля сохраняются без назначения им семантики; исходный
-/// payload доступен целиком.
+Подтверждены группы payload длиной 12/13, 16/17 и 20/21 байт:
+/// WORD-индекс, соответственно пять, семь или девять WORD-полей и
+/// необязательный завершающий BYTE. Числовые поля сохраняются без назначения
+/// им семантики; исходный payload доступен целиком.
 class HedExpressionDefinition {
   HedExpressionDefinition._({
     required this.index,
@@ -22,7 +22,7 @@ class HedExpressionDefinition {
 
   final int index;
   final List<int> numericFields;
-  final int trailingByte;
+  final int? trailingByte;
   final Uint8List rawPayload;
 
   factory HedExpressionDefinition.fromRecord(
@@ -37,24 +37,26 @@ class HedExpressionDefinition {
       );
     }
     final payloadLength = record.payload.length;
-    if (payloadLength != 13 && payloadLength != 17 && payloadLength != 21) {
+    if (![12, 13, 16, 17, 20, 21].contains(payloadLength)) {
       throw BinaryFormatException(
         sourceName: sourceName,
         offset: record.offset,
-        message: 'Unsupported C03E definition payload length $payloadLength; supported observed variants are 13, 17 and 21 bytes',
+        message: 'Unsupported C03E definition payload length $payloadLength; supported observed variants are 12/13, 16/17 and 20/21 bytes',
       );
     }
 
     final index = record.payload[0] | (record.payload[1] << 8);
     final fields = <int>[];
-    for (var offset = 2; offset < payloadLength - 1; offset += 2) {
+    final hasTrailingByte = payloadLength.isOdd;
+    final fieldsEnd = hasTrailingByte ? payloadLength - 1 : payloadLength;
+    for (var offset = 2; offset < fieldsEnd; offset += 2) {
       fields.add(record.payload[offset] | (record.payload[offset + 1] << 8));
     }
 
     return HedExpressionDefinition._(
       index: index,
       numericFields: List.unmodifiable(fields),
-      trailingByte: record.payload[payloadLength - 1],
+      trailingByte: hasTrailingByte ? record.payload[payloadLength - 1] : null,
       rawPayload: Uint8List.fromList(record.payload),
     );
   }
