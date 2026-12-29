@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../core/diagnostic.dart';
 import '../core/document_source.dart';
 import '../core/render_contract.dart';
+import 'hed_text_preview_generator.dart';
 import 'medialog_install_config.dart';
 import 'rtf_pdf_converter.dart';
 import 'template_source_loader.dart';
@@ -77,13 +79,39 @@ class TemplateRenderService {
         '(HeadFoot_ID), which is not yet rendered.',
       );
     }
-    if (template.filePath.toLowerCase().endsWith('.hed')) {
-      throw const TemplateRenderException(
-        'This template uses the legacy HED format. Its binary format has not '
-        'yet been implemented, so no incomplete PDF will be produced.',
-      );
+    final extension = template.filePath.toLowerCase();
+    if (extension.endsWith('.hed')) {
+      final sourceBytes = await File(template.filePath).readAsBytes();
+      final temporaryPath =
+          '$outputPath.${DateTime.now().microsecondsSinceEpoch}.tmp.pdf';
+      final temporaryFile = File(temporaryPath);
+      try {
+        await const HedTextPreviewGenerator().generate(
+          bytes: sourceBytes,
+          outputPath: temporaryPath,
+          templateId: source.id,
+        );
+        final pdfBytes = await temporaryFile.readAsBytes();
+        _validatePdf(pdfBytes);
+        await temporaryFile.copy(outputPath);
+        return RenderResult(
+          outputPath: File(outputPath).absolute.path,
+          pageCount: _countPages(pdfBytes),
+          diagnostics: const [
+            Diagnostic(
+              code: 'HED_DRAFT_PREVIEW_ONLY',
+              message: 'PDF создан из подтверждённых текстовых и графических ресурсов HED. Геометрия, исходные стили, точное расположение графики, колонтитулы и вычисляемые поля не восстановлены; результат является черновым просмотром, а не точной копией оригинала.',
+              severity: DiagnosticSeverity.warning,
+            ),
+          ],
+        );
+      } finally {
+        if (await temporaryFile.exists()) {
+          await temporaryFile.delete();
+        }
+      }
     }
-    if (!template.filePath.toLowerCase().endsWith('.rtf')) {
+    if (!extension.endsWith('.rtf')) {
       throw TemplateRenderException(
         'Unsupported template extension: ${template.filePath}',
       );
@@ -108,12 +136,7 @@ class TemplateRenderService {
         outputPath: temporaryPath,
       );
       final pdfBytes = await temporaryFile.readAsBytes();
-      if (pdfBytes.length < 5 ||
-          String.fromCharCodes(pdfBytes.take(5)) != '%PDF-') {
-        throw const TemplateRenderException(
-          'PDF validation failed after conversion.',
-        );
-      }
+      _validatePdf(pdfBytes);
 
       await temporaryFile.copy(outputPath);
       final outputFile = File(outputPath);
@@ -136,6 +159,12 @@ class TemplateRenderException implements Exception {
 
   @override
   String toString() => message;
+}
+
+void _validatePdf(List<int> bytes) {
+  if (bytes.length < 5 || String.fromCharCodes(bytes.take(5)) != '%PDF-') {
+    throw const TemplateRenderException('PDF validation failed after conversion.');
+  }
 }
 
 int _countPages(List<int> bytes) {
