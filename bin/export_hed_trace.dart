@@ -117,6 +117,18 @@ Future<void> main(List<String> arguments) async {
             final value = HedC040StateRecord.fromRecord(record, sourceName: stream.sourceName);
             item['decoded'] = {'words': value.words};
             break;
+          case 0xC03E:
+            final value = HedExpressionDefinition.fromRecord(
+              record,
+              sourceName: stream.sourceName,
+            );
+            item['decoded'] = {
+              'expressionIndex': value.index,
+              'numericFields': value.numericFields,
+              'trailingByte': value.trailingByte,
+              'rawPayloadHex': _hexBytes(value.rawPayload),
+            };
+            break;
           case HedC041ExpressionReference.recordId:
             final value = HedC041ExpressionReference.fromRecord(record, sourceName: stream.sourceName);
             item['decoded'] = {
