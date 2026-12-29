@@ -99,3 +99,10 @@ has not been proven.
 A faithful renderer still requires the downstream consumers of these runtime
 structures, page and paragraph flow, text measurement, image placement,
 tables, dynamic expression evaluation, and HEAD/FOOT composition.
+
+
+## Исследование исходного движка
+
+Машинный код H5KRNL32, таблица dispatch, обработчики C013/C040/C041/C042,
+bounded reader и ограничения по связи runtime-таблиц документированы в
+[исследовании MyMED: C05E, C013 и полный текстовый поток](https://github.com/denis-aka-wolf/MyMed/blob/main/docs/reverse-engineering/152-hed-c05e-c013-and-complete-text-flow.md).
