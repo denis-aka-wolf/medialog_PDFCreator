@@ -67,9 +67,15 @@ Future<void> main(List<String> args) async {
         connectionPassword: savedPassword,
         integratedSecurity: preferences.getBool('db_integrated_security') ?? false,
       ).render(source: options.source!, outputPath: options.outputPath!);
+      for (final diagnostic in result.diagnostics) {
+        await writeLog(diagnostic.toString());
+      }
       await writeLog('SUCCESS: PDF_CREATED=${result.outputPath}; pages=${result.pageCount}');
       try {
         stdout.writeln('PDF_CREATED=${result.outputPath}');
+        for (final diagnostic in result.diagnostics) {
+          stdout.writeln('PDF_WARNING=${diagnostic.code}: ${diagnostic.message}');
+        }
         await stdout.flush();
       } on Object {
         // GUI-subsystem processes may not have usable standard handles.
