@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +56,96 @@ void main() {
       expect(bytes.length, greaterThan(500));
     });
 
+    test('renders positioned raster images and extended text styles', () async {
+      final directory = await Directory.systemTemp.createTemp('pdf-image-');
+      addTearDown(() => directory.delete(recursive: true));
+      final output = '${directory.path}/image.pdf';
+      // A valid 1x1 PNG. The test exercises the real PDF image embedding path.
+      final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pWQAAAAASUVORK5CYII=',
+      );
+
+      final result = await PdfDocumentRenderer(outputPath: output).render(
+        RenderDocument(
+          pages: [
+            RenderPage(
+              size: const PageSize(
+                width: PdfPoints(300),
+                height: PdfPoints(300),
+              ),
+              elements: [
+                const RenderText(
+                  bounds: RectPoints(
+                    left: PdfPoints(10),
+                    top: PdfPoints(10),
+                    width: PdfPoints(200),
+                    height: PdfPoints(40),
+                  ),
+                  text: 'Styled text',
+                  bold: true,
+                  italic: true,
+                  underline: true,
+                  strikeThrough: true,
+                  verticalAlignment: RenderTextVerticalAlignment.center,
+                  backgroundColor: 0xFFEFEFEF,
+                ),
+                RenderImage(
+                  bounds: const RectPoints(
+                    left: PdfPoints(20),
+                    top: PdfPoints(80),
+                    width: PdfPoints(120),
+                    height: PdfPoints(120),
+                  ),
+                  bytes: png,
+                  fit: RenderImageFit.contain,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      expect(result.hasErrors, isFalse);
+      expect(result.pageCount, 1);
+      expect(await File(output).exists(), isTrue);
+      expect((await File(output).readAsBytes()).length, greaterThan(500));
+    });
+
+    test('strict mode refuses to write a partial PDF for invalid bounds', () async {
+      final directory = await Directory.systemTemp.createTemp('pdf-strict-');
+      addTearDown(() => directory.delete(recursive: true));
+      final output = '${directory.path}/invalid.pdf';
+
+      final result = await PdfDocumentRenderer(outputPath: output).render(
+        RenderDocument(
+          pages: [
+            RenderPage(
+              size: const PageSize(
+                width: PdfPoints(300),
+                height: PdfPoints(300),
+              ),
+              elements: const [
+                RenderText(
+                  bounds: RectPoints(
+                    left: PdfPoints(0),
+                    top: PdfPoints(0),
+                    width: PdfPoints(0),
+                    height: PdfPoints(20),
+                  ),
+                  text: 'Invalid',
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      expect(result.hasErrors, isTrue);
+      expect(result.pageCount, 0);
+      expect(result.diagnostics.single.code, 'PDF_INVALID_ELEMENT_BOUNDS');
+      expect(await File(output).exists(), isFalse);
+    });
+
     test('does not claim an empty document was rendered', () async {
       final directory = await Directory.systemTemp.createTemp('pdf-empty-');
       addTearDown(() => directory.delete(recursive: true));
@@ -66,6 +157,31 @@ void main() {
 
       expect(result.hasErrors, isTrue);
       expect(result.pageCount, 0);
+      expect(await File(output).exists(), isFalse);
+    });
+
+    test('rejects invalid page geometry without creating an output', () async {
+      final directory = await Directory.systemTemp.createTemp('pdf-page-');
+      addTearDown(() => directory.delete(recursive: true));
+      final output = '${directory.path}/page.pdf';
+
+      final result = await PdfDocumentRenderer(outputPath: output).render(
+        RenderDocument(
+          pages: [
+            RenderPage(
+              size: const PageSize(
+                width: PdfPoints(double.infinity),
+                height: PdfPoints(300),
+              ),
+              elements: const [],
+            ),
+          ],
+        ),
+      );
+
+      expect(result.hasErrors, isTrue);
+      expect(result.pageCount, 0);
+      expect(result.diagnostics.single.code, 'PDF_INVALID_PAGE_GEOMETRY');
       expect(await File(output).exists(), isFalse);
     });
   });
