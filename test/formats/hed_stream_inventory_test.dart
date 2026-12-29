@@ -36,7 +36,7 @@ void main() {
     final inventory = HedStreamInventory.fromStream(root);
 
     expect(inventory.streams, hasLength(2));
-    expect(inventory.totalRecordCount, 5);
+    expect(inventory.totalRecordCount, 6);
     expect(inventory.streams.first.c03eDefinitionCount, 1);
     expect(inventory.streams.first.c03fExpressionCount, 1);
     expect(inventory.streams.first.c041References.single.index, 0x1234);
@@ -51,14 +51,13 @@ void main() {
 
   test('keeps malformed C05B marker diagnostics without losing inventory', () {
     final external = <int>[123, 123, 82, 125, 91];
-    final payload = Uint8List(4 + external.length);
-    ByteData.sublistView(payload).setUint32(
-      0,
-      external.length,
-      Endian.little,
-    );
-    payload.setRange(4, payload.length, external);
-    final stream = HedReader(_record(0xC05B, payload)).read();
+    final envelope = Uint8List(8 + external.length);
+    final data = ByteData.sublistView(envelope);
+    data.setUint16(0, 0xC05B, Endian.little);
+    data.setUint16(2, 4, Endian.little);
+    data.setUint32(4, external.length, Endian.little);
+    envelope.setRange(8, envelope.length, external);
+    final stream = HedReader(envelope).read();
 
     final inventory = HedStreamInventory.fromStream(stream);
 
