@@ -76,6 +76,9 @@ flutter run -d windows
 dart run bin/medialog_pdf_creator.dart inspect --input path/to/query.req --typed
 dart run bin/medialog_pdf_creator.dart inspect-dat --input path/to/filters.dat
 dart run bin/medialog_pdf_creator.dart inspect-hed-state --input path/to/template.HED
+
+# В готовом Release-комплекте, без Dart SDK:
+.\\medialog_pdf_creator_cli.exe inspect-hed-state --input "D:\\Templates\\TEM7593.HED" > "D:\\Templates\\TEM7593-state.json"
 ```
 
 CLI реализован на чистом Dart и не импортирует Flutter. Команда `inspect` разбирает REQ и R<ID> с оболочкой TDBREQUEST; флаг `--typed` добавляет типизированные секции запроса. `inspect-dat` показывает непрозрачный 16-байтовый префикс и printable ASCII runs, не декодируя записи ClientDataSet. `inspect-hed-state` выводит JSON-сводку и полный контекст каждой C040/C041: десять WORD C040, индекс и пять WORD C041, соседние ID, длины payload и нулевые области до/после. Числовым полям не присваивается недоказанный смысл. Схема вывода описана в [hed-state-snapshot-inspection.md](docs/formats/hed-state-snapshot-inspection.md). Команда `render` делегирует работу GUI-приложению `medialog_pdf_creator.exe`, загружает `TEMPLATE` и виртуальный диск, затем конвертирует статический RTF в PDF через Microsoft Word. Для шаблонов с динамическими полями, HED/RVF, отдельным заголовком/подвалом или привязкой к записи пациента генератор выдаёт диагностическую ошибку без неполного PDF. В Release-комплект входит готовый `medialog_pdf_creator_cli.exe`, поэтому на целевом компьютере можно запускать инспекцию без установки Dart или Flutter.
