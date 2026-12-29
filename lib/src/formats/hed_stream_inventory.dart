@@ -57,7 +57,7 @@ class HedStreamInventory {
               ))
           .toList(growable: false);
       final externalReferences = records
-          .where((record) => record.id == 0xC05B)
+          .where((record) => record.id == 0xC05B && record.externalData != null)
           .expand((record) => const HedExternalTextReader().read(
                 record,
                 expressionCatalog,
