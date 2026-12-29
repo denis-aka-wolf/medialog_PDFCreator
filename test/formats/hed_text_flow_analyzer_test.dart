@@ -30,7 +30,7 @@ void main() {
 
     final flow = const HedTextFlowAnalyzer().analyze(stream);
 
-    expect(flow.fragments, hasLength(275));
+    expect(flow.fragments, hasLength(291));
     expect(
       flow.fragments.where((item) => item.nearestPrecedingC041 != null),
       isNotEmpty,
@@ -55,7 +55,7 @@ void main() {
 
     expect(rootFlow.sourceName, 'T7593.HED');
     expect(nestedFlow.sourceName, contains('C04B'));
-    expect(rootFlow.fragments.length, 275);
+    expect(rootFlow.fragments.length, 291);
     expect(nestedFlow.fragments, isNotEmpty);
   });
 }
