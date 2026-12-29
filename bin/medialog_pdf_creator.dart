@@ -7,6 +7,12 @@ import 'package:medialog_pdf_creator/src/formats/client_dataset_dat_probe.dart';
 import 'package:medialog_pdf_creator/src/formats/tdb_request.dart';
 import 'package:medialog_pdf_creator/src/formats/tdb_request_envelope.dart';
 import 'package:medialog_pdf_creator/src/formats/tpf0_reader.dart';
+import 'package:medialog_pdf_creator/src/formats/hed_reader.dart';
+import 'package:medialog_pdf_creator/src/formats/hed_c019_record.dart';
+import 'package:medialog_pdf_creator/src/formats/hed_c040_state_record.dart';
+import 'package:medialog_pdf_creator/src/formats/hed_c041_expression_reference.dart';
+import 'package:medialog_pdf_creator/src/formats/hed_c042_text_record.dart';
+import 'package:medialog_pdf_creator/src/formats/hed_state_snapshot_analyzer.dart';
 import 'package:medialog_pdf_creator/src/data/template_render_service.dart';
 import 'package:medialog_pdf_creator/src/core/document_source.dart';
 
@@ -26,6 +32,11 @@ Future<void> main(List<String> arguments) async {
         ..addOption('input', abbr: 'i', help: 'REQ or R<ID> file to inspect.')
         ..addFlag('typed', defaultsTo: false,
             help: 'Include the typed TDBRequest view.'),
+    )
+    ..addCommand(
+      'inspect-hed-state',
+      ArgParser()
+        ..addOption('input', abbr: 'i', help: 'HED file to inspect.'),
     )
     ..addCommand(
       'inspect-dat',
@@ -67,6 +78,9 @@ Future<void> main(List<String> arguments) async {
       break;
     case 'inspect-dat':
       _inspectDat(parsed.command!);
+      break;
+    case 'inspect-hed-state':
+      _inspectHedState(parsed.command!);
       break;
     case 'render':
       await _render(parsed.command!);
@@ -129,6 +143,69 @@ void _inspect(ArgResults arguments) {
     stdout.writeln(const JsonEncoder.withIndent('  ').convert(result));
   } on Object catch (error) {
     _log.severe('Could not inspect input: $error');
+    exitCode = 65;
+  }
+}
+
+void _inspectHedState(ArgResults arguments) {
+  final input = arguments['input'] as String?;
+  if (input == null || input.isEmpty) {
+    stderr.writeln('Missing required option: --input <HED-file>');
+    exitCode = 64;
+    return;
+  }
+
+  try {
+    final bytes = File(input).readAsBytesSync();
+    final stream = HedReader(bytes, sourceName: input).read();
+    final records = stream.records.toList(growable: false);
+    final counts = <String, int>{};
+    for (final record in records) {
+      final id = '0x\${record.id.toRadixString(16).padLeft(4, '0').toUpperCase()}';
+      counts.update(id, (value) => value + 1, ifAbsent: () => 1);
+    }
+
+    final c042Codes = <String, int>{};
+    for (final record in records.where((item) => item.id == HedC042TextRecord.recordId)) {
+      final item = HedC042TextRecord.fromRecord(record, sourceName: input);
+      final key = item.rawCode.toString();
+      c042Codes.update(key, (value) => value + 1, ifAbsent: () => 1);
+    }
+
+    final c019Variants = <String, int>{};
+    for (final record in records.where((item) => item.id == HedC019Record.recordId)) {
+      final item = HedC019Record.fromRecord(record, sourceName: input);
+      final key = '0x\${item.variantTag.toRadixString(16).padLeft(4, '0').toUpperCase()}';
+      c019Variants.update(key, (value) => value + 1, ifAbsent: () => 1);
+    }
+
+    final zeroRegionLengths = <String, int>{};
+    for (final region in stream.zeroRegions) {
+      final key = region.length.toString();
+      zeroRegionLengths.update(key, (value) => value + 1, ifAbsent: () => 1);
+    }
+
+    final snapshots = const HedStateSnapshotAnalyzer().analyze(stream);
+    stdout.writeln(const JsonEncoder.withIndent('  ').convert({
+      'source': input,
+      'fileLength': stream.length,
+      'recordCount': records.length,
+      'zeroRegionCount': stream.zeroRegions.length,
+      'recordCounts': counts,
+      'c040Count': records.where((item) => item.id == HedC040StateRecord.recordId).length,
+      'c041Count': records.where((item) => item.id == HedC041ExpressionReference.recordId).length,
+      'c042FirstWordFrequency': c042Codes,
+      'c019VariantFrequency': c019Variants,
+      'zeroRegionLengthFrequency': zeroRegionLengths,
+      'stateSnapshots': snapshots.map((item) => item.toJson()).toList(),
+      'notes': [
+        'C040 WORD и C041 параметры выведены без семантических имён.',
+        'Нулевые области сохранены как непрозрачные участки, не как доказанное выравнивание.',
+        'Соседство записей не означает границу абзаца, строки или страницы.',
+      ],
+    }));
+  } on Object catch (error) {
+    _log.severe('Could not inspect HED state: $error');
     exitCode = 65;
   }
 }
