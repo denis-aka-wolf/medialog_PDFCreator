@@ -35,6 +35,7 @@ class HedTextPreviewGenerator {
     var textRecordCount = 0;
     var expressionCount = 0;
     var externalTextCount = 0;
+    final referenceDiagnostics = <String>[];
 
     for (final record in stream.records) {
       if (record.id == HedC042TextRecord.recordId) {
@@ -60,6 +61,11 @@ class HedTextPreviewGenerator {
         final index = reference.index;
         final expression = expressionByIndex[index];
         expressionCount++;
+        referenceDiagnostics.add(
+          'C041 index=$index; parameters=${reference.numericParametersHex.join(', ')}; '
+          'marker=${reference.markerByteHex}; '
+          'trailing=[${reference.trailingBytesHex}]',
+        );
         content.add(pw.Text(
           expression == null
               ? '[Вычисляемое поле: C041 / индекс $index / определение C03F не найдено]'
@@ -156,6 +162,28 @@ class HedTextPreviewGenerator {
           ),
         ),
         ...content,
+        if (referenceDiagnostics.isNotEmpty) ...[
+          pw.SizedBox(height: 18),
+          pw.NewPage(),
+          pw.Text(
+            'Структурный инвентарь ссылок C041',
+            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 6),
+          pw.Text(
+            'Пять WORD-параметров и BYTE-маркер приведены в исходном порядке. '
+            'Их назначение пока не установлено; значения показаны только для дальнейшего анализа.',
+            style: const pw.TextStyle(fontSize: 8),
+          ),
+          pw.SizedBox(height: 8),
+          for (final diagnostic in referenceDiagnostics) ...[
+            pw.Text(
+              diagnostic,
+              style: const pw.TextStyle(fontSize: 8),
+            ),
+            pw.SizedBox(height: 4),
+          ],
+        ],
         if (previewableGraphics.isNotEmpty) ...[
           pw.SizedBox(height: 18),
           pw.Text(
