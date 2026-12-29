@@ -1,6 +1,6 @@
 ﻿name: medialog_pdf_creator
 description: Autonomous PDF generator for Medialog static queries, layouts and batch jobs.
-version: 0.1.25
+version: 0.1.26
 publish_to: none
 
 environment:
@@ -27,6 +27,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
 
 
 
