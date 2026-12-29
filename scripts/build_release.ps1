@@ -147,6 +147,8 @@ else {
     if (-not (Test-Path $cliExecutable -PathType Leaf)) {
         throw ('Dart CLI bundle executable was not found: ' + $cliExecutable)
     }
+    $cliNamedExecutable = Join-Path $cliBundle 'bin\medialog_pdf_creator_cli.exe'
+    Rename-Item -LiteralPath $cliExecutable -NewName 'medialog_pdf_creator_cli.exe'
 
     Invoke-Checked 'dotnet' @('publish', (Join-Path $root 'tools\sql_server_bridge\PdfCreator.SqlBridge.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true') 'Build bundled SQL Server bridge'
     
@@ -223,7 +225,7 @@ else {
         if (-not (Test-Path (Join-Path $staging 'PdfCreator.SqlBridge.exe') -PathType Leaf)) {
             throw 'SQL Server bridge copy verification failed. The release must contain both executables.'
         }
-        if (-not (Test-Path (Join-Path $staging 'cli_runtime\bin\medialog_pdf_creator.exe') -PathType Leaf)) {
+        if (-not (Test-Path (Join-Path $staging 'cli_runtime\bin\medialog_pdf_creator_cli.exe') -PathType Leaf)) {
             throw 'Standalone CLI executable copy verification failed.'
         }
         if (-not (Test-Path (Join-Path $staging 'render_pdf.ps1') -PathType Leaf)) {
