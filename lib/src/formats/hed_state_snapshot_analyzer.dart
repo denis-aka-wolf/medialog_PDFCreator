@@ -50,11 +50,10 @@ class HedStateRecordSnapshot {
         'recordId': _hexWord(recordId),
         'offset': offset,
         'payloadLength': payloadLength,
-        'previousRecordId':
-            previousRecordId == null ? null : _hexWord(previousRecordId!),
+        'previousRecordId': _hexNullableWord(previousRecordId),
         'previousPayloadLength': previousPayloadLength,
         'zeroBytesBefore': zeroBytesBefore,
-        'nextRecordId': nextRecordId == null ? null : _hexWord(nextRecordId!),
+        'nextRecordId': _hexNullableWord(nextRecordId),
         'nextPayloadLength': nextPayloadLength,
         'zeroBytesAfter': zeroBytesAfter,
         if (words != null) 'words': words,
@@ -65,6 +64,9 @@ class HedStateRecordSnapshot {
         if (expressionTrailingBytesHex != null)
           'expressionTrailingBytesHex': expressionTrailingBytesHex,
       };
+
+  static String? _hexNullableWord(int? value) =>
+      value == null ? null : _hexWord(value);
 
   static String _hexWord(int value) =>
       '0x${value.toRadixString(16).padLeft(4, '0').toUpperCase()}';
