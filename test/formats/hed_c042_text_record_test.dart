@@ -108,10 +108,10 @@ void main() {
       frequencies.update(record.rawCode, (count) => count + 1, ifAbsent: () => 1);
     }
 
-    expect(records, hasLength(275));
+    expect(records, hasLength(291));
     expect(frequencies, {
-      11: 150,
-      19: 107,
+      11: 159,
+      19: 114,
       274: 11,
       2059: 4,
       18: 2,
