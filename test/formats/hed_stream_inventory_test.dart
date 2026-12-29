@@ -100,7 +100,7 @@ void main() {
     expect(inventory.streams.first.c042Records, hasLength(291));
     expect(inventory.streams.first.textFlow.fragments, hasLength(291));
     expect(inventory.streams.first.c013FontResources, hasLength(49));
-    expect(inventory.streams.first.c01cBoundaries, hasLength(291));
+    expect(inventory.streams.first.c01cControlRecords, hasLength(291));
     expect(inventory.streams.first.c05cResourceBlocks, hasLength(2));
     expect(inventory.streams.first.c05cResourceBlocks.map((block) => block.c013EntryCount), [49, 49]);
     expect(inventory.streams.first.c05cResourceBlocks.map((block) => block.opaqueTail.length), [816, 504]);
@@ -123,7 +123,7 @@ void main() {
     expect(inventory.streams.single.c019Records, hasLength(5));
     expect(inventory.streams.single.c042Records, hasLength(5));
     expect(inventory.streams.single.c013FontResources, hasLength(3));
-    expect(inventory.streams.single.c01cBoundaries, hasLength(5));
+    expect(inventory.streams.single.c01cControlRecords, hasLength(5));
     expect(inventory.streams.single.c001Headers.single.leadingDword, 5);
     expect(inventory.streams.single.c05cResourceBlocks, isEmpty);
   });
