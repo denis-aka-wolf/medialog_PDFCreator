@@ -112,6 +112,42 @@ void main() {
       expect((await File(output).readAsBytes()).length, greaterThan(500));
     });
 
+
+    test('requires an explicit TrueType font for Cyrillic text', () async {
+      final directory = await Directory.systemTemp.createTemp('pdf-cyrillic-');
+      addTearDown(() => directory.delete(recursive: true));
+      final output = '${directory.path}/cyrillic.pdf';
+
+      final result = await PdfDocumentRenderer(outputPath: output).render(
+        RenderDocument(
+          pages: [
+            RenderPage(
+              size: const PageSize(
+                width: PdfPoints(200),
+                height: PdfPoints(200),
+              ),
+              elements: const [
+                RenderText(
+                  bounds: RectPoints(
+                    left: PdfPoints(10),
+                    top: PdfPoints(10),
+                    width: PdfPoints(180),
+                    height: PdfPoints(30),
+                  ),
+                  text: 'Медиалог',
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      expect(result.hasErrors, isTrue);
+      expect(result.pageCount, 0);
+      expect(result.diagnostics.single.code, 'PDF_UNICODE_FONT_REQUIRED');
+      expect(await File(output).exists(), isFalse);
+    });
+
     test('strict mode refuses to write a partial PDF for invalid bounds', () async {
       final directory = await Directory.systemTemp.createTemp('pdf-strict-');
       addTearDown(() => directory.delete(recursive: true));
