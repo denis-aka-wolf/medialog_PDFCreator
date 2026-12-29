@@ -28,7 +28,9 @@ class HedTextPreviewGenerator {
       for (final entry in expressionCatalog.entries) entry.index: entry.expression,
     };
     final inventory = HedStreamInventory.fromStream(stream);
-    final graphicResources = inventory.streams.first.graphicResources;
+    final graphicResources = inventory.streams
+        .expand((item) => item.graphicResources)
+        .toList(growable: false);
     final previewableGraphics = graphicResources
         .where((item) => item.pngBytes != null)
         .toList(growable: false);
