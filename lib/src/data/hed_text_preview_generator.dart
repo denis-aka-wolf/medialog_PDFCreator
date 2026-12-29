@@ -299,7 +299,8 @@ class HedTextPreviewGenerator {
                 'C040=[${fragment.nearestPrecedingC040?.words.map((word) => word.toRadixString(16).padLeft(4, '0')).join(' ') ?? 'none'}]; '
                 'C041=${fragment.nearestPrecedingC041?.index ?? 'none'}; '
                 'C019=${fragment.nearestPrecedingC019?.variantTag ?? 'none'}; '
-                'C01C=${fragment.nearestPrecedingC01C == null ? 'none' : 'present'}',
+                'C01C=${fragment.nearestPrecedingC01C == null ? 'none' : 'present'}; '
+                'zero spans=${fragment.interveningZeroRegionLengths.join(',')}',
                 style: const pw.TextStyle(fontSize: 6),
               ),
               if (fragment.textRecord.textBytes.isNotEmpty)
