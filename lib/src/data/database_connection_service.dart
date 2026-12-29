@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'sql_server_bridge.dart';
-import 'sql_server_instance_resolver.dart';
 
 /// Windows DPAPI-backed credential protection and SQL Server connectivity.
 class DatabaseConnectionService {
