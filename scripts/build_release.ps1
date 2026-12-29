@@ -119,19 +119,19 @@ else {
 
     # Compile a standalone CLI that has no Flutter imports. It is shipped beside
     # the GUI executable and handles inspect commands on deployment machines.
-    $dartCommand = Get-Command dart -ErrorAction SilentlyContinue
-    if ($null -eq $dartCommand) {
-        $flutterBin = Split-Path (Get-Command flutter).Source -Parent
-        $candidateDart = Join-Path $flutterBin 'dart.bat'
-        if (-not (Test-Path $candidateDart -PathType Leaf)) {
-            $candidateDart = Join-Path $flutterBin 'cache\dart-sdk\bin\dart.exe'
-        }
-        if (-not (Test-Path $candidateDart -PathType Leaf)) {
-            throw 'Dart SDK executable was not found beside Flutter.'
-        }
+    $flutterBin = Split-Path (Get-Command flutter).Source -Parent
+    $candidateDart = Join-Path $flutterBin 'dart.bat'
+    if (-not (Test-Path $candidateDart -PathType Leaf)) {
+        $candidateDart = Join-Path $flutterBin 'cache\dart-sdk\bin\dart.exe'
+    }
+    if (Test-Path $candidateDart -PathType Leaf) {
         $dartExecutable = $candidateDart
     }
     else {
+        $dartCommand = Get-Command dart -ErrorAction SilentlyContinue
+        if ($null -eq $dartCommand) {
+            throw 'Dart SDK executable was not found beside Flutter or in PATH.'
+        }
         $dartExecutable = $dartCommand.Source
     }
     $cliBuildDirectory = Join-Path $build 'cli'
