@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../core/diagnostic.dart';
 import '../core/render_contract.dart';
+import '../core/document_geometry.dart';
 import 'pdf_color.dart';
 
 /// Optional TrueType fonts for documents that need glyphs outside the
