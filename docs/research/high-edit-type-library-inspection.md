@@ -34,7 +34,7 @@ $request | & '.\PdfCreator.SqlBridge.exe'
 - `methods[].dispid`: DISPID;
 - `methods[].invokeKind`: INVOKE_FUNC, INVOKE_PROPERTYGET и т. п.;
 - `methods[].returnType`: символьное представление типа результата;
-- `methods[].parameters[]`: имя, тип и PARAMFLAG каждого параметра.
+- `methods[].parameters[]`: имя, тип, числовое значение PARAMFLAG и его имена (FIN, FOUT, FRETVAL и другие) каждого параметра.
 
 Числовые коды VARTYPE сохраняются в `returnTypeCode` и `vartypeCode`. Для указателей и SAFEARRAY инспектор рекурсивно раскрывает вложенный `TYPEDESC`. Для `VT_USERDEFINED` он получает связанный `ITypeInfo` и выводит имя, TKIND и GUID. Для alias дополнительно раскрывается базовый тип. Для `VT_CARRAY` выводятся тип элемента, число измерений и нижние/верхние границы. Список `types[].variables[]` содержит имена, DISPID, `VARKIND`, тип и флаги членов интерфейса.
 
