@@ -44,11 +44,11 @@ if (-not (Test-Path -LiteralPath $bridgeProject -PathType Leaf)) {
 }
 
 Write-Host "Type Library: $TypeLibraryPath"
-Write-Host "Publishing diagnostic SQL Bridge..."
+Write-Host "Publishing x86 diagnostic SQL Bridge for the legacy SLTG type library..."
 
-dotnet publish $bridgeProject -c Release -r win-x64 --self-contained true -o $bridgeOutput
+dotnet publish $bridgeProject -c Release -r win-x86 --self-contained true -o $bridgeOutput
 if ($LASTEXITCODE -ne 0) {
-    throw "SQL Bridge publish failed with exit code $LASTEXITCODE."
+    throw "x86 SQL Bridge publish failed with exit code $LASTEXITCODE."
 }
 
 $bridgeExe = Join-Path $bridgeOutput 'PdfCreator.SqlBridge.exe'
