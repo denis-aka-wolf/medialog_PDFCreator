@@ -28,6 +28,15 @@ internal static class Program
             var request = JsonSerializer.Deserialize<Request>(input, JsonOptions)
                 ?? throw new InvalidOperationException("Request payload is empty.");
             operation = request.Operation;
+            if (request.Operation == "inspectTypeLib")
+            {
+                var inspection = TypeLibraryInspector.Inspect(
+                    Required(request.TypeLibraryPath, "typeLibraryPath"));
+                protocolOutput.Write(JsonSerializer.Serialize(
+                    new { ok = true, inspection }, JsonOptions));
+                return 0;
+            }
+
             // Keep compatibility inside this single SqlClient bridge. Managed SNI
             // is an alternate networking implementation of the same provider.
             AppContext.SetSwitch(
@@ -179,5 +188,6 @@ WHERE [VIRTUAL_DISKS_ID] = @diskId;";
         public bool UseManagedNetworkingOnWindows { get; set; }
         public int TemplateId { get; set; }
         public int ParentId { get; set; }
+        public string? TypeLibraryPath { get; set; }
     }
 }
