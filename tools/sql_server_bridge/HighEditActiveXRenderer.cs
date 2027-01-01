@@ -257,18 +257,18 @@ internal static class HighEditActiveXRenderer
         public int fwType;
     }
 
-    [DllImport("user32.dll", CharSet = CharSet.Ansi, SetLastError = true)]
+    [DllImport("user32.dll", EntryPoint = "SendMessageA", ExactSpelling = true, CharSet = CharSet.Ansi, SetLastError = true)]
     private static extern IntPtr SendMessageA(
         IntPtr window, int message, IntPtr wParam, IntPtr lParam);
 
-    [DllImport("gdi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DllImport("gdi32.dll", EntryPoint = "CreateDCW", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr CreateDCW(
         string driver, string device, string? output, IntPtr initData);
 
     [DllImport("gdi32.dll", SetLastError = true)]
     private static extern int GetDeviceCaps(IntPtr hdc, int index);
 
-    [DllImport("gdi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DllImport("gdi32.dll", EntryPoint = "StartDocW", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern int StartDocW(IntPtr hdc, ref DOCINFO info);
 
     [DllImport("gdi32.dll", SetLastError = true)]
