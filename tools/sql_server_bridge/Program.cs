@@ -28,6 +28,20 @@ internal static class Program
             var request = JsonSerializer.Deserialize<Request>(input, JsonOptions)
                 ?? throw new InvalidOperationException("Request payload is empty.");
             operation = request.Operation;
+            if (request.Operation == "renderHed")
+            {
+                var renderResult = HighEditActiveXRenderer.Render(
+                    Required(request.SourcePath, "sourcePath"),
+                    Required(request.OutputPath, "outputPath"),
+                    request.PrintMode,
+                    string.IsNullOrWhiteSpace(request.PrinterName)
+                        ? "Microsoft Print to PDF"
+                        : request.PrinterName.Trim());
+                protocolOutput.Write(JsonSerializer.Serialize(
+                    new { ok = true, render = renderResult }, JsonOptions));
+                return 0;
+            }
+
             if (request.Operation == "inspectTypeLib")
             {
                 var inspection = TypeLibraryInspector.Inspect(
@@ -189,5 +203,9 @@ WHERE [VIRTUAL_DISKS_ID] = @diskId;";
         public int TemplateId { get; set; }
         public int ParentId { get; set; }
         public string? TypeLibraryPath { get; set; }
+        public string? SourcePath { get; set; }
+        public string? OutputPath { get; set; }
+        public string? PrinterName { get; set; }
+        public int PrintMode { get; set; }
     }
 }
