@@ -1,0 +1,141 @@
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+
+internal static class TypeLibraryInspector
+{
+    private const int RegKindNone = 2;
+
+    [DllImport("oleaut32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    private static extern void LoadTypeLibEx(
+        string fileName,
+        int regKind,
+        out ITypeLib typeLibrary);
+
+    public static object Inspect(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            throw new ArgumentException("A Type Library path is required.", nameof(path));
+
+        var fullPath = Path.GetFullPath(path);
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("Type Library file was not found.", fullPath);
+
+        ITypeLib? library = null;
+        try
+        {
+            LoadTypeLibEx(fullPath, RegKindNone, out library);
+            library.GetDocumentation(-1, out var libraryName, out var documentation,
+                out var helpContext, out var helpFile);
+
+            var types = new List<object>();
+            var typeCount = library.GetTypeInfoCount();
+            for (var typeIndex = 0; typeIndex < typeCount; typeIndex++)
+            {
+                library.GetTypeInfo(typeIndex, out var typeInfo);
+                IntPtr typeAttrPointer = IntPtr.Zero;
+                try
+                {
+                    typeInfo.GetTypeAttr(out typeAttrPointer);
+                    var typeAttr = Marshal.PtrToStructure<TYPEATTR>(typeAttrPointer);
+                    typeInfo.GetDocumentation(-1, out var typeName, out var typeDoc,
+                        out var typeHelpContext, out var typeHelpFile);
+
+                    var methods = new List<object>();
+                    for (var functionIndex = 0; functionIndex < typeAttr.cFuncs; functionIndex++)
+                    {
+                        IntPtr functionPointer = IntPtr.Zero;
+                        try
+                        {
+                            typeInfo.GetFuncDesc(functionIndex, out functionPointer);
+                            var function = Marshal.PtrToStructure<FUNCDESC>(functionPointer);
+                            var names = new string[Math.Max(1, function.cParams + 1)];
+                            typeInfo.GetNames(function.memid, names, names.Length, out var namesRead);
+
+                            var parameters = new List<object>();
+                            var parameterSize = Marshal.SizeOf<ELEMDESC>();
+                            for (var parameterIndex = 0; parameterIndex < function.cParams; parameterIndex++)
+                            {
+                                var parameterPointer = IntPtr.Add(
+                                    function.lprgelemdescParam, parameterIndex * parameterSize);
+                                var parameter = Marshal.PtrToStructure<ELEMDESC>(parameterPointer);
+                                parameters.Add(new
+                                {
+                                    name = parameterIndex + 1 < namesRead
+                                        ? names[parameterIndex + 1]
+                                        : $"arg{parameterIndex + 1}",
+                                    vartype = DescribeType(parameter.tdesc.vt),
+                                    vartypeCode = parameter.tdesc.vt,
+                                    flags = parameter.desc.paramdesc.wParamFlags
+                                });
+                            }
+
+                            methods.Add(new
+                            {
+                                name = namesRead > 0 ? names[0] : $"DISPID_{function.memid}",
+                                dispid = function.memid,
+                                invokeKind = function.invkind.ToString(),
+                                functionKind = function.funckind.ToString(),
+                                callingConvention = function.callconv.ToString(),
+                                returnType = DescribeType(function.elemdescFunc.tdesc.vt),
+                                returnTypeCode = function.elemdescFunc.tdesc.vt,
+                                parameters
+                            });
+                        }
+                        finally
+                        {
+                            if (functionPointer != IntPtr.Zero)
+                                typeInfo.ReleaseFuncDesc(functionPointer);
+                        }
+                    }
+
+                    types.Add(new
+                    {
+                        name = typeName,
+                        guid = typeAttr.guid,
+                        kind = typeAttr.typekind.ToString(),
+                        functionCount = typeAttr.cFuncs,
+                        variableCount = typeAttr.cVars,
+                        documentation = typeDoc,
+                        methods
+                    });
+                }
+                finally
+                {
+                    if (typeAttrPointer != IntPtr.Zero)
+                        typeInfo.ReleaseTypeAttr(typeAttrPointer);
+                    if (Marshal.IsComObject(typeInfo))
+                        Marshal.ReleaseComObject(typeInfo);
+                }
+            }
+
+            return new
+            {
+                path = fullPath,
+                libraryName,
+                documentation,
+                helpContext,
+                helpFile,
+                typeCount,
+                types
+            };
+        }
+        finally
+        {
+            if (library is not null && Marshal.IsComObject(library))
+                Marshal.ReleaseComObject(library);
+        }
+    }
+
+    private static string DescribeType(short value)
+    {
+        var type = (VarEnum)value;
+        return type switch
+        {
+            VarEnum.VT_PTR => "PTR",
+            VarEnum.VT_SAFEARRAY => "SAFEARRAY",
+            VarEnum.VT_CARRAY => "CARRAY",
+            VarEnum.VT_USERDEFINED => "USERDEFINED",
+            _ => type.ToString()
+        };
+    }
+}
