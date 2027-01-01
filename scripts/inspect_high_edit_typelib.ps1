@@ -25,35 +25,35 @@ if ([string]::IsNullOrWhiteSpace($TypeLibraryPath)) {
 } elseif (Test-Path -LiteralPath $TypeLibraryPath -PathType Leaf) {
     $TypeLibraryPath = (Resolve-Path -LiteralPath $TypeLibraryPath).Path
 } else {
-    throw "Файл Type Library не найден: $TypeLibraryPath"
+    throw "Type library file not found: $TypeLibraryPath"
 }
 
 if ([string]::IsNullOrWhiteSpace($TypeLibraryPath)) {
     throw @"
-Не удалось автоматически найти H5OCX32.TLB.
-Ожидаемое расположение рядом с репозиторием:
+Could not locate H5OCX32.TLB automatically.
+Expected location next to this repository:
   ..\MyMed\h5ocx32.ocx\H5OCX32.TLB
 
-Можно указать путь явно:
-  .\scripts\inspect_high_edit_typelib.ps1 -TypeLibraryPath 'C:\путь\H5OCX32.TLB'
+You can specify the path explicitly:
+  .\scripts\inspect_high_edit_typelib.ps1 -TypeLibraryPath 'C:\path\H5OCX32.TLB'
 "@
 }
 
 if (-not (Test-Path -LiteralPath $bridgeProject -PathType Leaf)) {
-    throw "Проект SQL Bridge не найден: $bridgeProject"
+    throw "SQL Bridge project not found: $bridgeProject"
 }
 
 Write-Host "Type Library: $TypeLibraryPath"
-Write-Host "Публикация диагностического SQL Bridge..."
+Write-Host "Publishing diagnostic SQL Bridge..."
 
 dotnet publish $bridgeProject -c Release -r win-x64 --self-contained true -o $bridgeOutput
 if ($LASTEXITCODE -ne 0) {
-    throw "Не удалось собрать SQL Bridge (код $LASTEXITCODE)."
+    throw "SQL Bridge publish failed with exit code $LASTEXITCODE."
 }
 
 $bridgeExe = Join-Path $bridgeOutput 'PdfCreator.SqlBridge.exe'
 if (-not (Test-Path -LiteralPath $bridgeExe -PathType Leaf)) {
-    throw "После публикации не найден файл: $bridgeExe"
+    throw "Bridge executable was not created: $bridgeExe"
 }
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
@@ -77,26 +77,26 @@ $request = @{
     typeLibraryPath = $TypeLibraryPath
 } | ConvertTo-Json -Compress
 
-Write-Host "Чтение COM Type Library..."
+Write-Host "Inspecting COM Type Library..."
 $rawResponse = $request | & $bridgeExe
 $exitCode = $LASTEXITCODE
 if ($exitCode -ne 0) {
-    throw "Инспектор завершился с кодом $exitCode. Подробности выше."
+    throw "Inspector failed with exit code $exitCode. See diagnostic output above."
 }
 
 $responseText = ($rawResponse -join [Environment]::NewLine).Trim()
 if ([string]::IsNullOrWhiteSpace($responseText)) {
-    throw 'Инспектор вернул пустой ответ.'
+    throw 'Inspector returned an empty response.'
 }
 
 try {
     $response = $responseText | ConvertFrom-Json
 } catch {
-    throw "Инспектор вернул некорректный JSON: $($_.Exception.Message)"
+    throw "Inspector returned invalid JSON: $($_.Exception.Message)"
 }
 
 if (-not $response.ok -or -not $response.inspection) {
-    throw "Инспектор не подтвердил успешное выполнение: $responseText"
+    throw "Inspector did not report success: $responseText"
 }
 
 $formattedJson = $response | ConvertTo-Json -Depth 100
@@ -107,11 +107,11 @@ $formattedJson = $response | ConvertTo-Json -Depth 100
 )
 
 Write-Host ''
-Write-Host 'Готово.'
+Write-Host 'Completed.'
 Write-Host "JSON: $OutputPath"
-Write-Host "Типов в библиотеке: $($response.inspection.typeCount)"
+Write-Host "Types in library: $($response.inspection.typeCount)"
 Write-Host ''
-Write-Host 'Добавь JSON в Git и отправь его в репозиторий MyMed:'
-Write-Host "  git add docs/reverse-engineering/high-edit-typelib.json"
-Write-Host "  git commit -m 'Добавлен дамп COM Type Library HighEdit'"
+Write-Host 'Commit the JSON file to the MyMed repository:'
+Write-Host '  git add docs/reverse-engineering/high-edit-typelib.json'
+Write-Host "  git commit -m 'Add HighEdit COM Type Library dump'"
 Write-Host '  git push'
