@@ -227,7 +227,7 @@ internal static class TypeLibraryInspector
             return $"CARRAY<invalid-dimensions:{dimensionCount}>";
 
         var elementDescriptor = Marshal.PtrToStructure<TYPEDESC>(arrayDescriptor);
-        var boundsOffset = typeDescriptorSize + sizeof(short);
+        var boundsOffset = (typeDescriptorSize + sizeof(short) + 3) & ~3;
         var bounds = new List<string>(dimensionCount);
         for (var dimension = 0; dimension < dimensionCount; dimension++)
         {
