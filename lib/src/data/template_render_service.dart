@@ -6,6 +6,7 @@ import '../core/document_source.dart';
 import '../core/render_contract.dart';
 import 'medialog_install_config.dart';
 import 'rtf_pdf_converter.dart';
+import 'sql_server_bridge.dart';
 import 'template_source_loader.dart';
 
 class TemplateRenderService {
