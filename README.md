@@ -115,6 +115,21 @@ if ($LASTEXITCODE -ne 0) { throw "PDF generation failed: $LASTEXITCODE" }
 
 Текущий `render` pipeline ограничен статическими RTF-шаблонами без `##Field##` workers, без отдельного заголовка/подвала и без контекста записи пациента. Такие шаблоны завершаются диагностической ошибкой без создания неполного PDF. Каждый вызов `render` обрабатывает ровно один шаблон. Массовая печать нескольких шаблонов не планируется в текущей области проекта.
 
+## Диагностика COM Type Library HighEdit
+
+Для получения полного JSON-описания интерфейсов штатного HighEdit выполните из корня репозитория:
+
+```powershell
+.\scripts\inspect_high_edit_typelib.ps1
+```
+
+Скрипт автоматически ищет `H5OCX32.TLB` в соседнем репозитории `MyMed\h5ocx32.ocx\`, публикует диагностический экземпляр существующего SQL Bridge и сохраняет результат в `MyMed\docs\reverse-engineering\high-edit-typelib.json`. Если репозитории находятся в других каталогах, путь можно передать явно:
+
+```powershell
+.\scripts\inspect_high_edit_typelib.ps1 -TypeLibraryPath 'C:\путь\H5OCX32.TLB'
+```
+
+Результат нужно добавить и отправить в репозиторий MyMed. Скрипт не подключается к SQL Server и не загружает 32-разрядный OCX.
 ## Исследование штатного HighEdit
 
 Для анализа COM-интерфейсов штатного `H5OCX32.OCX` добавлена диагностическая операция существующего SQL Bridge: `inspectTypeLib`. Она читает `H5OCX32.TLB` без загрузки OCX и без подключения к SQL Server. Операция выводит GUID интерфейсов, DISPID, тип вызова, VARTYPE результата и параметры. Инструкция запуска: [Исследование COM Type Library HighEdit](docs/research/high-edit-type-library-inspection.md).
