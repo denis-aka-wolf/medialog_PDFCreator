@@ -82,23 +82,7 @@ class SqlServerBridge {
     'useManagedNetworkingOnWindows': useManagedNetworkingOnWindows,
   });
 
-  Future<Map<String, dynamic>> renderHed({
-    required String sourcePath,
-    required String outputPath,
-    int printMode = 0,
-    String printerName = 'Microsoft Print to PDF',
-  }) => _invoke({
-    'operation': 'renderHed',
-    'sourcePath': sourcePath,
-    'outputPath': outputPath,
-    'printMode': printMode,
-    'printerName': printerName,
-  }, timeout: const Duration(minutes: 4));
-
-  Future<Map<String, dynamic>> _invoke(
-    Map<String, Object?> request, {
-    Duration timeout = const Duration(seconds: 45),
-  }) async {
+  Future<Map<String, dynamic>> _invoke(Map<String, Object?> request) async {
     if (!Platform.isWindows) {
       throw UnsupportedError('SQL Server bridge is available on Windows only.');
     }
@@ -119,7 +103,7 @@ class SqlServerBridge {
     process.stdin.write(jsonEncode(request));
     await process.stdin.close();
     final exitCode = await process.exitCode.timeout(
-      timeout,
+      const Duration(seconds: 45),
       onTimeout: () {
         process.kill();
         throw TimeoutException('SQL Server operation timed out.');
@@ -183,7 +167,7 @@ class SqlServerBridge {
         'bin',
         'Release',
         'net10.0-windows',
-        'win-x86',
+        'win-x64',
         'publish',
         'PdfCreator.SqlBridge.exe',
       ));
