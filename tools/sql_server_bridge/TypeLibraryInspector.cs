@@ -5,6 +5,7 @@ internal static class TypeLibraryInspector
 {
     private const int RegKindNone = 2;
     private const int MaxTypeDepth = 12;
+    private const int MaxArrayDimensions = 16;
 
     [DllImport("oleaut32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
     private static extern void LoadTypeLibEx(
@@ -89,6 +90,35 @@ internal static class TypeLibraryInspector
                         }
                     }
 
+                    var variables = new List<object>();
+                    for (var variableIndex = 0; variableIndex < typeAttr.cVars; variableIndex++)
+                    {
+                        IntPtr variablePointer = IntPtr.Zero;
+                        try
+                        {
+                            typeInfo.GetVarDesc(variableIndex, out variablePointer);
+                            var variable = Marshal.PtrToStructure<VARDESC>(variablePointer);
+                            var variableNames = new string[1];
+                            typeInfo.GetNames(variable.memid, variableNames, 1, out var variableNamesRead);
+                            variables.Add(new
+                            {
+                                name = variableNamesRead > 0
+                                    ? variableNames[0]
+                                    : $"DISPID_{variable.memid}",
+                                dispid = variable.memid,
+                                variableKind = variable.varkind.ToString(),
+                                vartype = DescribeType(typeInfo, variable.elemdescVar.tdesc, 0),
+                                vartypeCode = variable.elemdescVar.tdesc.vt,
+                                flags = variable.wVarFlags
+                            });
+                        }
+                        finally
+                        {
+                            if (variablePointer != IntPtr.Zero)
+                                typeInfo.ReleaseVarDesc(variablePointer);
+                        }
+                    }
+
                     types.Add(new
                     {
                         name = typeName,
@@ -100,7 +130,8 @@ internal static class TypeLibraryInspector
                         functionCount = typeAttr.cFuncs,
                         variableCount = typeAttr.cVars,
                         documentation = typeDoc,
-                        methods
+                        methods,
+                        variables
                     });
                 }
                 finally
@@ -179,8 +210,34 @@ internal static class TypeLibraryInspector
         }
 
         if (type == VarEnum.VT_CARRAY)
-            return "CARRAY<descriptor-not-decoded>";
+            return DescribeCArray(descriptor.lpValue, owner, depth + 1);
 
         return type.ToString();
+    }
+
+    private static string DescribeCArray(IntPtr arrayDescriptor, ITypeInfo owner, int depth)
+    {
+        if (arrayDescriptor == IntPtr.Zero)
+            return "CARRAY<unknown>";
+
+        var typeDescriptorSize = Marshal.SizeOf<TYPEDESC>();
+        var dimensionCount = unchecked((ushort)Marshal.ReadInt16(
+            arrayDescriptor, typeDescriptorSize));
+        if (dimensionCount == 0 || dimensionCount > MaxArrayDimensions)
+            return $"CARRAY<invalid-dimensions:{dimensionCount}>";
+
+        var elementDescriptor = Marshal.PtrToStructure<TYPEDESC>(arrayDescriptor);
+        var boundsOffset = typeDescriptorSize + sizeof(short);
+        var bounds = new List<string>(dimensionCount);
+        for (var dimension = 0; dimension < dimensionCount; dimension++)
+        {
+            var offset = boundsOffset + dimension * 8;
+            var elementCount = unchecked((uint)Marshal.ReadInt32(arrayDescriptor, offset));
+            var lowerBound = Marshal.ReadInt32(arrayDescriptor, offset + 4);
+            bounds.Add($"{lowerBound}..{(long)lowerBound + elementCount - 1}");
+        }
+
+        return $"CARRAY<{DescribeType(owner, elementDescriptor, depth)}; " +
+               $"dimensions={dimensionCount}; bounds=[{string.Join(", ", bounds)}]>";
     }
 }
