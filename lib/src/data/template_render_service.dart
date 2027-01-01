@@ -4,7 +4,6 @@ import 'dart:io';
 import '../core/diagnostic.dart';
 import '../core/document_source.dart';
 import '../core/render_contract.dart';
-import 'hed_text_preview_generator.dart';
 import 'medialog_install_config.dart';
 import 'rtf_pdf_converter.dart';
 import 'template_source_loader.dart';
@@ -82,15 +81,23 @@ class TemplateRenderService {
       );
     }
     if (isHed) {
-      final sourceBytes = await File(template.filePath).readAsBytes();
+      if ((template.headFootId ?? 0) > 0) {
+        throw TemplateRenderException(
+          'Шаблон TEMPLATE_ID=${source.id} использует отдельный ресурс '
+          'HEAD/FOOT (HeadFoot_ID=${template.headFootId}). Его загрузка '
+          'через вспомогательные экземпляры HighEdit ещё не реализована. '
+          'PDF не создан, чтобы не выдавать документ без колонтитулов за полный.',
+        );
+      }
+
       final temporaryPath =
           '$outputPath.${DateTime.now().microsecondsSinceEpoch}.tmp.pdf';
       final temporaryFile = File(temporaryPath);
       try {
-        await const HedTextPreviewGenerator().generate(
-          bytes: sourceBytes,
+        await const SqlServerBridge().renderHed(
+          sourcePath: template.filePath,
           outputPath: temporaryPath,
-          templateId: source.id,
+          printMode: template.printMode ?? 0,
         );
         final pdfBytes = await temporaryFile.readAsBytes();
         _validatePdf(pdfBytes);
@@ -98,18 +105,12 @@ class TemplateRenderService {
         return RenderResult(
           outputPath: File(outputPath).absolute.path,
           pageCount: _countPages(pdfBytes),
-          diagnostics: [
-            const Diagnostic(
-              code: 'HED_DRAFT_PREVIEW_ONLY',
-              message: 'PDF создан из подтверждённых текстовых и графических ресурсов HED. Геометрия, исходные стили, точное расположение графики и вычисляемые поля не восстановлены; результат является черновым просмотром, а не точной копией оригинала.',
+          diagnostics: const [
+            Diagnostic(
+              code: 'HED_NATIVE_HIGH_EDIT',
+              message: 'Документ загружен штатным 32-разрядным HighEdit ActiveX и выведен через PrintInsertDoc в PDF-принтер. Динамические поля Medialog и отдельные HEAD/FOOT-ресурсы пока не подставляются.',
               severity: DiagnosticSeverity.warning,
             ),
-            if ((template.headFootId ?? 0) > 0)
-              Diagnostic(
-                code: 'HED_HEADFOOT_OMITTED',
-                message: 'У шаблона задан HeadFoot_ID=${template.headFootId}. Отдельные ресурсы верхнего/нижнего колонтитула пока не включены в черновой PDF.',
-                severity: DiagnosticSeverity.warning,
-              ),
           ],
         );
       } finally {
