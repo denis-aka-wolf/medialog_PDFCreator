@@ -4,6 +4,7 @@ using System.Runtime.InteropServices.ComTypes;
 internal static class TypeLibraryInspector
 {
     private const int RegKindNone = 2;
+    private const int MaxTypeDepth = 12;
 
     [DllImport("oleaut32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
     private static extern void LoadTypeLibEx(
@@ -38,7 +39,7 @@ internal static class TypeLibraryInspector
                     typeInfo.GetTypeAttr(out typeAttrPointer);
                     var typeAttr = Marshal.PtrToStructure<TYPEATTR>(typeAttrPointer);
                     typeInfo.GetDocumentation(-1, out var typeName, out var typeDoc,
-                        out var typeHelpContext, out var typeHelpFile);
+                        out _, out _);
 
                     var methods = new List<object>();
                     for (var functionIndex = 0; functionIndex < typeAttr.cFuncs; functionIndex++)
@@ -63,7 +64,7 @@ internal static class TypeLibraryInspector
                                     name = parameterIndex + 1 < namesRead
                                         ? names[parameterIndex + 1]
                                         : $"arg{parameterIndex + 1}",
-                                    vartype = DescribeType(parameter.tdesc.vt),
+                                    vartype = DescribeType(typeInfo, parameter.tdesc, 0),
                                     vartypeCode = parameter.tdesc.vt,
                                     flags = parameter.desc.paramdesc.wParamFlags
                                 });
@@ -76,7 +77,7 @@ internal static class TypeLibraryInspector
                                 invokeKind = function.invkind.ToString(),
                                 functionKind = function.funckind.ToString(),
                                 callingConvention = function.callconv.ToString(),
-                                returnType = DescribeType(function.elemdescFunc.tdesc.vt),
+                                returnType = DescribeType(typeInfo, function.elemdescFunc.tdesc, 0),
                                 returnTypeCode = function.elemdescFunc.tdesc.vt,
                                 parameters
                             });
@@ -129,16 +130,57 @@ internal static class TypeLibraryInspector
         }
     }
 
-    private static string DescribeType(short value)
+    private static string DescribeType(ITypeInfo owner, TYPEDESC descriptor, int depth)
     {
-        var type = (VarEnum)value;
-        return type switch
+        var type = (VarEnum)descriptor.vt;
+        if (depth >= MaxTypeDepth)
+            return $"{type}(depth-limit)";
+
+        if (type is VarEnum.VT_PTR or VarEnum.VT_SAFEARRAY)
         {
-            VarEnum.VT_PTR => "PTR",
-            VarEnum.VT_SAFEARRAY => "SAFEARRAY",
-            VarEnum.VT_CARRAY => "CARRAY",
-            VarEnum.VT_USERDEFINED => "USERDEFINED",
-            _ => type.ToString()
-        };
+            if (descriptor.lpValue == IntPtr.Zero)
+                return $"{type}<unknown>";
+
+            var nested = Marshal.PtrToStructure<TYPEDESC>(descriptor.lpValue);
+            return $"{type}<{DescribeType(owner, nested, depth + 1)}>";
+        }
+
+        if (type == VarEnum.VT_USERDEFINED)
+        {
+            if (descriptor.lpValue == IntPtr.Zero)
+                return "USERDEFINED<unknown>";
+
+            ITypeInfo? referencedInfo = null;
+            IntPtr referencedAttrPointer = IntPtr.Zero;
+            try
+            {
+                var href = Marshal.ReadInt32(descriptor.lpValue);
+                owner.GetRefTypeInfo(href, out referencedInfo);
+                referencedInfo.GetTypeAttr(out referencedAttrPointer);
+                var attr = Marshal.PtrToStructure<TYPEATTR>(referencedAttrPointer);
+                referencedInfo.GetDocumentation(-1, out var name, out _, out _, out _);
+
+                if (attr.typekind == TYPEKIND.TKIND_ALIAS)
+                    return $"ALIAS<{name}:{DescribeType(referencedInfo, attr.tdescAlias, depth + 1)}>";
+
+                return $"USERDEFINED<{name};{attr.typekind};{attr.guid}>";
+            }
+            catch (COMException error)
+            {
+                return $"USERDEFINED<unresolved:{error.HResult:X8}>";
+            }
+            finally
+            {
+                if (referencedAttrPointer != IntPtr.Zero && referencedInfo is not null)
+                    referencedInfo.ReleaseTypeAttr(referencedAttrPointer);
+                if (referencedInfo is not null && Marshal.IsComObject(referencedInfo))
+                    Marshal.ReleaseComObject(referencedInfo);
+            }
+        }
+
+        if (type == VarEnum.VT_CARRAY)
+            return "CARRAY<descriptor-not-decoded>";
+
+        return type.ToString();
     }
 }
