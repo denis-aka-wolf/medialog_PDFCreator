@@ -67,7 +67,8 @@ internal static class TypeLibraryInspector
                                         : $"arg{parameterIndex + 1}",
                                     vartype = DescribeType(typeInfo, parameter.tdesc, 0),
                                     vartypeCode = parameter.tdesc.vt,
-                                    flags = parameter.desc.paramdesc.wParamFlags
+                                    flags = parameter.desc.paramdesc.wParamFlags,
+                                    flagNames = DescribeParameterFlags(parameter.desc.paramdesc.wParamFlags)
                                 });
                             }
 
@@ -159,6 +160,19 @@ internal static class TypeLibraryInspector
             if (library is not null && Marshal.IsComObject(library))
                 Marshal.ReleaseComObject(library);
         }
+    }
+
+    private static string DescribeParameterFlags(short flags)
+    {
+        var names = new List<string>();
+        if ((flags & 0x01) != 0) names.Add("FIN");
+        if ((flags & 0x02) != 0) names.Add("FOUT");
+        if ((flags & 0x04) != 0) names.Add("FLCID");
+        if ((flags & 0x08) != 0) names.Add("FRETVAL");
+        if ((flags & 0x10) != 0) names.Add("FOPT");
+        if ((flags & 0x20) != 0) names.Add("FHASDEFAULT");
+        if ((flags & 0x40) != 0) names.Add("FHASCUSTDATA");
+        return names.Count == 0 ? "none" : string.Join("|", names);
     }
 
     private static string DescribeType(ITypeInfo owner, TYPEDESC descriptor, int depth)
