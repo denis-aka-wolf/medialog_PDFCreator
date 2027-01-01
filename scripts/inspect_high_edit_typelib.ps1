@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $bridgeProject = Join-Path $projectRoot 'tools\sql_server_bridge\PdfCreator.SqlBridge.csproj'
-$bridgeOutput = Join-Path $projectRoot 'out\high-edit-typelib-inspector'
+$bridgeOutput = Join-Path $projectRoot 'out\high-edit-typelib-inspector-x86'
 $defaultTypeLibraryCandidates = @(
     (Join-Path $projectRoot '..\MyMed\h5ocx32.ocx\H5OCX32.TLB'),
     (Join-Path $projectRoot '..\MyMED\h5ocx32.ocx\H5OCX32.TLB'),
