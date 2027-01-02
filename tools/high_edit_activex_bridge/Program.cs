@@ -85,11 +85,10 @@ internal static class HighEditRenderer
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
         if (File.Exists(output)) File.Delete(output);
 
-        // HighEdit performs its own runtime-license lookup for H5OCX32.LIC.
-        // Keep the worker's current directory in the actual Medialog install,
-        // not beside the published bridge executable.
+        // HighEdit ищет штатный файл runtime-лицензии H5OCX32.LIC.
+        // Проверяем каталог Medialog, BaseFiles, каталог исходного HED и каталог OCX.
         var licenseDirectory = FindLicenseDirectory(source, medialogDirectory,
-            baseFilesDirectory, AppContext.BaseDirectory);
+            baseFilesDirectory, AppContext.BaseDirectory, GetRegisteredOcxDirectory());
         var workingDirectory = licenseDirectory ?? ExistingDirectory(medialogDirectory)
             ?? ExistingDirectory(baseFilesDirectory) ?? AppContext.BaseDirectory;
         Directory.SetCurrentDirectory(workingDirectory);
@@ -229,10 +228,29 @@ internal static class HighEditRenderer
         foreach (var candidate in candidates)
         {
             var directory = ExistingDirectory(candidate);
-            if (directory is null || !seen.Add(directory)) continue;
-            if (File.Exists(Path.Combine(directory, "H5OCX32.LIC"))) return directory;
+            while (directory is not null && seen.Add(directory))
+            {
+                if (File.Exists(Path.Combine(directory, "H5OCX32.LIC"))) return directory;
+                var parent = Directory.GetParent(directory);
+                directory = parent?.FullName;
+            }
         }
         return null;
+    }
+
+    private static string? GetRegisteredOcxDirectory()
+    {
+        try
+        {
+            using var classes = Microsoft.Win32.RegistryKey.OpenBaseKey(
+                Microsoft.Win32.RegistryHive.LocalMachine,
+                Microsoft.Win32.RegistryView.Registry32);
+            using var key = classes.OpenSubKey(
+                @"SOFTWARE\\Classes\\CLSID\\" + HighEditClsid + @"\\InprocServer32");
+            var server = key?.GetValue(null) as string;
+            return string.IsNullOrWhiteSpace(server) ? null : Path.GetDirectoryName(server);
+        }
+        catch { return null; }
     }
 
     private static string? ExistingDirectory(string? value)
