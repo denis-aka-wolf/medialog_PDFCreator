@@ -97,6 +97,8 @@ class TemplateRenderService {
         await const HighEditActiveXBridge().render(
           sourcePath: template.filePath,
           outputPath: temporaryPath,
+          medialogDirectory: config.medialogDirectory,
+          baseFilesDirectory: config.baseFilesDirectory,
           printMode: template.printMode ?? 0,
         );
         final pdfBytes = await temporaryFile.readAsBytes();
