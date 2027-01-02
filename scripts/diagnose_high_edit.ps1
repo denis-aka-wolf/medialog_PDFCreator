@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$MedialogDirectory = 'C:\Medialog',
+    [string]$BaseFilesDirectory,
     [string]$OutputPath
 )
 
@@ -19,6 +20,7 @@ $results = [ordered]@{
 
 $roots = @(
     $MedialogDirectory,
+    $BaseFilesDirectory,
     (Join-Path $env:windir 'SysWOW64'),
     (Join-Path $env:windir 'System32')
 ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } | Select-Object -Unique
