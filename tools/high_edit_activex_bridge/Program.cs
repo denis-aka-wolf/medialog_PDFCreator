@@ -246,7 +246,7 @@ internal static class HighEditRenderer
                 Microsoft.Win32.RegistryHive.LocalMachine,
                 Microsoft.Win32.RegistryView.Registry32);
             using var key = classes.OpenSubKey(
-                @"SOFTWARE\\Classes\\CLSID\\" + HighEditClsid + @"\\InprocServer32");
+                @"SOFTWARE\Classes\CLSID\" + HighEditClsid + @"\InprocServer32");
             var server = key?.GetValue(null) as string;
             return string.IsNullOrWhiteSpace(server) ? null : Path.GetDirectoryName(server);
         }
