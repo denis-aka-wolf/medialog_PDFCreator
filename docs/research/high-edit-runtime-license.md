@@ -35,6 +35,31 @@ Bridge не копирует лицензию, не создаёт её и не 
 
 В JSON-результат успешной активации добавлены поля `workingDirectory`, `licenseFileFound` и `licenseFilePath`. Эти значения показывают, где выполнялась активация и был ли найден файл по ожидаемому имени.
 
+## Сопоставление со способом создания HighEdit в Automedi
+
+В декомпилированном `Medialog/Automedi.exe_/He_Form.pas` основной редактор создаётся обычным вызовом `TOleControl.Create(THighEditPro)` (адрес `00E88081`). Перед этим `THighEditPro.InitControlData` вызывает `sub_00AE5BF0`, которая загружает `h5ocx32.ocx` через `LoadLibraryA`, а затем назначает объекту указатель на статическую структуру ControlData по адресу `0x01479010`.
+
+После создания Automedi получает COM-интерфейс `_DHighEdit` через `TOleControl.GetOleObject` и `QueryInterface` с IID `{EB61B860-1873-11D0-99B4-00550076453D}`. В просмотренных фрагментах Automedi не обнаружен явный вызов `IClassFactory2::CreateInstanceLic` или `CoCreateInstance` из прикладного кода. Это не доказывает отсутствие лицензированных данных: стандартный VCL `TOleControl` получает параметры создания из ControlData, а сама статическая структура по адресу `0x01479010` в текстовой декомпиляции не раскрыта.
+
+Практический вывод: наиболее перспективная точка дальнейшего исследования не строка copyright в OCX, а структура ControlData, используемая штатным `THighEditPro`. Чтобы установить, передаёт ли Automedi встроенный license key, нужен анализ соответствующего участка данных в оригинальном `Automedi.exe`/его памяти либо официальная runtime-лицензия от поставщика. Сам по себе вызов `TOleControl.Create` не доказывает, что контроль создаётся без лицензии.
+
+## Диагностика IClassFactory2 в Bridge
+
+В x86 Bridge добавлена безопасная предварительная проверка COM class factory:
+
+- вызывает `CoGetClassObject` для CLSID HighEdit с IID `IClassFactory2`;
+- вызывает только `GetLicInfo`;
+- фиксирует HRESULT, `fRuntimeKeyAvail` и `fLicVerified`;
+- не вызывает `RequestLicKey`, не извлекает ключ и не записывает данные в реестр.
+
+Результат включается в диагностический JSON успешного рендеринга. При ошибке активации он включается в текст ошибки, чтобы отличить отсутствие IClassFactory2 от наличия фабрики без доступной runtime-лицензии.
+
+Добавлен сценарий `scripts/diagnose_high_edit.ps1`. Он собирает сведения о файлах HighEdit/OC30/MFCANS32, 32-разрядной COM-регистрации и только имена подразделов `Licenses`. Значения лицензий намеренно не выводятся. Запуск:
+
+```powershell
+.\scripts\diagnose_high_edit.ps1 -MedialogDirectory 'C:\Medialog' -OutputPath .\high_edit_diagnostic.json
+```
+
 ## Что остаётся проверить на целевом компьютере
 
 Сборка и фактическая активация на Windows здесь не выполнялись. После обновления и сборки необходимо проверить:
