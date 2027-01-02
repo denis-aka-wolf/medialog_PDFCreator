@@ -87,8 +87,11 @@ internal static class HighEditRenderer
 
         // HighEdit ищет штатный файл runtime-лицензии H5OCX32.LIC.
         // Проверяем каталог Medialog, BaseFiles, каталог исходного HED и каталог OCX.
+        var registeredOcx = GetRegisteredOcxPath();
         var licenseDirectory = FindLicenseDirectory(Path.GetDirectoryName(source), medialogDirectory,
-            baseFilesDirectory, AppContext.BaseDirectory, GetRegisteredOcxDirectory());
+            baseFilesDirectory, AppContext.BaseDirectory,
+            registeredOcx is null ? null : Path.GetDirectoryName(registeredOcx));
+        var activationDiagnostics = ProbeActivation();
         var workingDirectory = licenseDirectory ?? ExistingDirectory(medialogDirectory)
             ?? ExistingDirectory(baseFilesDirectory) ?? AppContext.BaseDirectory;
         Directory.SetCurrentDirectory(workingDirectory);
@@ -132,7 +135,12 @@ internal static class HighEditRenderer
         if (!thread.Join(TimeSpan.FromMinutes(3)))
             throw new TimeoutException("Истекло время ожидания HighEdit ActiveX (180 секунд).");
         if (error is not null)
-            throw new InvalidOperationException("Ошибка HighEdit: " + error.Message, error);
+        {
+            var details = JsonSerializer.Serialize(activationDiagnostics, JsonOptions);
+            throw new InvalidOperationException(
+                "Ошибка активации/работы HighEdit: " + error.Message +
+                " Диагностика COM-лицензирования: " + details, error);
+        }
 
         var bytes = File.ReadAllBytes(output);
         if (bytes.Length < 5 || Encoding.ASCII.GetString(bytes, 0, 5) != "%PDF-")
@@ -146,6 +154,7 @@ internal static class HighEditRenderer
             workingDirectory,
             licenseFileFound = licenseDirectory is not null,
             licenseFilePath = licenseDirectory is null ? null : Path.Combine(licenseDirectory, "H5OCX32.LIC"),
+            activationDiagnostics,
             outputPath = output,
             printerName = printer,
             outputBytes = bytes.Length,
@@ -238,7 +247,7 @@ internal static class HighEditRenderer
         return null;
     }
 
-    private static string? GetRegisteredOcxDirectory()
+    private static string? GetRegisteredOcxPath()
     {
         try
         {
@@ -248,9 +257,47 @@ internal static class HighEditRenderer
             using var key = classes.OpenSubKey(
                 @"SOFTWARE\Classes\CLSID\" + HighEditClsid + @"\InprocServer32");
             var server = key?.GetValue(null) as string;
-            return string.IsNullOrWhiteSpace(server) ? null : Path.GetDirectoryName(server);
+            return string.IsNullOrWhiteSpace(server) ? null : Path.GetFullPath(server);
         }
         catch { return null; }
+    }
+
+    private static object ProbeActivation()
+    {
+        var clsid = new Guid(HighEditClsid);
+        var iid = typeof(IClassFactory2).GUID;
+        IClassFactory2? factory = null;
+        try
+        {
+            var hr = CoGetClassObject(ref clsid, 1, IntPtr.Zero, ref iid, out factory);
+            if (hr < 0)
+                return new { classFactoryAvailable = false, hresult = $"0x{hr:X8}" };
+            var info = new LICINFO { cbLicInfo = Marshal.SizeOf<LICINFO>() };
+            hr = factory.GetLicInfo(ref info);
+            return new
+            {
+                classFactoryAvailable = true,
+                getLicInfoHresult = $"0x{hr:X8}",
+                runtimeKeyAvailable = info.fRuntimeKeyAvail,
+                licenseVerified = info.fLicVerified,
+                registeredOcxPath = GetRegisteredOcxPath(),
+                note = "Ключ лицензии не запрашивается и не извлекается."
+            };
+        }
+        catch (Exception exception)
+        {
+            return new
+            {
+                classFactoryAvailable = factory is not null,
+                probeError = exception.Message,
+                registeredOcxPath = GetRegisteredOcxPath()
+            };
+        }
+        finally
+        {
+            if (factory is not null && Marshal.IsComObject(factory))
+                Marshal.ReleaseComObject(factory);
+        }
     }
 
     private static string? ExistingDirectory(string? value)
@@ -288,6 +335,31 @@ internal static class HighEditRenderer
         public HighEditHost() : base(HighEditClsid) { }
         public object? ControlObject => GetOcx();
     }
+
+    [ComImport, Guid("B196B28F-BAB4-101A-B69C-00AA00341D07"),
+     InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IClassFactory2
+    {
+        [PreserveSig] int CreateInstance(IntPtr outer, ref Guid iid, out IntPtr instance);
+        [PreserveSig] int LockServer([MarshalAs(UnmanagedType.Bool)] bool locked);
+        [PreserveSig] int GetLicInfo(ref LICINFO info);
+        [PreserveSig] int RequestLicKey(int reserved, [MarshalAs(UnmanagedType.BStr)] out string key);
+        [PreserveSig] int CreateInstanceLic(IntPtr outer, IntPtr reserved, ref Guid iid,
+            [MarshalAs(UnmanagedType.BStr)] string key,
+            [MarshalAs(UnmanagedType.Interface)] out object instance);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LICINFO
+    {
+        public int cbLicInfo;
+        [MarshalAs(UnmanagedType.Bool)] public bool fRuntimeKeyAvail;
+        [MarshalAs(UnmanagedType.Bool)] public bool fLicVerified;
+    }
+
+    [DllImport("ole32.dll", PreserveSig = true)]
+    private static extern int CoGetClassObject(ref Guid clsid, int context, IntPtr serverInfo,
+        ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IClassFactory2 factory);
 
     [ComImport, Guid("00000114-0000-0000-C000-000000000046"),
      InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
