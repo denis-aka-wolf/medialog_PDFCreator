@@ -162,9 +162,6 @@ internal static class HighEditRenderer
         }
         finally { Marshal.FreeHGlobal(path); }
 
-        if (loaded == IntPtr.Zero)
-            throw new InvalidOperationException($"HighEdit отклонил HED (сообщение 0x{message:X}).");
-
         var printerAccepted = Invoke(control, "SetInstancePrinter", printer);
         if (printerAccepted is bool accepted && !accepted)
             throw new InvalidOperationException($"HighEdit не принял принтер «{printer}».");
