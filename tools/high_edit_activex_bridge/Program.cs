@@ -42,6 +42,8 @@ internal static class Program
 
     private sealed class RenderRequest
     {
+        public RenderRequest() { }
+
         public string SourcePath { get; set; } = "";
         public string OutputPath { get; set; } = "";
         public int PrintMode { get; set; }
