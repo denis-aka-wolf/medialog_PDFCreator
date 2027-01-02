@@ -162,8 +162,9 @@ internal static class TypeLibraryInspector
         }
     }
 
-    private static string DescribeParameterFlags(short flags)
+    private static string DescribeParameterFlags(PARAMFLAG parameterFlags)
     {
+        var flags = (short)parameterFlags;
         var names = new List<string>();
         if ((flags & 0x01) != 0) names.Add("FIN");
         if ((flags & 0x02) != 0) names.Add("FOUT");
