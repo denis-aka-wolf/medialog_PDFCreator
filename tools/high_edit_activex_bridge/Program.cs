@@ -87,7 +87,7 @@ internal static class HighEditRenderer
 
         // HighEdit ищет штатный файл runtime-лицензии H5OCX32.LIC.
         // Проверяем каталог Medialog, BaseFiles, каталог исходного HED и каталог OCX.
-        var licenseDirectory = FindLicenseDirectory(source, medialogDirectory,
+        var licenseDirectory = FindLicenseDirectory(Path.GetDirectoryName(source), medialogDirectory,
             baseFilesDirectory, AppContext.BaseDirectory, GetRegisteredOcxDirectory());
         var workingDirectory = licenseDirectory ?? ExistingDirectory(medialogDirectory)
             ?? ExistingDirectory(baseFilesDirectory) ?? AppContext.BaseDirectory;
