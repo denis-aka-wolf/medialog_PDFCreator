@@ -23,7 +23,7 @@ internal static class Program
             var json = Console.In.ReadToEnd();
             var request = JsonSerializer.Deserialize<RenderRequest>(json, JsonOptions)
                 ?? throw new InvalidOperationException("Пустой запрос HighEdit Bridge.");
-            var result = HighEditRenderer.Render(request);
+            var result = HighEditRenderer.Render(request.SourcePath, request.OutputPath, request.PrintMode, request.PrinterName);
             protocol.Write(JsonSerializer.Serialize(new { ok = true, render = result }, JsonOptions));
             return 0;
         }
@@ -57,14 +57,13 @@ internal static class HighEditRenderer
     private const int WmLoadPrintMode1 = 0x483;
     private const int WmLoadPrintMode2 = 0x485;
 
-    public static object Render(dynamic request)
+    public static object Render(string sourcePath, string outputPath, int printMode, string printerName)
     {
-        var source = Path.GetFullPath((string)request.SourcePath);
-        var output = Path.GetFullPath((string)request.OutputPath);
-        var printer = string.IsNullOrWhiteSpace((string)request.PrinterName)
+        var source = Path.GetFullPath(sourcePath);
+        var output = Path.GetFullPath(outputPath);
+        var printer = string.IsNullOrWhiteSpace(printerName)
             ? "Microsoft Print to PDF"
-            : ((string)request.PrinterName).Trim();
-        var printMode = (int)request.PrintMode;
+            : printerName.Trim();
 
         if (IntPtr.Size != 4)
             throw new PlatformNotSupportedException("HighEdit ActiveX требует 32-разрядный процесс.");
