@@ -213,10 +213,10 @@ else {
             throw 'Runtime DLL copy verification failed.'
         }
         if (-not (Test-Path (Join-Path $staging 'PdfCreator.SqlBridge.exe') -PathType Leaf)) {
-            throw 'SQL Server bridge copy verification failed. The release must contain both executables.'
+            throw 'SQL Server bridge copy verification failed.'
+        }
         if (-not (Test-Path (Join-Path $staging 'HighEdit.ActiveXBridge.exe') -PathType Leaf)) {
             throw 'HighEdit ActiveX bridge copy verification failed.'
-        }
         }
         if (-not (Test-Path (Join-Path $staging 'render_pdf.ps1') -PathType Leaf)) {
             throw 'PDF command wrapper copy verification failed.'
