@@ -23,7 +23,9 @@ internal static class Program
             var json = Console.In.ReadToEnd();
             var request = JsonSerializer.Deserialize<RenderRequest>(json, JsonOptions)
                 ?? throw new InvalidOperationException("Пустой запрос HighEdit Bridge.");
-            var result = HighEditRenderer.Render(request.SourcePath, request.OutputPath, request.PrintMode, request.PrinterName);
+            var result = HighEditRenderer.Render(request.SourcePath, request.OutputPath,
+                request.MedialogDirectory, request.BaseFilesDirectory,
+                request.PrintMode, request.PrinterName);
             protocol.Write(JsonSerializer.Serialize(new { ok = true, render = result }, JsonOptions));
             return 0;
         }
@@ -46,6 +48,8 @@ internal static class Program
 
         public string SourcePath { get; set; } = "";
         public string OutputPath { get; set; } = "";
+        public string? MedialogDirectory { get; set; }
+        public string? BaseFilesDirectory { get; set; }
         public int PrintMode { get; set; }
         public string PrinterName { get; set; } = "Microsoft Print to PDF";
     }
@@ -59,7 +63,9 @@ internal static class HighEditRenderer
     private const int WmLoadPrintMode1 = 0x483;
     private const int WmLoadPrintMode2 = 0x485;
 
-    public static object Render(string sourcePath, string outputPath, int printMode, string printerName)
+    public static object Render(string sourcePath, string outputPath,
+        string? medialogDirectory, string? baseFilesDirectory,
+        int printMode, string printerName)
     {
         var source = Path.GetFullPath(sourcePath);
         var output = Path.GetFullPath(outputPath);
@@ -78,6 +84,15 @@ internal static class HighEditRenderer
 
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
         if (File.Exists(output)) File.Delete(output);
+
+        // HighEdit performs its own runtime-license lookup for H5OCX32.LIC.
+        // Keep the worker's current directory in the actual Medialog install,
+        // not beside the published bridge executable.
+        var licenseDirectory = FindLicenseDirectory(source, medialogDirectory,
+            baseFilesDirectory, AppContext.BaseDirectory);
+        var workingDirectory = licenseDirectory ?? ExistingDirectory(medialogDirectory)
+            ?? ExistingDirectory(baseFilesDirectory) ?? AppContext.BaseDirectory;
+        Directory.SetCurrentDirectory(workingDirectory);
 
         object? failure = null;
         Exception? error = null;
@@ -129,6 +144,9 @@ internal static class HighEditRenderer
         return new
         {
             sourcePath = source,
+            workingDirectory,
+            licenseFileFound = licenseDirectory is not null,
+            licenseFilePath = licenseDirectory is null ? null : Path.Combine(licenseDirectory, "H5OCX32.LIC"),
             outputPath = output,
             printerName = printer,
             outputBytes = bytes.Length,
@@ -203,6 +221,25 @@ internal static class HighEditRenderer
             DeleteDC(hdc);
         }
         return $"0x{message:X}";
+    }
+
+    private static string? FindLicenseDirectory(params string?[] candidates)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var candidate in candidates)
+        {
+            var directory = ExistingDirectory(candidate);
+            if (directory is null || !seen.Add(directory)) continue;
+            if (File.Exists(Path.Combine(directory, "H5OCX32.LIC"))) return directory;
+        }
+        return null;
+    }
+
+    private static string? ExistingDirectory(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var fullPath = Path.GetFullPath(value);
+        return Directory.Exists(fullPath) ? fullPath : null;
     }
 
     private static int SelectLoadMessage(string path, int printMode)
