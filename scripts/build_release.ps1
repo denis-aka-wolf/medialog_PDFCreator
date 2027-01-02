@@ -130,6 +130,7 @@ else {
     Invoke-Checked 'flutter' @('pub', 'get') 'Resolve dependencies'
 
     Invoke-Checked 'dotnet' @('publish', (Join-Path $root 'tools\sql_server_bridge\PdfCreator.SqlBridge.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true') 'Build bundled SQL Server bridge'
+    Invoke-Checked 'dotnet' @('publish', (Join-Path $root 'tools\high_edit_activex_bridge\HighEdit.ActiveXBridge.csproj'), '-c', 'Release', '-r', 'win-x86', '--self-contained', 'true') 'Build isolated HighEdit ActiveX bridge'
     
     if (-not $SkipAnalyze) {
         Write-Host ([Environment]::NewLine + '==> Run analyzer') -ForegroundColor Cyan
@@ -174,6 +175,11 @@ else {
         throw ('SQL Server bridge publish output is missing: ' + $bridgeExe)
     }
     Copy-Item -LiteralPath $bridgeExe -Destination (Join-Path $release 'PdfCreator.SqlBridge.exe') -Force
+    $highEditBridgeExe = Join-Path $root 'tools\high_edit_activex_bridge\bin\Release\net10.0-windows\win-x86\publish\HighEdit.ActiveXBridge.exe'
+    if (-not (Test-Path $highEditBridgeExe -PathType Leaf)) {
+        throw ('HighEdit ActiveX bridge publish output is missing: ' + $highEditBridgeExe)
+    }
+    Copy-Item -LiteralPath $highEditBridgeExe -Destination (Join-Path $release 'HighEdit.ActiveXBridge.exe') -Force
     # Remove leftovers from older releases: render mode is hosted by the Flutter EXE.
     $legacyCliRuntime = Join-Path $release 'cli_runtime'
     if (Test-Path -LiteralPath $legacyCliRuntime -PathType Container) {
@@ -207,6 +213,9 @@ else {
         }
         if (-not (Test-Path (Join-Path $staging 'PdfCreator.SqlBridge.exe') -PathType Leaf)) {
             throw 'SQL Server bridge copy verification failed. The release must contain both executables.'
+        if (-not (Test-Path (Join-Path $staging 'HighEdit.ActiveXBridge.exe') -PathType Leaf)) {
+            throw 'HighEdit ActiveX bridge copy verification failed.'
+        }
         }
         if (-not (Test-Path (Join-Path $staging 'render_pdf.ps1') -PathType Leaf)) {
             throw 'PDF command wrapper copy verification failed.'
