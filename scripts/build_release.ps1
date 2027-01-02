@@ -51,7 +51,7 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw 'Git was not found in PATH.'
 }
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    throw '.NET SDK 10 is required to build the SQL Server bridge.'
+    throw '.NET SDK 10 is required to build the SQL Server and HighEdit ActiveX bridges.'
 }
 
 $testFile = Join-Path $root 'test\widget_test.dart'
