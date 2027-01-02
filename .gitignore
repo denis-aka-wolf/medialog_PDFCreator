@@ -26,3 +26,6 @@ tools/sql_server_bridge/obj/
 # Flutter-generated plugin metadata (machine-local)
 /.flutter-plugins
 /.flutter-plugins-dependencies
+
+**/bin/
+**/obj/
