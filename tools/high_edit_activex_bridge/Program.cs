@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 internal static class Program
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
@@ -136,7 +136,7 @@ internal static class HighEditRenderer
             throw new TimeoutException("Истекло время ожидания HighEdit ActiveX (180 секунд).");
         if (error is not null)
         {
-            var details = JsonSerializer.Serialize(activationDiagnostics, JsonOptions);
+            var details = JsonSerializer.Serialize(activationDiagnostics, Program.JsonOptions);
             throw new InvalidOperationException(
                 "Ошибка активации/работы HighEdit: " + error.Message +
                 " Диагностика COM-лицензирования: " + details, error);
