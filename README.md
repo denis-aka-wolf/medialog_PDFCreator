@@ -142,11 +142,12 @@ if ($LASTEXITCODE -ne 0) { throw "PDF generation failed: $LASTEXITCODE" }
 
 Для анализа COM-интерфейсов штатного `H5OCX32.OCX` добавлена диагностическая операция существующего SQL Bridge: `inspectTypeLib`. Она читает `H5OCX32.TLB` без загрузки OCX и без подключения к SQL Server. Операция выводит GUID интерфейсов, DISPID, тип вызова, VARTYPE результата и параметры. Инструкция запуска: [Исследование COM Type Library HighEdit](docs/research/high-edit-type-library-inspection.md).
 
-Это подготовительный этап интеграции штатного движка. Сам OCX остаётся 32-разрядным и не загружается в текущий x64 Bridge. Проверка COM-активации и печати ещё не выполнена.
+Сам OCX остаётся 32-разрядным и загружается только отдельным x86 ActiveX Bridge. SQL Bridge остаётся x64. Проверка COM-активации и печати ещё не выполнена.
 
 ## Документация
 
 - [Архитектура](docs/architecture/overview.md)
+- [Исследование и прототип отдельного HighEdit ActiveX Bridge](docs/research/high-edit-activex-rendering-prototype.md)
 - [Строгий критерий визуальной совместимости](docs/quality/visual-fidelity.md)
 - [План этапов и контрольные точки](docs/roadmap.md)
 - [Требования к golden fixtures](fixtures/README.md)
