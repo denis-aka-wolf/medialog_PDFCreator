@@ -29,7 +29,9 @@ $wanted = @('H5OCX32.LIC','h5ocx32.ocx','H5OCX32.TLB','OC30.DLL','MFCANS32.DLL')
 foreach ($root in $roots) {
     foreach ($name in $wanted) {
         try {
-            $recurse = [string]::Equals($root, $MedialogDirectory, [StringComparison]::OrdinalIgnoreCase)
+            $recurse = [string]::Equals($root, $MedialogDirectory, [StringComparison]::OrdinalIgnoreCase) -or
+                ([string]::IsNullOrWhiteSpace($BaseFilesDirectory) -eq $false -and
+                 [string]::Equals($root, $BaseFilesDirectory, [StringComparison]::OrdinalIgnoreCase))
             Get-ChildItem -LiteralPath $root -Filter $name -File -Recurse:$recurse -ErrorAction SilentlyContinue |
                 ForEach-Object {
                     $version = $null
