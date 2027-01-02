@@ -11,6 +11,8 @@ class HighEditActiveXBridge {
   Future<Map<String, dynamic>> render({
     required String sourcePath,
     required String outputPath,
+    String? medialogDirectory,
+    String? baseFilesDirectory,
     int printMode = 0,
     String printerName = 'Microsoft Print to PDF',
   }) async {
@@ -28,7 +30,8 @@ class HighEditActiveXBridge {
     final process = await Process.start(
       executable.path,
       const [],
-      workingDirectory: executable.parent.path,
+      workingDirectory: _existingDirectory(medialogDirectory) ??
+          _existingDirectory(baseFilesDirectory) ?? executable.parent.path,
       runInShell: false,
     );
     final stdoutFuture = process.stdout.transform(utf8.decoder).join();
@@ -36,6 +39,8 @@ class HighEditActiveXBridge {
     process.stdin.write(jsonEncode({
       'sourcePath': sourcePath,
       'outputPath': outputPath,
+      'medialogDirectory': medialogDirectory,
+      'baseFilesDirectory': baseFilesDirectory,
       'printMode': printMode,
       'printerName': printerName,
     }));
@@ -72,6 +77,12 @@ class HighEditActiveXBridge {
       );
     }
     return Map<String, dynamic>.from(response['render'] as Map);
+  }
+
+  String? _existingDirectory(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final directory = Directory(value.trim());
+    return directory.existsSync() ? directory.absolute.path : null;
   }
 
   Future<File?> _findExecutable() async {
