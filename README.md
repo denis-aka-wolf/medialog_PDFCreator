@@ -149,6 +149,7 @@ if ($LASTEXITCODE -ne 0) { throw "PDF generation failed: $LASTEXITCODE" }
 - [Архитектура](docs/architecture/overview.md)
 - [Исследование и прототип отдельного HighEdit ActiveX Bridge](docs/research/high-edit-activex-rendering-prototype.md)
 - [Лицензия времени выполнения HighEdit ActiveX](docs/research/high-edit-runtime-license.md)
+- Диагностика установленного HighEdit: `scripts/diagnose_high_edit.ps1`
 - [Строгий критерий визуальной совместимости](docs/quality/visual-fidelity.md)
 - [План этапов и контрольные точки](docs/roadmap.md)
 - [Требования к golden fixtures](fixtures/README.md)
