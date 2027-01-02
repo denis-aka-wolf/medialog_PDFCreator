@@ -456,10 +456,19 @@ class _HomePageState extends State<HomePage> {
           outputPath: pdfPath,
         );
       } else {
-        await const HedTextPreviewGenerator().generate(
-          bytes: await File(template.filePath).readAsBytes(),
+        final config = await _currentInstallConfig();
+        await TemplateRenderService(
+          medialogDirectory: config.medialogDirectory,
+          baseFilesDirectory: config.baseFilesDirectory,
+          dbAccessFile: config.dbAccessFile,
+          connectionServer: config.server,
+          connectionDatabase: config.database,
+          connectionUser: config.user,
+          connectionPassword: config.password,
+          integratedSecurity: config.integratedSecurity,
+        ).render(
+          source: DocumentSourceRef.template(template.id),
           outputPath: pdfPath,
-          templateId: template.id,
         );
       }
       final bytes = await File(pdfPath).readAsBytes();
@@ -503,7 +512,7 @@ class _HomePageState extends State<HomePage> {
                   child: Text(
                     isRtf
                         ? 'RTF преобразован установленным Microsoft Word. Динамические поля и контекстные данные не вычисляются.'
-                        : 'Черновой просмотр HED: текст C042/C05B, выражения C03F для маркеров C041 и некоторые изображения C050 отдельным приложением. Исходное позиционирование и оформление пока не восстановлены.',
+                        : 'Предпросмотр HED через штатный HighEdit ActiveX. Вычисляемые поля Medialog и отдельные HEAD/FOOT пока не поддерживаются.',
                     style: TextStyle(fontSize: 12, color: Colors.blueGrey),
                   ),
                 ),
@@ -884,7 +893,7 @@ class _HomePageState extends State<HomePage> {
         const _CapabilityRow(label: 'DAT / ClientDataSet', state: 'Только byte probe', good: false),
         const _CapabilityRow(label: 'TEMPLATE / каталог и выбор', state: 'Реализовано, нужна проверка на базе', good: false),
         const _CapabilityRow(label: 'RTF / визуальный предпросмотр', state: 'Через Word, нужна проверка', good: false),
-        const _CapabilityRow(label: 'HED / точная вёрстка', state: 'Только текстовый черновик', good: false),
+        const _CapabilityRow(label: 'HED / вывод через HighEdit', state: 'Через ActiveX Bridge, проверяется', good: false),
       ]),
     ),
   );
@@ -981,7 +990,7 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 8),
           Text(
             _openedTemplate!.filePath.toLowerCase().endsWith('.hed')
-                ? 'Для HED доступен черновой PDF из C042/C05B, выражения C03F для ссылок C041; распознанные C050 изображения выводятся отдельным приложением. Точная геометрия, стили, позиционирование графики и вычисляемые значения пока не воспроизводятся.'
+                ? 'HED передаётся штатному HighEdit ActiveX через отдельный 32-разрядный процесс. Вычисляемые поля Medialog и отдельные HEAD/FOOT пока не поддерживаются.'
                 : 'Для RTF доступен визуальный предпросмотр через Microsoft Word. Динамические поля и данные пациента не вычисляются.',
             style: const TextStyle(color: Colors.blueGrey, fontSize: 12),
           ),
@@ -1157,7 +1166,7 @@ class _HomePageState extends State<HomePage> {
   Widget _footer() => Row(children: [
     const Icon(Icons.info_outline, size: 16, color: Colors.blueGrey),
     const SizedBox(width: 8),
-    const Expanded(child: Text('Добавлен каталог TEMPLATE, предпросмотр RTF через Word и текстовый черновик HED. Точная вёрстка HED и динамические поля пока не воспроизводятся.', style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
+    const Expanded(child: Text('Добавлен каталог TEMPLATE, предпросмотр RTF и вывод HED через штатный HighEdit ActiveX. Динамические поля пока не поддерживаются.', style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
     Text('v0.1.0', style: TextStyle(color: Colors.blueGrey.shade500, fontSize: 12)),
   ]);
 }
