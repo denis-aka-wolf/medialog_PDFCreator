@@ -186,6 +186,7 @@ else {
         Remove-Item -LiteralPath $legacyCliRuntime -Recurse -Force
     }
     Copy-Item -LiteralPath (Join-Path $root 'scripts\render_pdf.ps1') -Destination (Join-Path $release 'render_pdf.ps1') -Force
+    Copy-Item -LiteralPath (Join-Path $root 'scripts\diagnose_high_edit.ps1') -Destination (Join-Path $release 'diagnose_high_edit.ps1') -Force
 
     $expectedExe = Join-Path $release 'medialog_pdf_creator.exe'
     $runtimeDll = Join-Path $release 'flutter_windows.dll'
@@ -219,6 +220,9 @@ else {
         }
         if (-not (Test-Path (Join-Path $staging 'render_pdf.ps1') -PathType Leaf)) {
             throw 'PDF command wrapper copy verification failed.'
+        }
+        if (-not (Test-Path (Join-Path $staging 'diagnose_high_edit.ps1') -PathType Leaf)) {
+            throw 'HighEdit diagnostic script copy verification failed.'
         }
         if (-not (Test-Path (Join-Path $staging 'data\flutter_assets') -PathType Container)) {
             throw 'Flutter assets copy verification failed.'
